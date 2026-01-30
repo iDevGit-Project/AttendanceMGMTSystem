@@ -1,0 +1,203 @@
+﻿@model Attendance.Data.VModels.ArchivedSess.ArchivedSessionsViewModel
+@using Attendance.Data.Entities
+@using System.Text.Encodings.Web
+@using System.Net
+@{
+    ViewData["Title"] = "جلسات بایگانی‌شده";
+    Func<string?, string> enc = s => string.IsNullOrEmpty(s) ? "-" : HtmlEncoder.Default.Encode(s);
+}
+<!-- کارت و هدر -->
+<div class="bg-white rounded-lg border p-6 space-y-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800">اطلاعات کلیه جلسات بایگانی شده در سیستم</h2>
+            <p class="text-sm text-slate-500">نمایش و مدیریت کلیه جلسات بایگانی شده</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a asp-action="AllSessions" asp-controller="Attendance" class="inline-block px-3 py-2 bg-slate-800 text-slate-100 rounded hover:bg-blue-500 transition"> بازگشت به لیست جلسات</a>
+        </div>
+    </div>
+    <hr class="border-slate-200">
+    <div class="bg-blue-100/30 rounded-lg border border-blue-200  border-dashed p-2">
+        <div class="flex-1">
+            <div class="flex items-center justify-center gap-4">
+                <form method="get" class="flex items-center gap-2">
+                    <input name="search" value="@(WebUtility.HtmlDecode(Model?.Search ?? ""))" placeholder="نام جلسه بایگانی شده خود را وارد نمایید" class="px-3 py-2 border rounded w-80 text-sm" autocomplete="off" />
+                    <button type="submit" class="inline-block bg-blue-100/70 font-bold text-slate-800 px-3 py-2 rounded hover:bg-blue-200 text-slate-100 transition">جستجو</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</div>
+<div class="bg-white rounded-lg p-6">
+
+    <!-- ✅ Anti-Forgery Token (فقط برای AJAX – مخفی) -->
+    <form method="post" style="display:none">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="bg-slate-100/20 border rounded">
+        <table class="min-w-full divide-y divide-slate-100">
+            <thead class="bg-blue-100/20">
+                <tr>
+                    @* <th class="px-3 py-2 text-center">شناسه</th> *@
+                    <th class="px-2 py-2 text-sm font-bold text-center">عنوان</th>
+                    <th class="px-2 py-2 text-sm font-bold text-center">تاریخ</th>
+                    <th class="px-2 py-2 text-sm font-bold text-center">مکان</th>
+                    <th class="px-2 py-2 text-sm font-bold text-center">بایگانی شده</th>
+                    <th class="px-2 py-2 text-sm font-bold text-center">عملیات</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-slate-100">
+                @if (Model?.Sessions == null || !Model.Sessions.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-6 text-slate-500">
+                            هیچ جلسه‌ای یافت نشد.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var s in Model.Sessions)
+                    {
+                <tr>
+                    @* <td class="px-3 py-2 text-right">@s.Id</td> *@
+                    <td class="px-2 py-2 text-sm font-bold text-center">@s.Title</td>
+                    <td class="px-2 py-2 text-sm font-bold text-center">
+                        @(s.Date.HasValue? s.Date.Value.ToString("yyyy-MM-dd") : "-")
+                    </td>
+                    <td class="px-2 py-2 text-sm font-bold text-center">@((s.Location ?? "-"))</td>
+
+                    @functions {
+                        private string FormatIranTime(DateTime? utc)
+                        {
+                            if (!utc.HasValue) return "-";
+                            try
+                            {
+                                TimeZoneInfo tz;
+                                try { tz = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"); }
+                                catch { tz = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran"); }
+
+                                var local = TimeZoneInfo.ConvertTimeFromUtc(
+                                DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc), tz);
+
+                                return local.ToString("yyyy-MM-dd HH:mm");
+                            }
+                            catch
+                            {
+                                return utc.Value.ToString("yyyy-MM-dd HH:mm");
+                            }
+                        }
+                    }
+
+                    <td class="px-2 py-2 text-sm font-bold text-center">@FormatIranTime(s.DeletedAt)</td>
+
+                    <td class="px-2 py-2 text-sm text-center">
+                        <a asp-action="SessionDetails" asp-route-id="@s.Id" class="px-2 py-2 font-bold bg-slate-100 rounded"> مشاهده</a>
+                        <button type="button" data-id="@s.Id" class="unarchive-btn px-2 py-2 font-bold bg-teal-100 text-teal-800 rounded ml-2"> بازیابی جلسه جاری </button>
+                    </td>
+                </tr>
+                            }
+                       }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section ArchivedSessionsScripts {
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script>
+        (function () {
+            document.addEventListener('DOMContentLoaded', function () {
+                function getToken() {
+                    const el = document.querySelector('input[name="__RequestVerificationToken"]');
+                    return el ? el.value : null;
+                }
+                async function post(url, data) {
+                    const token = getToken();
+                    if (!token) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'توکن امنیتی پیدا نشد',
+                            text: 'صفحه را رفرش کنید.'
+                        });
+                        return null;
+                    }
+
+                    const fd = new FormData();
+                    fd.append('__RequestVerificationToken', token);
+                    for (const k in data) fd.append(k, data[k]);
+
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        body: fd
+                    });
+
+                    const txt = await resp.text();
+                    try { return JSON.parse(txt); } catch { return txt; }
+                }
+                document.querySelectorAll('.unarchive-btn').forEach(btn => {
+                    btn.addEventListener('click', async function () {
+
+                        const id = this.getAttribute('data-id');
+
+                        const r = await Swal.fire({
+                            title: 'آیا مطمئن هستید؟',
+                            text: 'شما قصد خارج کردن اطلاعات جلسه از آرشیو را دارید.',
+                            icon: 'warning',
+                            allowOutsideClick: false,
+                            allowEscapeKey: true,
+                            showCancelButton: true,
+                            buttonsStyling: false,
+                            confirmButtonText: 'آری... موافقم.',
+                            cancelButtonText: 'انصراف و بازگشت',
+                            customClass: {
+                                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-300 transition mt-3",
+                            },
+                        });
+
+                        if (!r.isConfirmed) return;
+
+                        Swal.fire({
+                            title: 'در حال انجام عملیات...',
+                            allowOutsideClick: false,
+                            didOpen: () => Swal.showLoading()
+                        });
+
+                        const res = await post('@Url.Action("RestoreSession", "Attendance")', { id: id });
+
+                        Swal.close();
+
+                        if (!res) return;
+
+                        if (res.error) {
+                            return Swal.fire({
+                                icon: 'error',
+                                title: 'خطا',
+                                text: res.error
+                            });
+                        }
+
+                        Swal.fire({
+                            title: 'عملیات موفق',
+                            text: 'جلسه مورد نظر با موفقیت از آرشیو خارج شد.',
+                            icon: 'success',
+                            allowOutsideClick: false,
+                            allowEscapeKey: true,
+                            showCancelButton: false,
+                            buttonsStyling: false,
+                            confirmButtonText: 'قبول و بازگشت.',
+                            customClass: {
+                                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-300 transition mt-3",
+                            },
+                        }) .then(() => location.href = `/Attendance/AllSessions`);
+                    });
+                });
+            });
+        })();
+    </script>
+}
