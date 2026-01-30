@@ -23,6 +23,8 @@
     <div asp-validation-summary="ModelOnly" class="mb-4 text-sm text-rose-700"></div>
     <form asp-action="Edit" asp-controller="Students" method="post" enctype="multipart/form-data" class="space-y-6 bg-white">
         <input type="hidden" name="Id" value="@Model.Id" />
+        @Html.HiddenFor(m => m.PaidAmountSoFar, new { id = "PaidAmountSoFar" })
+
         @Html.AntiForgeryToken()
         @Html.HiddenFor(m => m.Id)
         @Html.HiddenFor(m => m.RowVersion)
@@ -128,8 +130,112 @@
                             </select>
                             <span asp-validation-for="PaymentStatus" class="text-rose-600 text-sm mt-1 block"></span>
                         </div>
-
+                        <!-- ApprovedSixMonthTuition -->
+                        <div>
+                            <label asp-for="ApprovedSixMonthTuition" class="block text-sm font-bold text-slate-700">
+                                میزان شهریه مصوبه شش‌ماهه (تومان)
+                            </label>
+                            <input asp-for="ApprovedSixMonthTuition"
+                                   id="ApprovedSixMonthTuition"
+                                   inputmode="numeric"
+                                   class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2 text-center"
+                                   placeholder="مثلاً 3,000,000" />
+                            <span asp-validation-for="ApprovedSixMonthTuition" class="text-rose-600 text-sm mt-1 block"></span>
+                        </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">
+                اطلاعات تکمیلی دانش‌آموز
+            </h2>
+        </div>
+
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                <!-- OwnershipStatus -->
+                <div>
+                    <label asp-for="OwnershipStatus" class="block text-sm font-bold text-slate-700">وضعیت تملک</label>
+                    <select asp-for="OwnershipStatus" class="mt-1 block w-full rounded border px-3 py-2">
+                        <option value="">انتخاب کنید</option>
+                        <option value="0">مالک</option>
+                        <option value="1">مستأجر</option>
+                    </select>
+                    <span asp-validation-for="OwnershipStatus" class="text-rose-600 text-sm mt-1 block"></span>
+                </div>
+
+                <!-- StudentPhone -->
+                <div>
+                    <label asp-for="StudentPhone" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="StudentPhone" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- FatherPhone -->
+                <div>
+                    <label asp-for="FatherPhone" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="FatherPhone" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- MotherPhone -->
+                <div>
+                    <label asp-for="MotherPhone" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="MotherPhone" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- FatherJob -->
+                <div>
+                    <label asp-for="FatherJob" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="FatherJob" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- MotherJob -->
+                <div>
+                    <label asp-for="MotherJob" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="MotherJob" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- LastAverageScore -->
+                <div>
+                    <label asp-for="LastAverageScore" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="LastAverageScore"
+                           type="number"
+                           step="0.01"
+                           class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- LastAverageDescription -->
+                <div>
+                    <label asp-for="LastAverageDescription" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="LastAverageDescription"
+                           placeholder="مثلاً: خوب، متوسط، عالی"
+                           class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                </div>
+
+                <!-- HomeAddress -->
+                <div>
+                    <label asp-for="HomeAddress" class="block text-sm font-bold text-slate-700">آدرس منزل</label>
+                    <input asp-for="HomeAddress" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
+                    <span asp-validation-for="HomeAddress" class="text-rose-600 text-sm mt-1 block"></span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- IsParentInEitaa -->
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
+        </div>
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="flex flex-wrap items-center gap-6">
+                <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
+                <div class="flex items-center gap-2">
+                    <input asp-for="IsParentInEitaa" type="checkbox" class="h-4 w-4" />
+                    <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
+                        آیا والدین این دانش آموز در شبکه احتماعی ایتا عضویت دارند؟
+                    </label>
                 </div>
             </div>
         </div>
@@ -688,6 +794,83 @@
                         document.getElementById('EntryYear').value = p.y;
                         document.getElementById('EntryMonth').value = p.m;
                         document.getElementById('EntryDay').value = p.d;
+                    }
+                });
+            });
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const paymentSelect = document.querySelector('[name="PaymentStatus"]');
+            const paidInput = document.getElementById('PaidAmountSoFar');
+            const tuitionInput = document.getElementById('ApprovedSixMonthTuition');
+
+            // فرمت سه‌رقمی
+            function formatNumber(val) {
+                if (!val) return '';
+                return val.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            }
+
+            function parseNumber(val) {
+                if (!val) return null;
+                const n = val.replace(/,/g, '');
+                return n ? parseInt(n, 10) : null;
+            }
+
+            // فرمت لحظه‌ای شهریه
+            if (tuitionInput) {
+                tuitionInput.addEventListener('input', function () {
+                    const cursor = this.selectionStart;
+                    this.value = formatNumber(this.value);
+                    this.setSelectionRange(cursor, cursor);
+                });
+            }
+
+            paymentSelect?.addEventListener('change', function () {
+                if (this.value !== '2') { // InProgress
+                    paidInput.value = '';
+                    return;
+                }
+
+                Swal.fire({
+                    title: 'در حال پرداخت شهریه',
+                    input: 'text',
+                    inputLabel: 'لطفاً مبلغ پرداختی را وارد نمایید (تومان)',
+                    inputPlaceholder: 'مثلاً 1,000,000',
+                    inputValue: paidInput.value ? formatNumber(paidInput.value) : '',
+                    showCancelButton: true,
+                    confirmButtonText: 'ثبت مبلغ',
+                    cancelButtonText: 'انصراف',
+                    inputAttributes: {
+                        inputmode: 'numeric'
+                    },
+                    didOpen: () => {
+                        const input = Swal.getInput();
+                        input.addEventListener('input', () => {
+                            input.value = formatNumber(input.value);
+                        });
+                    },
+                    preConfirm: (value) => {
+                        const num = parseNumber(value);
+                        if (!num || num <= 0) {
+                            Swal.showValidationMessage('مبلغ واردشده معتبر نیست');
+                            return false;
+                        }
+                        return num;
+                    }
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        paidInput.value = result.value;
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'ثبت شد',
+                            text: `مبلغ ${formatNumber(result.value.toString())} تومان ثبت شد`,
+                            confirmButtonText: 'تأیید'
+                        });
+                    } else {
+                        paymentSelect.value = '0'; // بازگشت به پرداخت نشده
+                        paidInput.value = '';
                     }
                 });
             });

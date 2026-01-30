@@ -517,7 +517,7 @@ namespace Attendance.Web.Controllers
             {
                 TempData["ErrorMessage"] = "فرم معتبر نیست. لطفاً مقادیر را بررسی کنید.";
                 ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
-                return View("Edit", model);
+                return View(model);
             }
 
             var item = await _db.Students
@@ -531,63 +531,36 @@ namespace Attendance.Web.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Concurrency original rowversion
             if (!string.IsNullOrEmpty(model.RowVersion))
             {
-                try
-                {
-                    var original = Convert.FromBase64String(model.RowVersion);
-                    _db.Entry(item).Property("RowVersion").OriginalValue = original;
-                }
-                catch (FormatException)
-                {
-                    TempData["ErrorMessage"] = "اطلاعات همزمان‌سازی نادرست است. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.";
-                    return RedirectToAction(nameof(Index));
-                }
+                var original = Convert.FromBase64String(model.RowVersion);
+                _db.Entry(item).Property("RowVersion").OriginalValue = original;
             }
 
-            // Process photo upload if any
+            // 📷 Photo
             if (model.Photo != null && model.Photo.Length > 0)
             {
-                var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
-                var ext = Path.GetExtension(model.Photo.FileName)?.ToLowerInvariant();
-                if (string.IsNullOrEmpty(ext) || !allowedExt.Contains(ext))
+                var ext = Path.GetExtension(model.Photo.FileName).ToLowerInvariant();
+                var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+                if (!allowed.Contains(ext))
                 {
-                    TempData["ErrorMessage"] = "فرمت تصویر مجاز نیست. (jpg, jpeg, png, webp)";
+                    TempData["ErrorMessage"] = "فرمت تصویر مجاز نیست.";
                     return RedirectToAction(nameof(Index));
                 }
 
-                const long maxBytes = 2 * 1024 * 1024; // 2MB
-                if (model.Photo.Length > maxBytes)
-                {
-                    TempData["ErrorMessage"] = "حجم تصویر بیش از حد مجاز است (حداکثر 2MB).";
-                    return RedirectToAction(nameof(Index));
-                }
+                var uploads = Path.Combine(_env.WebRootPath!, "uploads", "students");
+                Directory.CreateDirectory(uploads);
 
-                try
-                {
-                    var uploads = Path.Combine(_env.WebRootPath ?? "wwwroot", "uploads", "students");
-                    if (!Directory.Exists(uploads)) Directory.CreateDirectory(uploads);
+                var fileName = $"{Guid.NewGuid()}{ext}";
+                var path = Path.Combine(uploads, fileName);
 
-                    var fileName = $"{Guid.NewGuid()}{ext}";
-                    var filePath = Path.Combine(uploads, fileName);
+                await using var fs = new FileStream(path, FileMode.Create);
+                await model.Photo.CopyToAsync(fs);
 
-                    await using (var fs = new FileStream(filePath, FileMode.Create))
-                    {
-                        await model.Photo.CopyToAsync(fs);
-                    }
-
-                    item.PhotoPath = $"/uploads/students/{fileName}";
-                }
-                catch (Exception ex)
-                {
-                    _logger?.LogError(ex, "Error saving photo for student {Id}", model.Id);
-                    TempData["ErrorMessage"] = "خطا هنگام ذخیره تصویر.";
-                    return RedirectToAction(nameof(Index));
-                }
+                item.PhotoPath = $"/uploads/students/{fileName}";
             }
 
-            // Map allowed fields
+            // 🧾 Map fields
             item.FirstName = model.FirstName;
             item.LastName = model.LastName;
             item.FatherName = model.FatherName;
@@ -597,8 +570,20 @@ namespace Attendance.Web.Controllers
             item.NationalCode = model.NationalCode;
             item.ClassId = model.ClassId;
 
+            item.HomeAddress = model.HomeAddress;
+            item.OwnershipStatus = model.OwnershipStatus;
+            item.StudentPhone = model.StudentPhone;
+            item.FatherPhone = model.FatherPhone;
+            item.MotherPhone = model.MotherPhone;
+            item.IsParentInEitaa = model.IsParentInEitaa;
+            item.FatherJob = model.FatherJob;
+            item.MotherJob = model.MotherJob;
+            item.LastAverageScore = model.LastAverageScore;
+            item.LastAverageDescription = model.LastAverageDescription;
+
             item.InactiveReason = model.InactiveReason;
             item.WorkgroupName = model.WorkgroupName;
+
             item.ConsentForm = model.ConsentForm;
             item.StudentInterviewForm = model.StudentInterviewForm;
             item.ParentInterviewForm = model.ParentInterviewForm;
@@ -606,87 +591,211 @@ namespace Attendance.Web.Controllers
             item.PsychologyForm = model.PsychologyForm;
             item.IQTest = model.IQTest;
             item.WarkTest = model.WarkTest;
+
             item.IsActive = model.IsActive;
 
-            // تبدیل تاریخ‌های شمسی ارسال‌شده در مدل به DateTime برای ذخیره
-            DateTime? newBirth = null;
-            if (model.BirthYear.HasValue && model.BirthMonth.HasValue && model.BirthDay.HasValue)
-            {
-                var sh = $"{model.BirthYear.Value:0000}/{model.BirthMonth.Value:00}/{model.BirthDay.Value:00}";
-                newBirth = PersianDateConverter.ParseShamsiToDate(sh);
-            }
+            // 📅 Dates
+            item.BirthDate = model.BirthYear.HasValue
+                ? PersianDateConverter.ParseShamsiToDate($"{model.BirthYear}/{model.BirthMonth}/{model.BirthDay}")
+                : null;
 
-            DateTime? newEntry = null;
-            // <<< اصلاح شده: استفاده از EntryYear/EntryMonth/EntryDay به‌جای BirthYear/... >>>
-            if (model.EntryYear.HasValue && model.EntryMonth.HasValue && model.EntryDay.HasValue)
-            {
-                var sh = $"{model.EntryYear.Value:0000}/{model.EntryMonth.Value:00}/{model.EntryDay.Value:00}";
-                newEntry = PersianDateConverter.ParseShamsiToDate(sh);
-            }
+            item.EntryDate = model.EntryYear.HasValue
+                ? PersianDateConverter.ParseShamsiToDate($"{model.EntryYear}/{model.EntryMonth}/{model.EntryDay}")
+                : null;
 
-            item.BirthDate = newBirth;
-            item.EntryDate = newEntry;
-
-            // وضعیت پرداخت
+            // 💰 Payment
             item.PaymentStatus = model.PaymentStatus;
+            item.ApprovedSixMonthTuition = model.ApprovedSixMonthTuition;
 
-            try
-            {
-                _db.Students.Update(item);
-                await _db.SaveChangesAsync();
+            item.PaidAmountSoFar =
+                model.PaymentStatus == PaymentStatus.InProgress
+                ? model.PaidAmountSoFar
+                : null;
 
-                var dto = new
-                {
-                    id = item.Id,
-                    firstName = item.FirstName,
-                    lastName = item.LastName,
-                    fatherName = item.FatherName,
-                    nationalCode = item.NationalCode,
-                    grade = item.Grade,
-                    schoolName = item.SchoolName,
-                    coachName = item.CoachName,
-                    photo = item.PhotoPath ?? "/uploads/students/default.png",
-                    isActive = item.IsActive,
-                    className = item.Class != null ? item.Class.Name : "",
-                    inactiveReason = item.InactiveReason,
-                    workgroupName = item.WorkgroupName,
-                    consentForm = (byte)item.ConsentForm,
-                    studentInterviewForm = (byte)item.StudentInterviewForm,
-                    parentInterviewForm = (byte)item.ParentInterviewForm,
-                    talentTest = (byte)item.TalentTest,
-                    psychologyForm = (byte)item.PsychologyForm,
-                    iqTest = (byte)item.IQTest,
-                    warkTest = (byte)item.WarkTest,
-                    paymentStatus = (byte)item.PaymentStatus,
-                    entryDateShamsi = PersianDateConverter.ToShamsiString(item.EntryDate),
-                    birthDateShamsi = PersianDateConverter.ToShamsiString(item.BirthDate)
-                };
+            await _db.SaveChangesAsync();
 
-                try
-                {
-                    await _hub.Clients.All.SendAsync("StudentUpdated", dto);
-                }
-                catch (Exception hubEx)
-                {
-                    _logger?.LogError(hubEx, "Failed to broadcast StudentUpdated for id {Id}", item.Id);
-                }
-
-                TempData["SuccessMessage"] = "اطلاعات با موفقیت ویرایش شد.";
-                return RedirectToAction(nameof(Index));
-            }
-            catch (DbUpdateConcurrencyException dex)
-            {
-                _logger?.LogError(dex, "Concurrency error editing student {Id}", model.Id);
-                TempData["ErrorMessage"] = "خطا در به‌روزرسانی: تغییرات همزمان تشخیص داده شد. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.";
-                return RedirectToAction(nameof(Index));
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogError(ex, "Error editing student {Id}", model.Id);
-                TempData["ErrorMessage"] = "خطا در به‌روزرسانی اطلاعات.";
-                return RedirectToAction(nameof(Index));
-            }
+            TempData["SuccessMessage"] = "اطلاعات دانش‌آموز با موفقیت ویرایش شد.";
+            return RedirectToAction(nameof(Index));
         }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Edit(StudentEditViewModel model)
+        //{
+        //    if (!ModelState.IsValid)
+        //    {
+        //        TempData["ErrorMessage"] = "فرم معتبر نیست. لطفاً مقادیر را بررسی کنید.";
+        //        ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
+        //        return View("Edit", model);
+        //    }
+
+        //    var item = await _db.Students
+        //                        .IgnoreQueryFilters()
+        //                        .Include(s => s.Class)
+        //                        .FirstOrDefaultAsync(s => s.Id == model.Id);
+
+        //    if (item == null)
+        //    {
+        //        TempData["ErrorMessage"] = "دانش‌آموز یافت نشد.";
+        //        return RedirectToAction(nameof(Index));
+        //    }
+
+        //    // Concurrency original rowversion
+        //    if (!string.IsNullOrEmpty(model.RowVersion))
+        //    {
+        //        try
+        //        {
+        //            var original = Convert.FromBase64String(model.RowVersion);
+        //            _db.Entry(item).Property("RowVersion").OriginalValue = original;
+        //        }
+        //        catch (FormatException)
+        //        {
+        //            TempData["ErrorMessage"] = "اطلاعات همزمان‌سازی نادرست است. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.";
+        //            return RedirectToAction(nameof(Index));
+        //        }
+        //    }
+
+        //    // Process photo upload if any
+        //    if (model.Photo != null && model.Photo.Length > 0)
+        //    {
+        //        var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+        //        var ext = Path.GetExtension(model.Photo.FileName)?.ToLowerInvariant();
+        //        if (string.IsNullOrEmpty(ext) || !allowedExt.Contains(ext))
+        //        {
+        //            TempData["ErrorMessage"] = "فرمت تصویر مجاز نیست. (jpg, jpeg, png, webp)";
+        //            return RedirectToAction(nameof(Index));
+        //        }
+
+        //        const long maxBytes = 2 * 1024 * 1024; // 2MB
+        //        if (model.Photo.Length > maxBytes)
+        //        {
+        //            TempData["ErrorMessage"] = "حجم تصویر بیش از حد مجاز است (حداکثر 2MB).";
+        //            return RedirectToAction(nameof(Index));
+        //        }
+
+        //        try
+        //        {
+        //            var uploads = Path.Combine(_env.WebRootPath ?? "wwwroot", "uploads", "students");
+        //            if (!Directory.Exists(uploads)) Directory.CreateDirectory(uploads);
+
+        //            var fileName = $"{Guid.NewGuid()}{ext}";
+        //            var filePath = Path.Combine(uploads, fileName);
+
+        //            await using (var fs = new FileStream(filePath, FileMode.Create))
+        //            {
+        //                await model.Photo.CopyToAsync(fs);
+        //            }
+
+        //            item.PhotoPath = $"/uploads/students/{fileName}";
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            _logger?.LogError(ex, "Error saving photo for student {Id}", model.Id);
+        //            TempData["ErrorMessage"] = "خطا هنگام ذخیره تصویر.";
+        //            return RedirectToAction(nameof(Index));
+        //        }
+        //    }
+
+        //    // Map allowed fields
+        //    item.FirstName = model.FirstName;
+        //    item.LastName = model.LastName;
+        //    item.FatherName = model.FatherName;
+        //    item.SchoolName = model.SchoolName;
+        //    item.Grade = model.Grade;
+        //    item.CoachName = model.CoachName;
+        //    item.NationalCode = model.NationalCode;
+        //    item.ClassId = model.ClassId;
+
+        //    item.InactiveReason = model.InactiveReason;
+        //    item.WorkgroupName = model.WorkgroupName;
+        //    item.ConsentForm = model.ConsentForm;
+        //    item.StudentInterviewForm = model.StudentInterviewForm;
+        //    item.ParentInterviewForm = model.ParentInterviewForm;
+        //    item.TalentTest = model.TalentTest;
+        //    item.PsychologyForm = model.PsychologyForm;
+        //    item.IQTest = model.IQTest;
+        //    item.WarkTest = model.WarkTest;
+        //    item.IsActive = model.IsActive;
+
+        //    // تبدیل تاریخ‌های شمسی ارسال‌شده در مدل به DateTime برای ذخیره
+        //    DateTime? newBirth = null;
+        //    if (model.BirthYear.HasValue && model.BirthMonth.HasValue && model.BirthDay.HasValue)
+        //    {
+        //        var sh = $"{model.BirthYear.Value:0000}/{model.BirthMonth.Value:00}/{model.BirthDay.Value:00}";
+        //        newBirth = PersianDateConverter.ParseShamsiToDate(sh);
+        //    }
+
+        //    DateTime? newEntry = null;
+        //    // <<< اصلاح شده: استفاده از EntryYear/EntryMonth/EntryDay به‌جای BirthYear/... >>>
+        //    if (model.EntryYear.HasValue && model.EntryMonth.HasValue && model.EntryDay.HasValue)
+        //    {
+        //        var sh = $"{model.EntryYear.Value:0000}/{model.EntryMonth.Value:00}/{model.EntryDay.Value:00}";
+        //        newEntry = PersianDateConverter.ParseShamsiToDate(sh);
+        //    }
+
+        //    item.BirthDate = newBirth;
+        //    item.EntryDate = newEntry;
+
+        //    // وضعیت پرداخت
+        //    item.PaymentStatus = model.PaymentStatus;
+
+        //    try
+        //    {
+        //        _db.Students.Update(item);
+        //        await _db.SaveChangesAsync();
+
+        //        var dto = new
+        //        {
+        //            id = item.Id,
+        //            firstName = item.FirstName,
+        //            lastName = item.LastName,
+        //            fatherName = item.FatherName,
+        //            nationalCode = item.NationalCode,
+        //            grade = item.Grade,
+        //            schoolName = item.SchoolName,
+        //            coachName = item.CoachName,
+        //            photo = item.PhotoPath ?? "/uploads/students/default.png",
+        //            isActive = item.IsActive,
+        //            className = item.Class != null ? item.Class.Name : "",
+        //            inactiveReason = item.InactiveReason,
+        //            workgroupName = item.WorkgroupName,
+        //            consentForm = (byte)item.ConsentForm,
+        //            studentInterviewForm = (byte)item.StudentInterviewForm,
+        //            parentInterviewForm = (byte)item.ParentInterviewForm,
+        //            talentTest = (byte)item.TalentTest,
+        //            psychologyForm = (byte)item.PsychologyForm,
+        //            iqTest = (byte)item.IQTest,
+        //            warkTest = (byte)item.WarkTest,
+        //            paymentStatus = (byte)item.PaymentStatus,
+        //            entryDateShamsi = PersianDateConverter.ToShamsiString(item.EntryDate),
+        //            birthDateShamsi = PersianDateConverter.ToShamsiString(item.BirthDate)
+        //        };
+
+        //        try
+        //        {
+        //            await _hub.Clients.All.SendAsync("StudentUpdated", dto);
+        //        }
+        //        catch (Exception hubEx)
+        //        {
+        //            _logger?.LogError(hubEx, "Failed to broadcast StudentUpdated for id {Id}", item.Id);
+        //        }
+
+        //        TempData["SuccessMessage"] = "اطلاعات با موفقیت ویرایش شد.";
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    catch (DbUpdateConcurrencyException dex)
+        //    {
+        //        _logger?.LogError(dex, "Concurrency error editing student {Id}", model.Id);
+        //        TempData["ErrorMessage"] = "خطا در به‌روزرسانی: تغییرات همزمان تشخیص داده شد. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.";
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger?.LogError(ex, "Error editing student {Id}", model.Id);
+        //        TempData["ErrorMessage"] = "خطا در به‌روزرسانی اطلاعات.";
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //}
 
         // ---------------- DeleteConfirmed (POST) ----------------
         [HttpPost]
