@@ -283,7 +283,7 @@ namespace Attendance.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
-                    b.Property<byte?>("OwnershipStatus")
+                    b.Property<byte>("OwnershipStatus")
                         .HasColumnType("tinyint");
 
                     b.Property<decimal?>("PaidAmountSoFar")

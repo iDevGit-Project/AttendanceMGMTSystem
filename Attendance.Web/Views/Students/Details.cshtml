@@ -122,7 +122,7 @@
                         </span>
                     </p>
                     <p class="text-sm font-bold text-slate-800 mb-3">
-                        میزان شهریه مصوبه شش‌ماهه:
+                        شهریه مصوبه شش‌ماهه:
                         <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
                             @(Model.ApprovedSixMonthTuition.HasValue ? string.Format("{0:N0} تومان", Model.ApprovedSixMonthTuition.Value) : "ثبت نشده")
                         </span>
@@ -150,6 +150,64 @@
 
                     </p>
                 </div>
+            </div>
+        </div>
+    </div>
+    <div>
+        <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">
+            اطلاعات تکمیلی دانش‌آموز
+        </h2>
+    </div>
+
+    <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- OwnershipStatus -->
+            <p class="text-sm font-bold text-slate-800 mb-3">
+                وضعیت تملک:
+                <span class="px-3 py-1 font-bold rounded
+                     @(Model.OwnershipStatus == OwnershipStatus.Owner ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
+                    @(Model.OwnershipStatus == OwnershipStatus.Owner ? "مالک" : "مستأجر")
+                </span>
+            </p>
+
+            <!-- StudentPhone -->
+                <p class="text-sm font-bold text-slate-800 mb-3">شماره دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.StudentPhone</span></p>
+
+           <!-- FatherPhone -->
+                <p class="text-sm font-bold text-slate-800 mb-3">شماره پدر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.FatherPhone</span></p>
+            <!-- MotherPhone -->
+                <p class="text-sm font-bold text-slate-800 mb-3">شماره مادر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.MotherPhone</span></p>
+
+            <!-- FatherJob -->
+            <p class="text-sm font-bold text-slate-800 mb-3">شغل پدر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.FatherJob</span></p>
+
+            <!-- MotherJob -->
+            <p class="text-sm font-bold text-slate-800 mb-3">شغل مادر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.MotherJob</span></p>
+
+            <!-- LastAverageDescription -->
+            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.LastAverageDescription</span></p>
+
+            <!-- LastAverageScore -->
+            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (عددی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.LastAverageScore</span></p>
+
+            <!-- HomeAddress -->
+            <p class="text-sm font-bold text-slate-800 mb-3">آدرس منزل: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.HomeAddress</span></p>
+
+        </div>
+    </div>
+
+    <!-- IsParentInEitaa -->
+    <div>
+        <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
+    </div>
+    <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+        <div class="flex flex-wrap items-center gap-6">
+            <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
+            <div class="flex items-center gap-2">
+                <input asp-for="IsParentInEitaa" type="checkbox" class="h-4 w-4" />
+                <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
+                    آیا والدین این دانش آموز در شبکه احتماعی ایتا عضویت دارند؟
+                </label>
             </div>
         </div>
     </div>

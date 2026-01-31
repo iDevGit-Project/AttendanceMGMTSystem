@@ -65,7 +65,7 @@ namespace Attendance.Data.Entities
         public string? HomeAddress { get; set; }
 
         [Display(Name = "وضعیت تملک")]
-        public OwnershipStatus? OwnershipStatus { get; set; }
+        public OwnershipStatus OwnershipStatus { get; set; } = OwnershipStatus.Owner;
 
         [Display(Name = "شماره تماس دانش‌آموز")]
         [StringLength(15)]
