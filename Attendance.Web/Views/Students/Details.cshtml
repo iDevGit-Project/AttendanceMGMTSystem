@@ -149,13 +149,6 @@
                         }
 
                     </p>
-                    <p class="text-sm font-bold text-slate-800 mb-3">
-                        فعالیت والدین در ایتا:
-                        @(Model.IsParentInEitaa
-                                                ? "text-teal-800 bg-teal-100"
-                                                : "text-rose-800 bg-rose-100")">
-                        @(Model.IsParentInEitaa ? "عضو هستند" : "عضو نیستند")
-                    </p>
                 </div>
             </div>
         </div>
@@ -201,13 +194,20 @@
             <p class="text-sm font-bold text-slate-800 mb-3">شغل مادر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherJob) ? "ثبت نشده" : Model.MotherJob)</span></p>
 
             <!-- LastAverageDescription -->
-            @* <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageScore) ? "ثبت نشده" : Model.LastAverageScore)</span></p> *@
+            <p class="text-sm font-bold text-slate-800 mb-3">
+                آخرین معدل (عددی):
+                <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
+                    @(Model.LastAverageScore.HasValue
+                                        ? Model.LastAverageScore.Value.ToString("0.##")
+                                        : "ثبت نشده")
+                </span>
+            </p>
 
             <!-- LastAverageScore -->
-            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (عددی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageDescription) ? "ثبت نشده" : Model.LastAverageDescription)</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageDescription) ? "ثبت نشده" : Model.LastAverageDescription)</span></p>
 
             <!-- HomeAddress -->
-            <p class="text-sm font-bold text-slate-800 mb-3">آدرس منزل: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.HomeAddress</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">آدرس منزل: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.HomeAddress) ? "ثبت نشده" : Model.HomeAddress)</span></p>
 
         </div>
     </div>
@@ -219,11 +219,18 @@
     <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
         <div class="flex flex-wrap items-center gap-6">
             <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
-            <div class="flex items-center gap-2">
-                <input asp-for="IsParentInEitaa" type="checkbox" class="h-4 w-4" />
-                <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
-                    آیا والدین این دانش آموز در شبکه احتماعی ایتا عضویت دارند؟
-                </label>
+            <div class="flex text-sm font-bold text-slate-800 items-center gap-2">
+                فعالیت والدین در شبکه اجتماعی ایتا:
+                <span class="px-3 py-1 font-bold rounded text-sm text-slate-800 mb-3>
+                    @if (Model.IsParentInEitaa)
+                    {
+                        <span class="text-teal-800 bg-teal-10">عضو هستند.</span>
+                    }
+                    else
+                    {
+                        <span class="text-rose-800 bg-rose-100">عضو نیستند.</span>
+                    }
+                </span>
             </div>
         </div>
     </div>

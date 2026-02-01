@@ -172,9 +172,9 @@ namespace Attendance.Data.Entities
     }
     public enum PaymentStatus : byte
     {
-        Unpaid = 0,
-        Paid = 1,
-        InProgress = 2
+        Unpaid = 0,     // پرداخت نشده
+        Paid = 1,       // پرداخت شده
+        InProgress = 2      // درحال پرداخت
     }
     public enum OwnershipStatus : byte
     {

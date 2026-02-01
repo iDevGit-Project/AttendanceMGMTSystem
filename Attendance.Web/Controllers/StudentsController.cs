@@ -238,7 +238,15 @@ namespace Attendance.Web.Controllers
                 PsychologyForm = (Student.FormStatus)s.PsychologyForm,
                 IQTest = (Student.FormStatus)s.IQTest,
                 WarkTest = (Student.FormStatus)s.WarkTest,
+                StudentPhone = s.StudentPhone,
+                FatherPhone = s.FatherPhone,
+                MotherPhone = s.MotherPhone,
+                FatherJob = s.FatherJob,
+                MotherJob = s.MotherJob,
+                HomeAddress = s.HomeAddress,
                 PaymentStatus = s.PaymentStatus,
+                LastAverageScore = s.LastAverageScore,
+                LastAverageDescription = s.LastAverageDescription,
                 ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
                 PaidAmountSoFar = s.PaidAmountSoFar,
                 OwnershipStatus = s.OwnershipStatus,
@@ -481,13 +489,13 @@ namespace Attendance.Web.Controllers
                 OwnershipStatus = s.OwnershipStatus,
                 LastAverageScore = s.LastAverageScore,
                 LastAverageDescription = s.LastAverageDescription,
+                IsParentInEitaa = s.IsParentInEitaa,
                 RowVersion = s.RowVersion != null ? Convert.ToBase64String(s.RowVersion) : null,
 
                 // ===== شهریه و پرداخت =====
                 ApprovedSixMonthTuition = student.ApprovedSixMonthTuition,
                 PaidAmountSoFar = student.PaidAmountSoFar,
                 PaymentStatus = student.PaymentStatus,
-
                 // جدید: populate birth & entry Y/M/D + payment status
                 BirthYear = birthYear,
                 BirthMonth = birthMonth,
@@ -630,6 +638,56 @@ namespace Attendance.Web.Controllers
                 model.PaymentStatus == PaymentStatus.InProgress
                 ? model.PaidAmountSoFar
                 : null;
+
+            // ===== Handle new payment if allowed =====
+            if (model.NewPaymentAmount.HasValue && model.NewPaymentAmount > 0)
+            {
+                if (model.PaymentStatus != PaymentStatus.InProgress)
+                {
+                    ModelState.AddModelError("", "امکان دریافت مبلغ در این وضعیت پرداخت وجود ندارد.");
+                    return View("Edit", model);
+                }
+
+                var approved = item.ApprovedSixMonthTuition ?? 0;
+                var paid = item.PaidAmountSoFar ?? 0;
+                var remaining = approved - paid;
+
+                if (remaining <= 0)
+                {
+                    ModelState.AddModelError("", "شهریه به‌طور کامل تسویه شده است.");
+                    return View("Edit", model);
+                }
+
+                if (model.NewPaymentAmount > remaining)
+                {
+                    ModelState.AddModelError("", "مبلغ واردشده بیشتر از مانده شهریه است.");
+                    return View("Edit", model);
+                }
+
+                item.PaidAmountSoFar = paid + model.NewPaymentAmount.Value;
+
+                if (item.PaidAmountSoFar >= approved)
+                {
+                    item.PaymentStatus = PaymentStatus.Paid;
+                }
+            }
+
+            // ===== Payment Logic (اصلاح حیاتی) =====
+            if (item.ApprovedSixMonthTuition.HasValue)
+            {
+                var approved = item.ApprovedSixMonthTuition.Value;
+                var paid = item.PaidAmountSoFar ?? 0;
+
+                if (paid >= approved)
+                {
+                    item.PaidAmountSoFar = approved;
+                    item.PaymentStatus = PaymentStatus.Paid;
+                }
+                else
+                {
+                    item.PaymentStatus = PaymentStatus.InProgress;
+                }
+            }
 
             await _db.SaveChangesAsync();
 

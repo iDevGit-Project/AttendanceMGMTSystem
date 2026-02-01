@@ -321,9 +321,6 @@ namespace Attendance.Data.VModels
             }
         }
 
-        // ====== وضعیت پرداخت ======
-        [Display(Name = "وضعیت پرداخت")]
-        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 
         [StringLength(100)]
         [Display(Name = "نام پدر")]
@@ -403,9 +400,36 @@ namespace Attendance.Data.VModels
         public decimal? ApprovedSixMonthTuition { get; set; }
         // مبلغ خام در دیتابیس (مثلاً: 1000000)
 
+        // ====== وضعیت پرداخت ======
+        [Display(Name = "وضعیت پرداخت")]
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
+
         [Display(Name = "مبلغ پرداخت‌شده تا کنون")]
         [Column(TypeName = "decimal(18,0)")]
         public decimal? PaidAmountSoFar { get; set; }
+
+        // ====== وضعیت پرداخت فعلی در سامانه رو محاسبه میکند ======
+        public decimal RemainingAmount
+        {
+            get
+            {
+                var approved = ApprovedSixMonthTuition ?? 0;
+                var paid = PaidAmountSoFar ?? 0;
+                var remaining = approved - paid;
+                return remaining < 0 ? 0 : remaining;
+            }
+        }
+
+    //    RemainingAmount = 
+    //(s.ApprovedSixMonthTuition ?? 0) - (s.PaidAmountSoFar ?? 0);
+
+        public bool CanReceivePayment =>
+            PaymentStatus == PaymentStatus.InProgress && RemainingAmount > 0;
+
+
+        // ======= آن محاسبه میکنیم View در قسمت  Edit از این فیلد برای نمایش فقط در اکشن متد  =======
+        [NotMapped]
+        public decimal? NewPaymentAmount { get; set; }
 
         [Display(Name = "فرم تعهدنامه")]
         public Student.FormStatus ConsentForm { get; set; } = Student.FormStatus.Incomplete;
@@ -441,6 +465,7 @@ namespace Attendance.Data.VModels
 
         // RowVersion به صورت base64 برای ارسال در فرم
         public string? RowVersion { get; set; }
+
     }
 
     public class StudentDeleteViewModel
