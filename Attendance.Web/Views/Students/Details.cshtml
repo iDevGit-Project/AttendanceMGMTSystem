@@ -149,6 +149,13 @@
                         }
 
                     </p>
+                    <p class="text-sm font-bold text-slate-800 mb-3">
+                        فعالیت والدین در ایتا:
+                        @(Model.IsParentInEitaa
+                                                ? "text-teal-800 bg-teal-100"
+                                                : "text-rose-800 bg-rose-100")">
+                        @(Model.IsParentInEitaa ? "عضو هستند" : "عضو نیستند")
+                    </p>
                 </div>
             </div>
         </div>
@@ -164,31 +171,40 @@
             <!-- OwnershipStatus -->
             <p class="text-sm font-bold text-slate-800 mb-3">
                 وضعیت تملک:
-                <span class="px-3 py-1 font-bold rounded
-                     @(Model.OwnershipStatus == OwnershipStatus.Owner ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
+                @if (Model.OwnershipStatus.HasValue)
+                {
+                    <span class="px-3 py-1 font-bold rounded
+                        @(Model.OwnershipStatus == OwnershipStatus.Owner
+                                                  ? "text-teal-800 bg-teal-100"
+                                                  : "text-rose-800 bg-rose-100")">
                     @(Model.OwnershipStatus == OwnershipStatus.Owner ? "مالک" : "مستأجر")
                 </span>
+                                }
+                else
+                {
+                    <span class="px-3 py-1 font-bold text-slate-700 bg-slate-200 rounded">ثبت نشده</span>
+                }
             </p>
 
             <!-- StudentPhone -->
-                <p class="text-sm font-bold text-slate-800 mb-3">شماره دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.StudentPhone</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">شماره دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.StudentPhone) ? "ثبت نشده" : Model.StudentPhone)</span></p>
 
            <!-- FatherPhone -->
-                <p class="text-sm font-bold text-slate-800 mb-3">شماره پدر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.FatherPhone</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">شماره پدر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherPhone) ? "ثبت نشده" : Model.FatherPhone)</span></p>
             <!-- MotherPhone -->
-                <p class="text-sm font-bold text-slate-800 mb-3">شماره مادر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.MotherPhone</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">شماره مادر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherPhone) ? "ثبت نشده" : Model.MotherPhone)</span></p>
 
             <!-- FatherJob -->
-            <p class="text-sm font-bold text-slate-800 mb-3">شغل پدر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.FatherJob</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">شغل پدر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherJob) ? "ثبت نشده" : Model.FatherJob)</span></p>
 
             <!-- MotherJob -->
-            <p class="text-sm font-bold text-slate-800 mb-3">شغل مادر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.MotherJob</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">شغل مادر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherJob) ? "ثبت نشده" : Model.MotherJob)</span></p>
 
             <!-- LastAverageDescription -->
-            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.LastAverageDescription</span></p>
+            @* <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageScore) ? "ثبت نشده" : Model.LastAverageScore)</span></p> *@
 
             <!-- LastAverageScore -->
-            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (عددی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.LastAverageScore</span></p>
+            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (عددی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageDescription) ? "ثبت نشده" : Model.LastAverageDescription)</span></p>
 
             <!-- HomeAddress -->
             <p class="text-sm font-bold text-slate-800 mb-3">آدرس منزل: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.HomeAddress</span></p>

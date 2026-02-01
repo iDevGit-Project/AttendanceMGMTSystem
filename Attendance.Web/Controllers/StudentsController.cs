@@ -101,17 +101,17 @@ namespace Attendance.Web.Controllers
 
                 // === new fields (جدید اضافه‌شده) ===
                 HomeAddress = s.HomeAddress,
-                OwnershipStatus = s.OwnershipStatus,
                 StudentPhone = s.StudentPhone,
                 FatherPhone = s.FatherPhone,
                 MotherPhone = s.MotherPhone,
                 IsParentInEitaa = s.IsParentInEitaa,
                 FatherJob = s.FatherJob,
                 MotherJob = s.MotherJob,
+                PaidAmountSoFar = s.PaidAmountSoFar,
+                OwnershipStatus = s.OwnershipStatus,
                 LastAverageScore = s.LastAverageScore,
                 LastAverageDescription = s.LastAverageDescription,
                 ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
-                PaidAmountSoFar = s.PaidAmountSoFar
 
             }).ToList();
 
