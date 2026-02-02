@@ -198,7 +198,7 @@
                 آخرین معدل (عددی):
                 <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
                     @(Model.LastAverageScore.HasValue
-                                        ? Model.LastAverageScore.Value.ToString("0.##")
+                                        ? Model.LastAverageScore.Value.ToString("0.00")
                                         : "ثبت نشده")
                 </span>
             </p>
@@ -221,16 +221,13 @@
             <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
             <div class="flex text-sm font-bold text-slate-800 items-center gap-2">
                 فعالیت والدین در شبکه اجتماعی ایتا:
-                <span class="px-3 py-1 font-bold rounded text-sm text-slate-800 mb-3>
-                    @if (Model.IsParentInEitaa)
-                    {
-                        <span class="text-teal-800 bg-teal-10">عضو هستند.</span>
-                    }
-                    else
-                    {
-                        <span class="text-rose-800 bg-rose-100">عضو نیستند.</span>
-                    }
-                </span>
+                <p class="text-sm font-bold text-slate-800">
+                    <span class="px-3 py-1 font-bold rounded
+                        @(Model.IsParentInEitaa ? "bg-teal-100/50 text-teal-700" : "bg-rose-100/50 text-rose-700")">
+                        @(Model.IsParentInEitaa ? "عضو هستند." : "عضو نیستند.")
+                    </span>
+                </p>
+
             </div>
         </div>
     </div>
