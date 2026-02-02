@@ -153,7 +153,7 @@
                                     دریافت مبلغ جدید
                                 </label>
 
-                                <input type="text" id="newPaymentInput" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" placeholder="مثلاً ۵۰۰٬۰۰۰" inputmode="numeric" />
+                                <input type="text" id="newPaymentInput" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" placeholder="مثلاً ۵۰۰٬۰۰۰" />
                                 <input type="hidden" name="NewPaymentAmount" id="newPaymentHidden" />
                             </div>
                             <p>
@@ -165,13 +165,9 @@
                                 پرداخت شده:
                                 <strong>@Model.PaidAmountSoFar?.ToString("N0") تومان</strong>
                             </p>
-
-                            <p>
-                                مانده:
-                                <strong class="text-red-600">
-                                    @(Model.ApprovedSixMonthTuition - Model.PaidAmountSoFar)?.ToString("N0") تومان
-                                </strong>
-                            </p>
+                            <strong class="hidden text-red-600">
+                                مانده: @(Model.ApprovedSixMonthTuition - Model.PaidAmountSoFar)?.ToString("N0") تومان
+                            </strong>
                         }
                     </div>
                 </div>
