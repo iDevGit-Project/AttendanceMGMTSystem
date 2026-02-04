@@ -118,7 +118,7 @@
                             {
                                 <span class="inline-block px-3 py-1 font-bold text-slate-700 bg-slate-100 rounded">ثبت نشده</span>
                             }
-                        
+
                         </span>
                     </p>
                     <p class="text-sm font-bold text-slate-800 mb-3">
@@ -167,9 +167,9 @@
                 @if (Model.OwnershipStatus.HasValue)
                 {
                     <span class="px-3 py-1 font-bold rounded
-                        @(Model.OwnershipStatus == OwnershipStatus.Owner
-                                                  ? "text-teal-800 bg-teal-100"
-                                                  : "text-rose-800 bg-rose-100")">
+                            @(Model.OwnershipStatus == OwnershipStatus.Owner
+                                                                            ? "text-teal-800 bg-teal-100"
+                                                                            : "text-rose-800 bg-rose-100")">
                     @(Model.OwnershipStatus == OwnershipStatus.Owner ? "مالک" : "مستأجر")
                 </span>
                                 }
@@ -182,7 +182,7 @@
             <!-- StudentPhone -->
             <p class="text-sm font-bold text-slate-800 mb-3">شماره دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.StudentPhone) ? "ثبت نشده" : Model.StudentPhone)</span></p>
 
-           <!-- FatherPhone -->
+            <!-- FatherPhone -->
             <p class="text-sm font-bold text-slate-800 mb-3">شماره پدر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherPhone) ? "ثبت نشده" : Model.FatherPhone)</span></p>
             <!-- MotherPhone -->
             <p class="text-sm font-bold text-slate-800 mb-3">شماره مادر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherPhone) ? "ثبت نشده" : Model.MotherPhone)</span></p>
@@ -221,13 +221,18 @@
             <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
             <div class="flex text-sm font-bold text-slate-800 items-center gap-2">
                 فعالیت والدین در شبکه اجتماعی ایتا:
-                <p class="text-sm font-bold text-slate-800">
-                    <span class="px-3 py-1 font-bold rounded
-                        @(Model.IsParentInEitaa ? "bg-teal-100/50 text-teal-700" : "bg-rose-100/50 text-rose-700")">
-                        @(Model.IsParentInEitaa ? "عضو هستند." : "عضو نیستند.")
+                @if (Model.IsParentInEitaa)
+                {
+                    <span class="font-bold px-3 py-1 text-teal-800 bg-teal-100 font-bold rounded">
+                        عضو هستند.
                     </span>
-                </p>
-
+                }
+                else
+                {
+                    <span class="font-bold px-3 py-1 text-rose-800 bg-rose-100 font-bold rounded">
+                        عضو نیستند.
+                    </span>
+                }
             </div>
         </div>
     </div>

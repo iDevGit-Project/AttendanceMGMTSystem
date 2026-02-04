@@ -256,18 +256,21 @@
             <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
-            <div class="flex flex-wrap items-center gap-6">
+            <div class="flex flex-wrap items-center">
                 <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
-                <div class="flex items-center gap-2">
-                    <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
-                        آیا والدین این دانش آموز در شبکه اجتماعی ایتا عضویت دارند؟
-                    </label>
-                    <input type="hidden" name="IsParentInEitaa" value="false" />
-                    <input type="checkbox"
-                           name="IsParentInEitaa"
-                           value="true"
-                           @(Model.IsParentInEitaa ? "checked" : "") />
+                <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+                    <div class="flex flex-wrap items-center">
+                        <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
+                            آیا والدین این دانش آموز در شبکه اجتماعی ایتا عضویت دارند؟
+                        </label>
+
+                        <select asp-for="IsParentInEitaa" class="mt-1 block rounded border px-3 py-1">
+                            <option value="false">خیر، عضویت ندارند.</option>
+                            <option value="true">بلی، عضویت دارند.</option>
+                        </select>
+                    </div>
                 </div>
+
             </div>
         </div>
         <div>

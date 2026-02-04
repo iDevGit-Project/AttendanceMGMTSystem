@@ -229,6 +229,7 @@ namespace Attendance.Web.Controllers
                 CoachName = s.CoachName,
                 IsActive = s.IsActive,
                 InactiveReason = s.InactiveReason,
+                IsParentInEitaa = s.IsParentInEitaa,
                 ClassId = s.ClassId,
                 ClassName = s.Class?.Name,
                 ConsentForm = (Student.FormStatus)s.ConsentForm,

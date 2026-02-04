@@ -182,14 +182,16 @@
             <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
-            <div class="flex flex-wrap items-center gap-6">
+            <div class="flex flex-wrap items-center gap-2">
                 <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
-                <div class="flex items-center gap-2">
-                    <input asp-for="IsParentInEitaa" type="checkbox" class="h-4 w-4" />
-                    <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
-                        آیا والدین این دانش آموز در شبکه اجتماعی ایتا عضویت دارند؟
-                    </label>
-                </div>
+                <label asp-for="IsParentInEitaa" class="block text-sm font-bold text-slate-700">
+                    آیا والدین این دانش آموز در شبکه اجتماعی ایتا عضویت دارند؟
+                </label>
+
+                <select asp-for="IsParentInEitaa" class="mt-1 block rounded border px-3 py-1">
+                    <option value="true">بلی، عضویت دارند.</option>
+                    <option value="false">خیر، عضویت ندارند.</option>
+                </select>
             </div>
         </div>
 
@@ -278,7 +280,7 @@
                                id="ApprovedSixMonthTuition"
                                type="text"
                                inputmode="numeric"
-                               class="mt-1 block w-full rounded border px-3 py-2 text-center"
+                               class="mt-1 block w-full rounded border px-3 py-3 text-left"
                                placeholder="مثلاً 1,500,000" />
                         <span asp-validation-for="ApprovedSixMonthTuition" class="text-rose-600 text-sm mt-1 block"></span>
                     </div>
