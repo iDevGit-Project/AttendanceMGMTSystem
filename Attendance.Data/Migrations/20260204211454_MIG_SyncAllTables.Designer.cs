@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Attendance.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260131131257_MIG_FIXEDPatch_AllField_14041111")]
-    partial class MIG_FIXEDPatch_AllField_14041111
+    [Migration("20260204211454_MIG_SyncAllTables")]
+    partial class MIG_SyncAllTables
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

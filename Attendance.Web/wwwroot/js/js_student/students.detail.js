@@ -1,634 +1,538 @@
-﻿// wwwroot/js/students.detail.js
-// Student details modal (delegated) - enhanced: client-side cache, deep-linking, internal scroll (mobile),
-// print button, image hover zoom, Escape keyboard support, improved backdrop/shadow, responsive
+﻿//(function () {
+//    // ---------------------------
+//    // Helpers
+//    // ---------------------------
+//    function normText(s) {
+//        return (s || "")
+//            .replace(/\s+/g, " ")
+//            .replace(/[:：]\s*$/, "")
+//            .trim();
+//    }
+
+//    function findValueByLabel(labelText) {
+//        // روی تمام <p> ها می‌گردیم (طبق کد View شما)
+//        // و اگر با "label:" شروع شد، مقدار بعد از آن را برمی‌داریم
+//        const ps = Array.from(document.querySelectorAll("p"));
+//        for (const p of ps) {
+//            const t = normText(p.textContent);
+//            // مثال: "نام و نام خانوادگی: محمد ..."
+//            if (t.startsWith(labelText)) {
+//                // اگر span داخل p باشد، اولویت با span ها
+//                const spans = Array.from(p.querySelectorAll("span"));
+//                if (spans.length) {
+//                    // آخرین span معمولاً مقدار واقعی است
+//                    const last = spans[spans.length - 1];
+//                    const v = normText(last.textContent);
+//                    if (v) return v;
+//                }
+//                // fallback: متن بعد از label
+//                const idx = t.indexOf(":");
+//                if (idx >= 0) return normText(t.slice(idx + 1));
+//                return t;
+//            }
+//        }
+//        return "ثبت نشده";
+//    }
+
+//    function getStatusActive() {
+//        // وضعیت "فعال/غیرفعال" در Details شما با span سبز/قرمز است
+//        const green = document.querySelector("span.bg-green-100");
+//        const rose = document.querySelector("span.bg-rose-100");
+//        const tg = green ? normText(green.textContent) : "";
+//        const tr = rose ? normText(rose.textContent) : "";
+//        if (tg === "فعال") return "فعال";
+//        if (tr === "غیرفعال") return "غیرفعال";
+//        // fallback با label
+//        return findValueByLabel("وضعیت دانش آموز در سیستم");
+//    }
+
+//    function getEitaaMembership() {
+//        // چون شما مشکل داشتی و تغییرش دادی به حالت لیست کشویی/نمایشی
+//        // ما با متن‌های رایج می‌گردیم:
+//        // "عضو هستند" / "عضو نیستند"
+//        const fullText = normText(document.body.innerText);
+//        if (fullText.includes("عضو هستند")) return "عضو هستند";
+//        if (fullText.includes("عضو نیستند")) return "عضو نیستند";
+
+//        // fallback از label
+//        // (اگر توی صفحه label مشخص داری، متنش را اینجا تنظیم کن)
+//        return "ثبت نشده";
+//    }
+
+//    function getFormsStatus() {
+//        // از روی بلوک فرم‌ها: در View شما "تکمیل شده / تکمیل نشده" داخل span هاست
+//        // ما با labelهای دقیق خودت می‌گیریم:
+//        return [
+//            { label: "فرم تعهدنامه", value: findValueByLabel("فرم تعهدنامه") },
+//            { label: "فرم مصاحبه دانش‌آموز", value: findValueByLabel("فرم مصاحبه دانش‌آموز") },
+//            { label: "فرم مصاحبه والدین", value: findValueByLabel("فرم مصاحبه والدین") },
+//            { label: "آزمون استعدادیابی", value: findValueByLabel("آزمون استعدادیابی") },
+//            { label: "فرم روانشناسی", value: findValueByLabel("فرم روانشناسی") },
+//            { label: "آزمون هوش", value: findValueByLabel("آزمون هوش") },
+//            { label: "آزمون وارک", value: findValueByLabel("آزمون وارک") }
+//        ];
+//    }
+
+//    function safeMoneyFromLabel(label) {
+//        const v = findValueByLabel(label);
+//        // اگر مثل "1,000,000 تومان" یا "۱,۰۰۰,۰۰۰ تومان" باشد همان را نگه می‌داریم
+//        return v && v !== "ثبت نشده" ? v : "ثبت نشده";
+//    }
+
+//    // ---------------------------
+//    // Collect Data from Details page
+//    // ---------------------------
+//    function collectReportData() {
+//        const name = normText(
+//            (document.querySelector("h2 span.bg-blue-200, h2 span.bg-blue-100, h2 span.bg-amber-300") || {}).textContent
+//        ) || (findValueByLabel("نام و نام خانوادگی") || "—");
+
+//        // عکس
+//        const img = document.querySelector("img[alt*='عکس'], img[alt*='student'], img.h-24.w-24, img.object-cover");
+//        const photoSrc = img ? img.getAttribute("src") : "";
+
+//        return {
+//            generatedAt: new Date().toLocaleString("fa-IR"),
+//            student: {
+//                fullName: name,
+//                status: getStatusActive(),
+//                birthDate: findValueByLabel("تاریخ تولد"),
+//                entryDate: findValueByLabel("تاریخ ورود به طرح"),
+//                grade: findValueByLabel("پایه تحصیلی"),
+//                school: findValueByLabel("نام مدرسه"),
+//                coach: findValueByLabel("نام مربی"),
+//                //className: findValueByLabel("کلاس"), // اگر در Details نمایش می‌دهی
+//                nationalCode: findValueByLabel("کد ملی"),
+//                inactiveReason: findValueByLabel("علت غیرفعال‌سازی")
+//            },
+//            tuition: {
+//                paymentStatus: findValueByLabel("وضعیت پرداخت شهریه"),
+//                approved: safeMoneyFromLabel("شهریه مصوبه شش‌ماهه"),
+//                paidSoFar: safeMoneyFromLabel("هزینه پرداختی تا کنون") // اگر فقط وقتی InProgress نمایش میدی، ممکنه "ثبت نشده" شود
+//            },
+//            extra: {
+//                ownership: findValueByLabel("وضعیت تملک"),
+//                studentPhone: findValueByLabel("شماره دانش آموز"),
+//                fatherPhone: findValueByLabel("شماره پدر دانش آموز"),
+//                motherPhone: findValueByLabel("شماره مادر دانش آموز"),
+//                fatherJob: findValueByLabel("شغل پدر"),
+//                motherJob: findValueByLabel("شغل مادر"),
+//                lastAvgDesc: findValueByLabel("آخرین معدل (توضیح متنی)"),
+//                lastAvgScore: findValueByLabel("آخرین معدل (عددی)"),
+//                address: findValueByLabel("آدرس منزل")
+//            },
+//            social: {
+//                eitaa: getEitaaMembership()
+//            },
+//            forms: getFormsStatus(),
+//            photoSrc
+//        };
+//    }
+
+//    // ---------------------------
+//    // Build Report (HTML string but generated ONLY by JS)
+//    // ---------------------------
+//    function buildReportHtml(data) {
+//        // هیچ فایل HTML جدا نداریم — فقط JS رشته می‌سازد.
+//        const formsRows = data.forms
+//            .map(f => `<tr><td>${f.label}</td><td>${f.value}</td></tr>`)
+//            .join("");
+
+//        function row(label, val) {
+//            return `<tr><td class="lbl">${label}</td><td class="val">${val || "ثبت نشده"}</td></tr>`;
+//        }
+
+//        return `
+//<!doctype html>
+//<html lang="fa" dir="rtl">
+//<head>
+//<meta charset="utf-8"/>
+//<meta name="viewport" content="width=device-width,initial-scale=1"/>
+//<title>گزارش دانش‌آموز</title>
+//<style>
+//   @font-face {
+//     font-family: 'IRANSans';
+//     src: url('/fonts/IRANSansWeb_Light.woff2') format('truetype');
+// }
+//  @page { size: A4; margin: 12mm; }
+//  body { font-family: IRANSans, sans-serif; color:#0f172a; margin:0; }
+//  .wrap { padding: 12px; }
+//  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border:1px solid #e2e8f0; border-radius:12px; padding:12px; }
+//  .title { font-size:16px; font-weight:800; }
+//  .meta { font-size:14px; color:#64748b; margin-top:6px; }
+//  .badge { display:inline-block; padding:4px 10px; border-radius:999px; background:#bfdbfe; font-weight:800; font-size:14px; }
+//  .photo { width:90px; height:90px; border-radius:12px; border:1px solid #e2e8f0; object-fit:cover; }
+//  h3 { margin:14px 0 8px; font-size:14px; font-weight:900; background:#f1f5f9; padding:6px 10px; border-radius:10px; color:#94a3b8; text-align:center; }
+//  table { width:100%; border-collapse:collapse; }
+//  td { border:1px solid #e2e8f0; padding:8px; font-size:14px; vertical-align:top; }
+//  td.lbl { width:34%; background:#f8fafc; font-weight:800; color:#334155; }
+//  td.val { font-weight:700; }
+//  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+//  .box { border:1px dashed #e2e8f0; border-radius:12px; padding:10px; }
+//  @media print { .no-print { display:none; } }
+//</style>
+//</head>
+//<body>
+//<div class="wrap">
+//  <div class="head">
+//    <div>
+//      <div class="title">گزارش کامل دانش‌آموز</div>
+//      <div class="meta">تاریخ تولید گزارش: ${data.generatedAt}</div>
+//      <div class="meta">نام و نام خانوادگی: <span class="badge">${data.student.fullName}</span></div>
+//    </div>
+//    ${data.photoSrc ? `<img class="photo" src="${data.photoSrc}" />` : ""}
+//  </div>
+
+//  <h3>اطلاعات دانش‌آموز در سیستم</h3>
+//  <table>
+//    ${row("وضعیت دانش‌آموز", data.student.status)}
+//    ${row("تاریخ تولد (شمسی)", data.student.birthDate)}
+//    ${row("تاریخ ورود به طرح (شمسی)", data.student.entryDate)}
+//    ${row("پایه تحصیلی", data.student.grade)}
+//    ${row("نام مدرسه", data.student.school)}
+//    ${row("نام مربی", data.student.coach)}
+//    ${row("کد ملی", data.student.nationalCode)}
+//    ${row("علت غیرفعال‌سازی", data.student.inactiveReason)}
+//  </table>
+
+//  <h3>وضعیت شهریه و پرداخت</h3>
+//  <table>
+//    ${row("وضعیت پرداخت شهریه", data.tuition.paymentStatus)}
+//    ${row("شهریه مصوب شش‌ماهه", data.tuition.approved)}
+//    ${row("مبلغ پرداختی تا کنون", data.tuition.paidSoFar)}
+//  </table>
+
+//  <h3>اطلاعات تکمیلی</h3>
+//  <table>
+//    ${row("وضعیت تملک", data.extra.ownership)}
+//    ${row("شماره دانش‌آموز", data.extra.studentPhone)}
+//    ${row("شماره پدر", data.extra.fatherPhone)}
+//    ${row("شماره مادر", data.extra.motherPhone)}
+//    ${row("شغل پدر", data.extra.fatherJob)}
+//    ${row("شغل مادر", data.extra.motherJob)}
+//    ${row("آخرین معدل (عددی)", data.extra.lastAvgScore)}
+//    ${row("آخرین معدل (توضیح)", data.extra.lastAvgDesc)}
+//    ${row("آدرس منزل", data.extra.address)}
+//  </table>
+
+//  <h3>عضویت در شبکه اجتماعی</h3>
+//  <table>
+//    ${row("وضعیت عضویت والدین در ایتا", data.social.eitaa)}
+//  </table>
+
+//  <h3>وضعیت فرم‌ها</h3>
+//  <table>
+//    <tr><td class="lbl">عنوان فرم</td><td class="val">وضعیت</td></tr>
+//    ${formsRows}
+//  </table>
+
+//  <div class="no-print" style="margin-top:12px; display:flex; gap:8px; justify-center:flex-center;">
+//    <button onclick="window.print()" style="font-family: IRANSans; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc; font-weight:800;">دریافت خروجی اطلاعات</button>
+//    <button onclick="window.close()" style="font-family: IRANSans; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc; font-weight:800;">توقف و بازگشت</button>
+//  </div>
+//</div>
+//</body>
+//</html>`;
+//    }
+
+//    // ---------------------------
+//    // Public function: Generate & Print
+//    // ---------------------------
+//    window.generateStudentDetailsPdfReport = function () {
+//        try {
+//            const data = collectReportData();
+//            const html = buildReportHtml(data);
+
+//            const w = window.open("", "_blank");
+//            if (!w) {
+//                alert("Popup بلاک شده. لطفاً اجازه‌ی باز شدن پنجره جدید را بده.");
+//                return;
+//            }
+
+//            w.document.open();
+//            w.document.write(html);
+//            w.document.close();
+
+//            // اگر خواستی اتوماتیک چاپ کند:
+//            // setTimeout(() => w.print(), 350);
+//        } catch (e) {
+//            console.error(e);
+//            alert("خطا در تولید گزارش. کنسول را بررسی کن.");
+//        }
+//    };
+//})();
 (function () {
-    'use strict';
+    // ---------------------------
+    // Helpers
+    // ---------------------------
+    function normText(s) {
+        return (s || "")
+            .replace(/\s+/g, " ")
+            .replace(/[:：]\s*$/, "")
+            .trim();
+    }
 
-    // ---------- client-side cache for student details ----------
-    const StudentDetailsCache = new Map(); // key: id (string), value: student object
-
-    /**
-     * Try to obtain student details.
-     * - id: numeric or string id
-     * - dataset: optional DOMStringMap (from button.dataset) to use as immediate source
-     * Returns Promise<object|null>
-     */
-    function getStudentDetails(id, dataset) {
-        if (!id) return Promise.resolve(null);
-        const key = String(id);
-
-        // 1) cached
-        if (StudentDetailsCache.has(key)) {
-            try {
-                return Promise.resolve(StudentDetailsCache.get(key));
-            } catch (e) {
-                // fallthrough to re-fetch or dataset
-                console.warn('StudentDetailsCache read error', e);
+    function findValueByLabel(labelText) {
+        const ps = Array.from(document.querySelectorAll("p"));
+        for (const p of ps) {
+            const t = normText(p.textContent);
+            if (t.startsWith(labelText)) {
+                const spans = Array.from(p.querySelectorAll("span"));
+                if (spans.length) {
+                    const last = spans[spans.length - 1];
+                    const v = normText(last.textContent);
+                    if (v) return v;
+                }
+                const idx = t.indexOf(":");
+                if (idx >= 0) return normText(t.slice(idx + 1));
+                return t;
             }
         }
-
-        // 2) dataset (immediate): if dataset has at least firstname/lastname or nationalcode, accept it
-        if (dataset && (dataset.firstname || dataset.lastname || dataset.nationalcode)) {
-            try {
-                // normalize DOMStringMap into plain object
-                const fromDs = {};
-                for (const k in dataset) {
-                    if (Object.prototype.hasOwnProperty.call(dataset, k)) {
-                        fromDs[k] = dataset[k];
-                    }
-                }
-                StudentDetailsCache.set(key, fromDs);
-                return Promise.resolve(fromDs);
-            } catch (e) {
-                console.warn('getStudentDetails: dataset -> cache failed', e);
-            }
-        }
-
-        // 3) try server endpoint if configured: window.StudentsConfig.urls.detailsJson
-        const detailsUrl = (window.StudentsConfig && window.StudentsConfig.urls && window.StudentsConfig.urls.detailsJson) || null;
-        if (!detailsUrl) {
-            return Promise.resolve(null);
-        }
-
-        // build url (append id param safely)
-        let url;
-        try {
-            url = detailsUrl.indexOf('?') === -1 ? `${detailsUrl}?id=${encodeURIComponent(key)}` : `${detailsUrl}&id=${encodeURIComponent(key)}`;
-        } catch (e) {
-            url = detailsUrl;
-        }
-
-        return fetch(url, { credentials: 'same-origin' })
-            .then(res => {
-                if (!res.ok) return null;
-                const ctype = (res.headers.get('content-type') || '').toLowerCase();
-                if (!ctype.includes('application/json')) return null;
-                return res.json();
-            })
-            .then(json => {
-                if (json) {
-                    try { StudentDetailsCache.set(key, json); } catch (e) { /* ignore cache set errors */ }
-                    return json;
-                }
-                return null;
-            })
-            .catch(err => {
-                console.warn('getStudentDetails fetch error', err);
-                return null;
-            });
+        return "ثبت نشده";
     }
 
-    // ---------- deep-linking helpers ----------
-    function setUrlStudentParam(id) {
-        if (!id) return;
-        try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('student', String(id));
-            window.history.replaceState({}, '', url.toString());
-        } catch (e) {
-            console.warn('setUrlStudentParam error', e);
+    function getStatusActive() {
+        const green = document.querySelector("span.bg-green-100");
+        const rose = document.querySelector("span.bg-rose-100");
+        const tg = green ? normText(green.textContent) : "";
+        const tr = rose ? normText(rose.textContent) : "";
+        if (tg === "فعال") return "فعال";
+        if (tr === "غیرفعال") return "غیرفعال";
+        return findValueByLabel("وضعیت دانش آموز در سیستم");
+    }
+
+    function getEitaaMembership() {
+        const fullText = normText(document.body.innerText);
+        if (fullText.includes("عضو هستند")) return "عضو هستند";
+        if (fullText.includes("عضو نیستند")) return "عضو نیستند";
+        return "ثبت نشده";
+    }
+
+    function getFormsStatus() {
+        return [
+            { label: "فرم تعهدنامه", value: findValueByLabel("فرم تعهدنامه") },
+            { label: "فرم مصاحبه دانش‌آموز", value: findValueByLabel("فرم مصاحبه دانش‌آموز") },
+            { label: "فرم مصاحبه والدین", value: findValueByLabel("فرم مصاحبه والدین") },
+            { label: "آزمون استعدادیابی", value: findValueByLabel("آزمون استعدادیابی") },
+            { label: "فرم روانشناسی", value: findValueByLabel("فرم روانشناسی") },
+            { label: "آزمون هوش", value: findValueByLabel("آزمون هوش") },
+            { label: "آزمون وارک", value: findValueByLabel("آزمون وارک") }
+        ];
+    }
+
+    function safeMoneyFromLabel(label) {
+        const v = findValueByLabel(label);
+        return v && v !== "ثبت نشده" ? v : "ثبت نشده";
+    }
+
+    // ---------------------------
+    // Collect Data from Details page
+    // ---------------------------
+    function collectReportData() {
+        const name = normText(
+            (document.querySelector("h2 span.bg-blue-200, h2 span.bg-blue-100, h2 span.bg-amber-300") || {}).textContent
+        ) || (findValueByLabel("نام و نام خانوادگی") || "—");
+
+        const img = document.querySelector("img[alt*='عکس'], img[alt*='student'], img.h-24.w-24, img.object-cover");
+        const photoSrc = img ? img.getAttribute("src") : "";
+
+        return {
+            generatedAt: new Date().toLocaleString("fa-IR"),
+            student: {
+                fullName: name,
+                status: getStatusActive(),
+                birthDate: findValueByLabel("تاریخ تولد"),
+                entryDate: findValueByLabel("تاریخ ورود به طرح"),
+                grade: findValueByLabel("پایه تحصیلی"),
+                school: findValueByLabel("نام مدرسه"),
+                coach: findValueByLabel("نام مربی"),
+                nationalCode: findValueByLabel("کد ملی"),
+                inactiveReason: findValueByLabel("علت غیرفعال‌سازی")
+            },
+            tuition: {
+                paymentStatus: findValueByLabel("وضعیت پرداخت شهریه"),
+                approved: safeMoneyFromLabel("شهریه مصوبه شش‌ماهه"),
+                paidSoFar: safeMoneyFromLabel("هزینه پرداختی تا کنون")
+            },
+            extra: {
+                ownership: findValueByLabel("وضعیت تملک"),
+                studentPhone: findValueByLabel("شماره دانش آموز"),
+                fatherPhone: findValueByLabel("شماره پدر دانش آموز"),
+                motherPhone: findValueByLabel("شماره مادر دانش آموز"),
+                fatherJob: findValueByLabel("شغل پدر"),
+                motherJob: findValueByLabel("شغل مادر"),
+                lastAvgDesc: findValueByLabel("آخرین معدل (توضیح متنی)"),
+                lastAvgScore: findValueByLabel("آخرین معدل (عددی)"),
+                address: findValueByLabel("آدرس منزل")
+            },
+            social: {
+                eitaa: getEitaaMembership()
+            },
+            forms: getFormsStatus(),
+            photoSrc
+        };
+    }
+
+    // ---------------------------
+    // Build Report (HTML string but generated ONLY by JS)
+    // ---------------------------
+    function buildReportHtml(data) {
+        const formsRows = data.forms
+            .map(f => `<tr><td>${f.label}</td><td>${f.value}</td></tr>`)
+            .join("");
+
+        function row(label, val) {
+            return `<tr><td class="lbl">${label}</td><td class="val">${val || "ثبت نشده"}</td></tr>`;
         }
-    }
 
-    function removeUrlStudentParam() {
-        try {
-            const url = new URL(window.location.href);
-            if (!url.searchParams.has('student')) return;
-            url.searchParams.delete('student');
-            window.history.replaceState({}, '', url.toString());
-        } catch (e) {
-            console.warn('removeUrlStudentParam error', e);
-        }
-    }
-
-    // Helper: safe escape (used where needed)
-    function esc(s) {
-        if (s === null || s === undefined) return '';
-        return String(s)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
-    // Build modal HTML string (Tailwind classes + a few inline styles)
-    function buildModalHtml() {
         return `
-<div id="student-detail-modal" class="fixed inset-0 z-[100000] hidden" aria-hidden="true">
-  <!-- backdrop: darker + stronger blur for depth -->
-  <div class="students-detail-backdrop absolute inset-0 bg-slate-500/55"></div>
-
-  <div class="relative flex items-center justify-center min-h-screen px-4 py-6">
-    <!-- card: stronger shadow for depth; we'll animate opacity/transform in JS -->
-    <div role="dialog" aria-modal="true" aria-labelledby="student-detail-title"
-         class="student-detail-card transform transition-all duration-300 ease-[cubic-bezier(.2,.9,.2,1)] max-w-3xl w-full mx-auto rounded-lg bg-white overflow-hidden"
-         style="opacity:0; transform: translateY(12px) scale(.995);">
-      
-      <header class="flex items-start justify-between gap-3 p-4 md:p-6 border-b">
-        <div>
-          <h2 id="student-detail-title" class="text-lg font-semibold text-slate-900">اطلاعات دانش‌آموز</h2>
-          <p id="student-detail-subtitle" class="text-sm text-slate-500 mt-1"></p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" aria-label="بستن" data-modal-close class="text-slate-500 hover:text-slate-800 rounded px-2 py-1 transition">✕</button>
-        </div>
-      </header>
-
-      <!-- content area: has internal scroll for tall content (mobile-friendly) -->
-      <div class="p-4 md:p-6" style="max-height: calc(100vh - 120px); overflow:auto; -webkit-overflow-scrolling: touch;">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-          <div class="flex flex-col items-center md:items-start gap-3">
-            <!-- image: smaller + hover zoom + smooth transition -->
-            <img id="student-detail-photo" src="/uploads/students/default.png" alt="عکس دانش‌آموز"
-                 class="w-16 h-16 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded object-cover border transition-transform duration-200 ease-out hover:scale-115" />
-            <div class="text-center md:text-left">
-              <div id="student-detail-name" class="text-base font-bold text-slate-900"></div>
-              <div id="student-detail-class" class="text-sm text-slate-500 mt-1"></div>
-            </div>
-          </div>
-
-          <div class="md:col-span-2">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="p-3 rounded border bg-slate-50">
-                <div class="text-xs text-slate-500">نام پدر</div>
-                <div id="student-detail-father" class="text-sm font-medium text-slate-800"></div>
-              </div>
-              <div class="p-3 rounded border bg-slate-50">
-                <div class="text-xs text-slate-500">کد ملی</div>
-                <div id="student-detail-national" class="text-sm font-medium text-slate-800"></div>
-              </div>
-
-              <div class="p-3 rounded border bg-slate-50">
-                <div class="text-xs text-slate-500">پایه</div>
-                <div id="student-detail-grade" class="text-sm font-medium text-slate-800"></div>
-              </div>
-              <div class="p-3 rounded border bg-slate-50">
-                <div class="text-xs text-slate-500">مدرسه</div>
-                <div id="student-detail-school" class="text-sm font-medium text-slate-800"></div>
-              </div>
-
-              <div class="p-3 rounded border bg-slate-50">
-                <div class="text-xs text-slate-500">مربی</div>
-                <div id="student-detail-coach" class="text-sm font-medium text-slate-800"></div>
-              </div>
-              <div class="p-3 rounded border bg-slate-50">
-                <div class="text-xs text-slate-500">وضعیت</div>
-                <div id="student-detail-status" class="text-sm font-medium"></div>
-              </div>
-            </div>
-
-            <div class="mt-4 p-3 rounded border bg-rose-50 text-rose-800 hidden" id="student-detail-inactivereason">
-              <div class="text-xs text-rose-700 font-medium">علت غیرفعال‌سازی</div>
-              <div class="text-sm mt-1" id="student-detail-inactivereason-text"></div>
-            </div>
-
-
-          </div>
-        </div>
-      </div>
-
-      <footer class="flex items-center justify-center gap-3 p-4 md:p-6">
-        <div class="text-sm text-slate-500"> </div>
-        <div class="flex items-center gap-2">
-          <!-- print button -->
-          <button type="button" data-modal-close class="px-4 py-2 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition">بازگشت</button>
-        </div>
-      </footer>
-
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>گزارش دانش‌آموز</title>
+<style>
+   @font-face {
+     font-family: 'IRANSans';
+     src: url('/fonts/IRANSansWeb_Light.woff2') format('truetype');
+ }
+  @page { size: A4; margin: 12mm; }
+  body { font-family: IRANSans, sans-serif; color:#0f172a; margin:0; }
+  .wrap { padding: 12px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; border:1px solid #e2e8f0; border-radius:12px; padding:12px; }
+  .title { font-size:16px; font-weight:800; }
+  .meta { font-size:14px; color:#64748b; margin-top:6px; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:999px; background:#bfdbfe; font-weight:800; font-size:14px; }
+  .photo { width:90px; height:90px; border-radius:12px; border:1px solid #e2e8f0; object-fit:cover; }
+  h3 { margin:14px 0 8px; font-size:14px; font-weight:900; background:#f1f5f9; padding:6px 10px; border-radius:10px; color:#94a3b8; text-align:center; }
+  table { width:100%; border-collapse:collapse; }
+  td { border:1px solid #e2e8f0; padding:8px; font-size:14px; vertical-align:top; }
+  td.lbl { width:34%; background:#f8fafc; font-weight:800; color:#334155; }
+  td.val { font-weight:700; }
+  .box { border:1px dashed #e2e8f0; border-radius:12px; padding:10px; }
+  @media print { .no-print { display:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="title">گزارش کامل دانش‌آموز</div>
+      <div class="meta">تاریخ تولید گزارش: ${data.generatedAt}</div>
+      <div class="meta">نام و نام خانوادگی: <span class="badge">${data.student.fullName}</span></div>
     </div>
+    ${data.photoSrc ? `<img class="photo" src="${data.photoSrc}" />` : ""}
+  </div>
+
+  <h3>اطلاعات دانش‌آموز در سیستم</h3>
+  <table>
+    ${row("وضعیت دانش‌آموز", data.student.status)}
+    ${row("تاریخ تولد (شمسی)", data.student.birthDate)}
+    ${row("تاریخ ورود به طرح (شمسی)", data.student.entryDate)}
+    ${row("پایه تحصیلی", data.student.grade)}
+    ${row("نام مدرسه", data.student.school)}
+    ${row("نام مربی", data.student.coach)}
+    ${row("کد ملی", data.student.nationalCode)}
+    ${row("علت غیرفعال‌سازی", data.student.inactiveReason)}
+  </table>
+
+  <h3>وضعیت شهریه و پرداخت</h3>
+  <table>
+    ${row("وضعیت پرداخت شهریه", data.tuition.paymentStatus)}
+    ${row("شهریه مصوب شش‌ماهه", data.tuition.approved)}
+    ${row("مبلغ پرداختی تا کنون", data.tuition.paidSoFar)}
+  </table>
+
+  <h3>اطلاعات تکمیلی</h3>
+  <table>
+    ${row("وضعیت تملک", data.extra.ownership)}
+    ${row("شماره دانش‌آموز", data.extra.studentPhone)}
+    ${row("شماره پدر", data.extra.fatherPhone)}
+    ${row("شماره مادر", data.extra.motherPhone)}
+    ${row("شغل پدر", data.extra.fatherJob)}
+    ${row("شغل مادر", data.extra.motherJob)}
+    ${row("آخرین معدل (عددی)", data.extra.lastAvgScore)}
+    ${row("آخرین معدل (توضیح)", data.extra.lastAvgDesc)}
+    ${row("آدرس منزل", data.extra.address)}
+  </table>
+
+  <h3>عضویت در شبکه اجتماعی</h3>
+  <table>
+    ${row("وضعیت عضویت والدین در ایتا", data.social.eitaa)}
+  </table>
+
+  <h3>وضعیت فرم‌ها</h3>
+  <table>
+    <tr><td class="lbl">عنوان فرم</td><td class="val">وضعیت</td></tr>
+    ${formsRows}
+  </table>
+
+  <div id="reportActions" class="no-print" style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+    <button id="btnPrint" style="font-family: IRANSans; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc; font-weight:800;">دریافت خروجی اطلاعات</button>
+    <button id="btnClose" style="font-family: IRANSans; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc; font-weight:800;">توقف و بازگشت</button>
   </div>
 </div>
-        `;
+
+<script>
+(function(){
+  const actions = document.getElementById('reportActions');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnClose = document.getElementById('btnClose');
+
+  function hideActions(){ if(actions) actions.style.display = 'none'; }
+  function showActions(){ if(actions) actions.style.display = 'flex'; }
+
+  // ✅ وقتی چاپ شروع می‌شود، دکمه‌ها را مخفی کن
+  window.addEventListener('beforeprint', hideActions);
+
+  // ✅ بعد از پایان چاپ (حتی اگر Cancel شد)، دکمه‌ها را برگردان
+  window.addEventListener('afterprint', showActions);
+
+  // ✅ کلیک روی دریافت خروجی: مخفی -> print -> برگشت با afterprint
+  if (btnPrint){
+    btnPrint.addEventListener('click', function(){
+      hideActions();
+      setTimeout(function(){ window.print(); }, 50);
+    });
+  }
+
+  // توقف و بازگشت
+  if (btnClose){
+    btnClose.addEventListener('click', function(){
+      window.close();
+    });
+  }
+})();
+</script>
+
+</body>
+</html>`;
     }
 
-    // Ensure modal exists in DOM
-    function ensureModalExists() {
-        let existing = document.getElementById('student-detail-modal');
-        if (existing) return existing;
-
+    // ---------------------------
+    // Public function: Generate & Print
+    // ---------------------------
+    window.generateStudentDetailsPdfReport = function () {
         try {
-            const html = buildModalHtml();
-            if (!html || typeof html !== 'string') {
-                console.warn('ensureModalExists: buildModalHtml did not return HTML string.');
-                return null;
-            }
+            const data = collectReportData();
+            const html = buildReportHtml(data);
 
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(html, 'text/html');
-            const newRoot = doc.getElementById('student-detail-modal') || doc.body.firstElementChild;
-            if (!newRoot) {
-                console.warn('ensureModalExists: parsed HTML has no root element.');
-                return null;
-            }
-
-            const toAppend = newRoot.cloneNode(true);
-            document.body.appendChild(toAppend);
-
-            const appended = document.getElementById('student-detail-modal');
-            if (!appended) {
-                const maybe = document.body.lastElementChild;
-                if (maybe && (maybe.id === 'student-detail-modal' || maybe.querySelector('#student-detail-modal'))) {
-                    return document.getElementById('student-detail-modal') || maybe;
-                }
-                console.warn('ensureModalExists: could not locate appended modal in DOM after append.');
-                return null;
-            }
-            return appended;
-        } catch (err) {
-            console.error('ensureModalExists exception', err);
-            return null;
-        }
-    }
-
-    // Populate modal with dataset (safe guards) + list all other data-* in "extra"
-    function populateModalFromDataset(modalRoot, ds) {
-        if (!modalRoot) {
-            modalRoot = ensureModalExists();
-        }
-        if (!modalRoot) {
-            console.warn('populateModalFromDataset: modalRoot not available.');
-            return;
-        }
-
-        ds = ds || {};
-
-        const setText = (id, val) => {
-            const el = modalRoot.querySelector('#' + id);
-            if (!el) return;
-            el.textContent = val ?? '';
-        };
-
-        const photoEl = modalRoot.querySelector('#student-detail-photo');
-        if (photoEl) photoEl.src = ds.photo || (window.StudentDefaultPhoto || '/uploads/students/default.png');
-
-        setText('student-detail-name', `${ds.firstname || ''} ${ds.lastname || ''}`.trim());
-        setText('student-detail-subtitle', ds.class || '');
-        setText('student-detail-class', ds.class || '');
-        setText('student-detail-father', ds.fathername || '');
-        setText('student-detail-national', ds.nationalcode || '');
-        setText('student-detail-grade', ds.grade || '');
-        setText('student-detail-school', ds.school || '');
-        setText('student-detail-coach', ds.coach || '');
-
-        const st = modalRoot.querySelector('#student-detail-status');
-        if (st) {
-            const active = (ds.isactive === 'true' || ds.isactive === true || ds.isactive === '1' || ds.isactive === 1);
-            st.innerHTML = active
-                ? `<span class="inline-block px-2 py-1 text-sm font-bold text-teal-800 bg-teal-100 rounded">فعال</span>`
-                : `<span class="inline-block px-2 py-1 text-sm font-bold text-rose-800 bg-rose-100 rounded">غیرفعال</span>`;
-        }
-
-        const inactWrap = modalRoot.querySelector('#student-detail-inactivereason');
-        const inactText = modalRoot.querySelector('#student-detail-inactivereason-text');
-        if (ds.inactivereason && ds.inactivereason.trim().length > 0) {
-            if (inactWrap) inactWrap.classList.remove('hidden');
-            if (inactText) inactText.textContent = ds.inactivereason;
-        } else {
-            if (inactWrap) inactWrap.classList.add('hidden');
-            if (inactText) inactText.textContent = '';
-        }
-
-        // Extra: list all other data-* keys (human-friendly)
-        const extra = modalRoot.querySelector('#student-detail-extra');
-        if (extra) {
-            extra.innerHTML = ''; // clear
-
-            const skip = new Set(['firstname', 'lastname', 'photo', 'class', 'fathername', 'nationalcode', 'grade', 'school', 'coach', 'isactive', 'inactivereason']);
-
-            const keys = Object.keys(ds);
-            keys.sort((a, b) => {
-                if (a === 'id') return -1;
-                if (b === 'id') return 1;
-                return a.localeCompare(b);
-            });
-
-            keys.forEach(k => {
-                if (!k || skip.has(k)) return;
-                const raw = ds[k];
-                if (raw === null || raw === undefined || String(raw).trim() === '') return;
-                const human = k.replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                const row = document.createElement('div');
-                row.className = 'flex items-start justify-between gap-3 py-1';
-                row.innerHTML = `<div class="text-sm text-slate-500">${esc(human)}</div><div class="text-sm text-slate-800 text-right break-all">${esc(String(raw))}</div>`;
-                extra.appendChild(row);
-            });
-
-            if (!extra.firstChild) {
-                extra.innerHTML = `<div class="text-sm text-slate-500">اطلاعات بیشتری موجود نیست.</div>`;
-            }
-        }
-    }
-
-    // Animation helpers (open/close with smooth transitions)
-    function openModal(element) {
-        const root = element;
-        root.classList.remove('hidden');
-        root.setAttribute('aria-hidden', 'false');
-
-        const card = root.querySelector('.student-detail-card');
-        if (!card) return;
-
-        const ms = 320;
-        const easing = 'cubic-bezier(.2,.9,.2,1)';
-
-        root.style.transition = `opacity ${ms}ms ${easing}`;
-        card.style.transition = `transform ${ms}ms ${easing}, opacity ${ms}ms ${easing}`;
-
-        root.style.opacity = '0';
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(12px) scale(.995)';
-
-        void root.offsetWidth;
-        requestAnimationFrame(() => {
-            root.style.opacity = '1';
-            card.style.opacity = '1';
-            card.style.transform = 'translateY(0) scale(1)';
-        });
-    }
-
-    function closeModal(element) {
-        const root = element;
-        const card = root.querySelector('.student-detail-card');
-        if (!card) {
-            root.classList.add('hidden');
-            root.setAttribute('aria-hidden', 'true');
-            try { removeUrlStudentParam(); } catch (e) { }
-            return;
-        }
-
-        const ms = 320;
-        const easing = 'cubic-bezier(.2,.9,.2,1)';
-
-        root.style.transition = `opacity ${ms}ms ${easing}`;
-        card.style.transition = `transform ${ms}ms ${easing}, opacity ${ms}ms ${easing}`;
-
-        root.style.opacity = '1';
-        card.style.opacity = '1';
-        card.style.transform = 'translateY(0) scale(1)';
-
-        void root.offsetWidth;
-        requestAnimationFrame(() => {
-            root.style.opacity = '0';
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(10px) scale(.995)';
-        });
-
-        let finished = false;
-        function onEnd(ev) {
-            // we listen for the root opacity transition end
-            if (ev.target !== root) return;
-            if (ev.propertyName !== 'opacity') return;
-            if (finished) return;
-            finished = true;
-            root.removeEventListener('transitionend', onEnd);
-            try { root.classList.add('hidden'); root.setAttribute('aria-hidden', 'true'); } catch (e) { }
-            try { const rel = root.__releaseFocus; if (typeof rel === 'function') rel(); } catch (e) { }
-            try { removeUrlStudentParam(); } catch (e) { }
-        }
-        root.addEventListener('transitionend', onEnd);
-
-        setTimeout(() => {
-            if (!finished) {
-                finished = true;
-                try { root.classList.add('hidden'); root.setAttribute('aria-hidden', 'true'); } catch (e) { }
-                try { const rel = root.__releaseFocus; if (typeof rel === 'function') rel(); } catch (e) { }
-                try { removeUrlStudentParam(); } catch (e) { }
-            }
-        }, ms + 80);
-    }
-
-    // Focus trap helpers
-    function getTabbable(container) {
-        if (!container) return [];
-        const sel = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-        return Array.from(container.querySelectorAll(sel)).filter(el => (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
-    }
-
-    function trapFocus(modalRoot, opener) {
-        const tabbables = getTabbable(modalRoot);
-        if (!tabbables || tabbables.length === 0) {
-            try { opener && opener.focus && opener.focus(); } catch (e) { }
-            return function () { };
-        }
-        let idx = 0;
-        tabbables[0].focus();
-
-        function handleKey(e) {
-            if (e.key === 'Tab') {
-                if (tabbables.length === 1) { e.preventDefault(); tabbables[0].focus(); return; }
-                if (e.shiftKey) idx = (idx - 1 + tabbables.length) % tabbables.length;
-                else idx = (idx + 1) % tabbables.length;
-                e.preventDefault();
-                tabbables[idx].focus();
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                const closeBtn = modalRoot.querySelector('[data-modal-close]');
-                if (closeBtn) closeBtn.click();
-            }
-        }
-
-        document.addEventListener('keydown', handleKey);
-        return function release() {
-            document.removeEventListener('keydown', handleKey);
-            try { if (opener && typeof opener.focus === 'function') opener.focus(); } catch (e) { }
-        };
-    }
-
-    function cleanupModal(modalRoot) {
-        try {
-            const rel = modalRoot.__releaseFocus;
-            if (typeof rel === 'function') rel();
-        } catch (e) { }
-        // keep DOM hidden for performance
-    }
-
-    // Print helper: opens new window with modal inner content and calls print
-    function printModalContent(modalRoot) {
-        try {
-            if (!modalRoot) return;
-            // clone modal card content only (so we avoid printing backdrop)
-            const card = modalRoot.querySelector('.student-detail-card');
-            if (!card) return;
-            const clone = card.cloneNode(true);
-
-            // small print stylesheet: ensure readable
-            const printStyles = `
-                <style>
-                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; padding: 20px; color: #111827; }
-                    .student-detail-card { box-shadow: none !important; border: none !important; max-width: 900px; margin: 0 auto; }
-                    img { max-width: 120px; height: auto; border-radius: 9999px; }
-                    .text-slate-500 { color: #6b7280; }
-                </style>
-            `;
-
-            const win = window.open('', '_blank', 'noopener,noreferrer');
-            if (!win) {
-                alert('امکان باز کردن پنجرهٔ چاپ وجود ندارد. لطفاً تنظیمات مرورگر را بررسی کنید.');
+            const w = window.open("", "_blank");
+            if (!w) {
+                alert("Popup بلاک شده. لطفاً اجازه‌ی باز شدن پنجره جدید را بده.");
                 return;
             }
-            win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>چاپ اطلاعات دانش‌آموز</title>' + printStyles + '</head><body>');
-            win.document.body.appendChild(clone);
-            win.document.write('</body></html>');
-            win.document.close();
-            // give browser a moment to render
-            setTimeout(() => {
-                try { win.focus(); win.print(); win.close(); } catch (e) { console.warn('print exception', e); }
-            }, 250);
+
+            w.document.open();
+            w.document.write(html);
+            w.document.close();
+
+            // اگر خواستی اتوماتیک چاپ کند:
+            // setTimeout(() => w.print(), 350);
         } catch (e) {
-            console.error('printModalContent error', e);
-        }
-    }
-
-    // Main open flow when a button clicked
-    function handleOpenFromButton(btn) {
-        if (!btn) return;
-        const root = ensureModalExists();
-        if (!root) {
-            console.error('handleOpenFromButton: modal root could not be created.');
-            return;
-        }
-
-        // Use cached/dataset/server data source
-        const btnId = (btn && (btn.dataset && (btn.dataset.id || btn.getAttribute('data-id')))) || null;
-
-        getStudentDetails(btnId, btn && btn.dataset ? btn.dataset : null)
-            .then(student => {
-                // if details from cache or server available use them, otherwise fallback to dataset
-                const src = student || (btn && btn.dataset ? (function (ds) { const o = {}; for (const k in ds) { if (Object.prototype.hasOwnProperty.call(ds, k)) o[k] = ds[k]; } return o; })(btn.dataset) : {});
-                try {
-                    populateModalFromDataset(root, src || {});
-                } catch (e) {
-                    console.error('populateModalFromDataset failed after getStudentDetails', e);
-                    try { populateModalFromDataset(root, btn && btn.dataset ? btn.dataset : {}); } catch (e2) { console.warn(e2); }
-                }
-
-                // attach close handlers idempotently
-                const closeButtons = root.querySelectorAll('[data-modal-close]');
-                closeButtons.forEach(cb => {
-                    if (!cb.__bound) {
-                        cb.addEventListener('click', function (ev) {
-                            ev.preventDefault();
-                            closeModal(root);
-                        });
-                        cb.__bound = true;
-                    }
-                });
-
-                // attach print button (idempotent)
-                const printBtn = root.querySelector('[data-action="print"]');
-                if (printBtn && !printBtn.__bound) {
-                    printBtn.addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        printModalContent(root);
-                    });
-                    printBtn.__bound = true;
-                }
-
-                // backdrop click to close
-                const backdrop = root.querySelector('.students-detail-backdrop');
-                if (backdrop && !backdrop.__bound) {
-                    backdrop.addEventListener('click', function (ev) {
-                        if (ev.target === backdrop) closeModal(root);
-                    });
-                    backdrop.__bound = true;
-                }
-
-                openModal(root);
-
-                // set deep-link param in URL
-                const openId = btnId || (src && src.id) || null;
-                if (openId) {
-                    try { setUrlStudentParam(openId); } catch (e) { }
-                }
-
-                try { if (root.__releaseFocus && typeof root.__releaseFocus === 'function') root.__releaseFocus(); } catch (e) { }
-                root.__releaseFocus = trapFocus(root, btn);
-                root.__opener = btn;
-            })
-            .catch(err => {
-                console.warn('getStudentDetails error', err);
-                // fallback to dataset populate + open
-                try {
-                    populateModalFromDataset(root, btn && btn.dataset ? btn.dataset : {});
-                } catch (e) { console.warn(e); }
-                openModal(root);
-                try { root.__releaseFocus = trapFocus(root, btn); } catch (e) { }
-                const openId = (btn && (btn.dataset && (btn.dataset.id || btn.getAttribute('data-id')))) || null;
-                if (openId) { try { setUrlStudentParam(openId); } catch (e) { } }
-            });
-    }
-
-    // Delegated click handler for opening
-    document.addEventListener('click', function (e) {
-        const btn = e.target.closest('.open-student-modal');
-        if (btn) {
-            e.preventDefault();
-            handleOpenFromButton(btn);
-        }
-    });
-
-    // Global Escape handler (additional safety)
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            const root = document.getElementById('student-detail-modal');
-            if (root && root.getAttribute('aria-hidden') === 'false') {
-                e.preventDefault();
-                closeModal(root);
-            }
-        }
-    });
-
-    // Expose small API
-    window.StudentDetailModal = {
-        openFromDataset: function (dataset) {
-            const fakeBtn = { dataset: dataset };
-            handleOpenFromButton(fakeBtn);
-        },
-        close: function () {
-            const root = document.getElementById('student-detail-modal');
-            if (root) closeModal(root);
-        },
-        ensureModalExists: ensureModalExists,
-        print: function () {
-            const root = document.getElementById('student-detail-modal');
-            if (root) printModalContent(root);
+            console.error(e);
+            alert("خطا در تولید گزارش. کنسول را بررسی کن.");
         }
     };
-
-    // On page load: if ?student=<id> present => open modal for that id
-    (function tryOpenFromUrlOnLoad() {
-        try {
-            const url = new URL(window.location.href);
-            const sid = url.searchParams.get('student');
-            if (!sid) return;
-            // Ensure modal exists
-            const root = ensureModalExists();
-            if (!root) return;
-            // Use our getStudentDetails (from step1) to fetch/cache
-            getStudentDetails(sid, null).then(student => {
-                try {
-                    populateModalFromDataset(root, student || { id: sid });
-                    openModal(root);
-                    // focus trap
-                    try { root.__releaseFocus = trapFocus(root, null); } catch (e) { /* ignore */ }
-                    // do not push another url change (it already contains param)
-                } catch (e) {
-                    console.warn('tryOpenFromUrlOnLoad populate/open failed', e);
-                }
-            }).catch(err => {
-                console.warn('tryOpenFromUrlOnLoad getStudentDetails error', err);
-                // fallback: populate with id only
-                try {
-                    populateModalFromDataset(root, { id: sid });
-                    openModal(root);
-                    try { root.__releaseFocus = trapFocus(root, null); } catch (e) { }
-                } catch (e) { console.warn(e); }
-            });
-        } catch (e) {
-            // ignore invalid URL or other errors
-        }
-    })();
-
 })();
-

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Attendance.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class MIG_FIXEDPatch_AllField_14041111 : Migration
+    public partial class MIG_SyncAllTables : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

@@ -6,6 +6,7 @@ using Attendance.Web.Helpers;
 using Attendance.Web.Hubs;
 using Attendance.Web.Services;
 using Attendance.Web.Tools;
+using Azure.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.SignalR;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Text.Json;
+
 
 namespace Attendance.Web.Controllers
 {
@@ -258,8 +260,9 @@ namespace Attendance.Web.Controllers
             return View(vm);
         }
 
-        // ---------------- Create (GET) ----------------
-        [HttpGet]
+
+    // ---------------- Create (GET) ----------------
+    [HttpGet]
         public IActionResult Create()
         {
             var vm = new Data.VModels.StudentCreateViewModel();
