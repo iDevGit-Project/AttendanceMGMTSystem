@@ -1010,78 +1010,31 @@ namespace Attendance.Web.Controllers
             });
         }
 
-        //// ---------------- متد گزارش گیری بر اساس کد ملی دانش آموزان ----------------
-        //[HttpGet]
-        //public async Task<IActionResult> ReportDataByNationalCode(string nationalCode)
-        //{
-        //    nationalCode = (nationalCode ?? "").Trim();
+        // ---------------- لیست/جستجو برای انتخاب دانش‌آموز داخل Swal ----------------
+        [HttpGet]
+        public async Task<IActionResult> StudentsLookup(string? q)
+        {
+            q = (q ?? "").Trim();
 
-        //    if (string.IsNullOrWhiteSpace(nationalCode))
-        //        return BadRequest(new { ok = false, message = "کد ملی ارسال نشده است." });
+            if (q.Length < 2)
+                return Ok(new { ok = true, items = Array.Empty<object>() });
 
-        //    var s = await _db.Students
-        //        .Include(x => x.Class)
-        //        .AsNoTracking()
-        //        .IgnoreQueryFilters()
-        //        .FirstOrDefaultAsync(x => x.NationalCode == nationalCode);
+            var items = await _db.Students
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(s =>
+                    (s.FirstName + " " + s.LastName).Contains(q) ||
+                    (s.NationalCode ?? "").Contains(q))
+                .OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
+                .Select(s => new
+                {
+                    nationalCode = s.NationalCode,
+                    fullName = (s.FirstName ?? "") + " " + (s.LastName ?? "")
+                })
+                .Take(30)
+                .ToListAsync();
 
-        //    if (s == null)
-        //        return NotFound(new { ok = false, message = "دانش‌آموزی با این کد ملی یافت نشد." });
-
-        //    // توجه: خروجی دقیقاً دیتای گزارش است (JS آن را تبدیل به گزارش چاپی می‌کند)
-        //    return Ok(new
-        //    {
-        //        ok = true,
-        //        student = new
-        //        {
-        //            id = s.Id,
-        //            fullName = $"{s.FirstName} {s.LastName}",
-        //            status = s.IsActive ? "فعال" : "غیرفعال",
-        //            birthDate = PersianDateConverter.ToShamsiString(s.BirthDate),
-        //            entryDate = PersianDateConverter.ToShamsiString(s.EntryDate),
-        //            grade = s.Grade,
-        //            school = s.SchoolName,
-        //            coach = s.CoachName,
-        //            nationalCode = s.NationalCode,
-        //            inactiveReason = s.InactiveReason,
-        //            className = s.Class != null ? s.Class.Name : ""
-        //        },
-        //        tuition = new
-        //        {
-        //            paymentStatus = s.PaymentStatus, // عدد enum
-        //            approved = s.ApprovedSixMonthTuition,
-        //            paidSoFar = s.PaidAmountSoFar
-        //        },
-        //        extra = new
-        //        {
-        //            ownership = s.OwnershipStatus, // عدد enum
-        //            studentPhone = s.StudentPhone,
-        //            fatherPhone = s.FatherPhone,
-        //            motherPhone = s.MotherPhone,
-        //            fatherJob = s.FatherJob,
-        //            motherJob = s.MotherJob,
-        //            lastAvgScore = s.LastAverageScore,
-        //            lastAvgDesc = s.LastAverageDescription,
-        //            address = s.HomeAddress
-        //        },
-        //        social = new
-        //        {
-        //            eitaa = s.IsParentInEitaa ? "عضو هستند" : "عضو نیستند"
-        //        },
-        //        forms = new[]
-        //        {
-        //            new { label = "فرم تعهدنامه", value = s.ConsentForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //            new { label = "فرم مصاحبه دانش‌آموز", value = s.StudentInterviewForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //            new { label = "فرم مصاحبه والدین", value = s.ParentInterviewForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //            new { label = "آزمون استعدادیابی", value = s.TalentTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //            new { label = "فرم روانشناسی", value = s.PsychologyForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //            new { label = "آزمون هوش", value = s.IQTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //            new { label = "آزمون وارک", value = s.WarkTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده" },
-        //},
-        //        photoSrc = string.IsNullOrWhiteSpace(s.PhotoPath) ? "/uploads/students/default.png" : s.PhotoPath
-        //    });
-        //}
-
+            return Ok(new { ok = true, items });
+        }
     }
-
 }
