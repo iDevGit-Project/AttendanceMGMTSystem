@@ -1,4 +1,4 @@
-﻿ @model Attendance.Data.VModels.Students.StudentsIndexViewModel
+﻿@model Attendance.Data.VModels.Students.StudentsIndexViewModel
 <link rel="stylesheet" href="~/lib/print-js/print.min.css" />
 
 
@@ -20,8 +20,8 @@
 
             <a asp-action="Archive" id="archiveArchiveBtn" class="inline-block font-bold px-3 py-2 rounded transition-all duration-300
           @(archiveHasInactive
-                              ? "bg-rose-500 text-white shadow-lg archive-on animate-archive-pulse"
-                              : "bg-rose-100/70 text-rose-800 hover:bg-rose-200")">
+                                                                                         ? "bg-rose-500 text-white shadow-lg archive-on animate-archive-pulse"
+                                                                                         : "bg-rose-100/70 text-rose-800 hover:bg-rose-200")">
                 آرشیو دانش آموزان (غیرفعال)
             </a>
 
@@ -36,8 +36,13 @@
             </a>
 
             <button type="button" onclick="printStudentTableWithSwal()" class="inline-block bg-blue-100/70 font-bold text-slate-800 px-3 py-2 rounded hover:bg-blue-200 text-slate-100 transition">
-                دریافت گزارش
+                گزارش کلی
             </button>
+
+            <button type="button" id="btnReports" class="inline-block bg-amber-100/70 font-bold text-slate-800 px-3 py-2 rounded hover:bg-amber-200 text-slate-100 transition">
+                گزارش تکی
+            </button>
+
         </div>
     </div>
 
@@ -174,12 +179,13 @@
 </div>
 
 @section IndexStudentsScripts {
-    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
     <script src="~/js/js_student/students.index.js" asp-append-version="true"></script>
+     <!--دریافت خروجی گزارش بر به صورت کلی و با دریافت کد ملی دانش آموز -->
+    <script src="~/js/js_student/students.detail.js" asp-append-version="true"></script>
     <script src="~/lib/signalr.min.js"></script>
     <script src="~/lib/print-js/print.min.js"></script>
     <script src="~/js/js_htmltables/exporttables.js"></script>
-
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const serverSuccess = document.getElementById('server-success');
@@ -650,131 +656,131 @@
     </script>
 
     <script>
-     // === Realtime search: debounce + AbortController + loader ===
-        (function () {
-          const SEARCH_DEBOUNCE_MS = 300; // قابل تنظیم: کمتر => سریع‌تر، بیشتر => کمتر درخواست
-          const input = document.getElementById('studentSearchInput');
-          const tableBody = document.getElementById('students-table-body');
-          const loadingOverlay = document.getElementById('students-loader'); // موجود در پارشیال
-          const loadingIndicator = document.getElementById('loadingIndicator');
+        // === Realtime search: debounce + AbortController + loader ===
+           (function () {
+             const SEARCH_DEBOUNCE_MS = 300; // قابل تنظیم: کمتر => سریع‌تر، بیشتر => کمتر درخواست
+             const input = document.getElementById('studentSearchInput');
+             const tableBody = document.getElementById('students-table-body');
+             const loadingOverlay = document.getElementById('students-loader'); // موجود در پارشیال
+             const loadingIndicator = document.getElementById('loadingIndicator');
 
-          if (!input || !tableBody) return;
+             if (!input || !tableBody) return;
 
-          // base index url: اگر بخشی در view مقداردهی شده باشد از آن استفاده کن، در غیر اینصورت مسیر نسبی پیش‌فرض
-          const root = document.getElementById('studentsIndexRoot');
-          const BASE_INDEX_URL = root ? (root.dataset.indexUrl || '/Students/Index') : '/Students/Index';
+             // base index url: اگر بخشی در view مقداردهی شده باشد از آن استفاده کن، در غیر اینصورت مسیر نسبی پیش‌فرض
+             const root = document.getElementById('studentsIndexRoot');
+             const BASE_INDEX_URL = root ? (root.dataset.indexUrl || '/Students/Index') : '/Students/Index';
 
-          // debounce implementation with "leading" behaviour (show loader immediately)
-          let timer = null;
-          let controller = null; // for AbortController to cancel previous fetch
+             // debounce implementation with "leading" behaviour (show loader immediately)
+             let timer = null;
+             let controller = null; // for AbortController to cancel previous fetch
 
-          function showLoading() {
-            if (loadingOverlay) loadingOverlay.classList.remove('hidden');
-            if (loadingIndicator) loadingIndicator.classList.remove('hidden');
-          }
-          function hideLoading() {
-            if (loadingOverlay) loadingOverlay.classList.add('hidden');
-            if (loadingIndicator) loadingIndicator.classList.add('hidden');
-          }
+             function showLoading() {
+               if (loadingOverlay) loadingOverlay.classList.remove('hidden');
+               if (loadingIndicator) loadingIndicator.classList.remove('hidden');
+             }
+             function hideLoading() {
+               if (loadingOverlay) loadingOverlay.classList.add('hidden');
+               if (loadingIndicator) loadingIndicator.classList.add('hidden');
+             }
 
-          async function doSearchAndReplace(searchText) {
-            // cancel previous request if still running
-            if (controller) {
-              try { controller.abort(); } catch (e) { /* ignore */ }
-              controller = null;
-            }
+             async function doSearchAndReplace(searchText) {
+               // cancel previous request if still running
+               if (controller) {
+                 try { controller.abort(); } catch (e) { /* ignore */ }
+                 controller = null;
+               }
 
-            controller = new AbortController();
-            const signal = controller.signal;
+               controller = new AbortController();
+               const signal = controller.signal;
 
-            const params = new URLSearchParams();
-            params.set('page', '1'); // when searching reset to page 1
-            // use current pageSize from selector if exists
-            const pageSizeEl = document.getElementById('pageSizeSelector');
-            const ps = (pageSizeEl && pageSizeEl.value) ? pageSizeEl.value : '5';
-            params.set('pageSize', ps);
-            if (searchText && String(searchText).trim() !== '') params.set('search', String(searchText).trim());
+               const params = new URLSearchParams();
+               params.set('page', '1'); // when searching reset to page 1
+               // use current pageSize from selector if exists
+               const pageSizeEl = document.getElementById('pageSizeSelector');
+               const ps = (pageSizeEl && pageSizeEl.value) ? pageSizeEl.value : '5';
+               params.set('pageSize', ps);
+               if (searchText && String(searchText).trim() !== '') params.set('search', String(searchText).trim());
 
-            const url = BASE_INDEX_URL + '?' + params.toString();
+               const url = BASE_INDEX_URL + '?' + params.toString();
 
-            showLoading();
+               showLoading();
 
-            try {
-              const res = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal
-              });
+               try {
+                 const res = await fetch(url, {
+                   headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                   signal
+                 });
 
-              if (!res.ok) {
-                console.warn('search fetch failed', res.status);
-                return;
-              }
+                 if (!res.ok) {
+                   console.warn('search fetch failed', res.status);
+                   return;
+                 }
 
-              const html = await res.text();
+                 const html = await res.text();
 
-              // parse returned HTML and extract tbody + stats cards (if partial view returns them)
-              const parser = new DOMParser();
-              const doc = parser.parseFromString(html, 'text/html');
+                 // parse returned HTML and extract tbody + stats cards (if partial view returns them)
+                 const parser = new DOMParser();
+                 const doc = parser.parseFromString(html, 'text/html');
 
-              const newTbody = doc.querySelector('#students-table-body');
-              if (newTbody) {
-                tableBody.innerHTML = newTbody.innerHTML;
-              } else {
-                // if server returned only JSON or fragment, you might handle accordingly
-                // (not implemented here because your Index partial returns HTML)
-              }
+                 const newTbody = doc.querySelector('#students-table-body');
+                 if (newTbody) {
+                   tableBody.innerHTML = newTbody.innerHTML;
+                 } else {
+                   // if server returned only JSON or fragment, you might handle accordingly
+                   // (not implemented here because your Index partial returns HTML)
+                 }
 
-              // optionally update stats if present in returned doc
-              const newStats = doc.querySelectorAll('.grid > div');
-              if (newStats && newStats.length) {
-                const statCards = document.querySelectorAll('.grid > div');
-                if (statCards.length === newStats.length) {
-                  newStats.forEach((c, i) => statCards[i].innerHTML = c.innerHTML);
-                }
-              }
-            } catch (err) {
-              if (err.name === 'AbortError') {
-                // console.log('previous search aborted');
-              } else {
-                console.error('search error', err);
-              }
-            } finally {
-              hideLoading();
-              controller = null;
-            }
-          }
+                 // optionally update stats if present in returned doc
+                 const newStats = doc.querySelectorAll('.grid > div');
+                 if (newStats && newStats.length) {
+                   const statCards = document.querySelectorAll('.grid > div');
+                   if (statCards.length === newStats.length) {
+                     newStats.forEach((c, i) => statCards[i].innerHTML = c.innerHTML);
+                   }
+                 }
+               } catch (err) {
+                 if (err.name === 'AbortError') {
+                   // console.log('previous search aborted');
+                 } else {
+                   console.error('search error', err);
+                 }
+               } finally {
+                 hideLoading();
+                 controller = null;
+               }
+             }
 
-          // input event handler with debounce and immediate visual feedback
-          input.addEventListener('input', function (e) {
-            const q = e.target.value;
+             // input event handler with debounce and immediate visual feedback
+             input.addEventListener('input', function (e) {
+               const q = e.target.value;
 
-            // show loader immediately so user feels instant feedback
-            showLoading();
+               // show loader immediately so user feels instant feedback
+               showLoading();
 
-            // clear previous timer
-            if (timer) clearTimeout(timer);
+               // clear previous timer
+               if (timer) clearTimeout(timer);
 
-            // start new timer for actual request (debounce)
-            timer = setTimeout(() => {
-              doSearchAndReplace(q);
-              timer = null;
-            }, SEARCH_DEBOUNCE_MS);
-          });
+               // start new timer for actual request (debounce)
+               timer = setTimeout(() => {
+                 doSearchAndReplace(q);
+                 timer = null;
+               }, SEARCH_DEBOUNCE_MS);
+             });
 
-          // optional: search on Enter immediately
-          input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-              if (timer) { clearTimeout(timer); timer = null; }
-              doSearchAndReplace(input.value);
-            }
-          });
+             // optional: search on Enter immediately
+             input.addEventListener('keydown', function (e) {
+               if (e.key === 'Enter') {
+                 if (timer) { clearTimeout(timer); timer = null; }
+                 doSearchAndReplace(input.value);
+               }
+             });
 
-          // optional: expose function to trigger search programmatically
-          window.triggerStudentSearch = function (query) {
-            if (timer) { clearTimeout(timer); timer = null; }
-            doSearchAndReplace(query ?? input.value);
-          };
-        })();
+             // optional: expose function to trigger search programmatically
+             window.triggerStudentSearch = function (query) {
+               if (timer) { clearTimeout(timer); timer = null; }
+               doSearchAndReplace(query ?? input.value);
+             };
+           })();
     </script>
 
 }
