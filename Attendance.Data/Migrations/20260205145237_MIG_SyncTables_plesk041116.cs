@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Attendance.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class MIG_SyncAllTables : Migration
+    public partial class MIG_SyncTables_plesk041116 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
