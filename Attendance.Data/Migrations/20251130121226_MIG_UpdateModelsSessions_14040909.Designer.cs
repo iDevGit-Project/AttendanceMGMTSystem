@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Attendance.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260205145237_MIG_SyncTables_plesk041116")]
-    partial class MIG_SyncTables_plesk041116
+    [Migration("20251130121226_MIG_UpdateModelsSessions_14040909")]
+    partial class MIG_UpdateModelsSessions_14040909
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -36,8 +36,8 @@ namespace Attendance.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("LateMinutes")
-                        .HasColumnType("int");
+                    b.Property<bool>("IsPresent")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
@@ -46,11 +46,6 @@ namespace Attendance.Data.Migrations
 
                     b.Property<long>("SessionId")
                         .HasColumnType("bigint");
-
-                    b.Property<byte>("Status")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("tinyint")
-                        .HasDefaultValue((byte)2);
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
@@ -82,7 +77,8 @@ namespace Attendance.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("Date")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("Date");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
@@ -109,16 +105,13 @@ namespace Attendance.Data.Migrations
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<int>("Period")
-                        .HasColumnType("int");
-
                     b.Property<DateTime?>("StartAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
-                        .HasMaxLength(300)
+                        .HasMaxLength(250)
                         .IsUnicode(true)
-                        .HasColumnType("nvarchar(300)");
+                        .HasColumnType("nvarchar(250)");
 
                     b.HasKey("Id");
 
@@ -149,8 +142,8 @@ namespace Attendance.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<byte>("Status")
-                        .HasColumnType("tinyint");
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
@@ -198,9 +191,6 @@ namespace Attendance.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal?>("ApprovedSixMonthTuition")
-                        .HasColumnType("decimal(18,0)");
-
                     b.Property<DateTime?>("BirthDate")
                         .HasColumnType("datetime2");
 
@@ -224,17 +214,9 @@ namespace Attendance.Data.Migrations
                     b.Property<DateTime?>("EntryDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("FatherJob")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<string>("FatherName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("FatherPhone")
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -244,10 +226,6 @@ namespace Attendance.Data.Migrations
                     b.Property<string>("Grade")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("HomeAddress")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<byte>("IQTest")
                         .HasColumnType("tinyint");
@@ -259,38 +237,14 @@ namespace Attendance.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsParentInEitaa")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("LastAverageDescription")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<decimal?>("LastAverageScore")
-                        .HasColumnType("decimal(4,2)");
-
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("MotherJob")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("MotherPhone")
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
-
                     b.Property<string>("NationalCode")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
-
-                    b.Property<byte>("OwnershipStatus")
-                        .HasColumnType("tinyint");
-
-                    b.Property<decimal?>("PaidAmountSoFar")
-                        .HasColumnType("decimal(18,0)");
 
                     b.Property<byte>("ParentInterviewForm")
                         .HasColumnType("tinyint");
@@ -318,10 +272,6 @@ namespace Attendance.Data.Migrations
 
                     b.Property<byte>("StudentInterviewForm")
                         .HasColumnType("tinyint");
-
-                    b.Property<string>("StudentPhone")
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
 
                     b.Property<byte>("TalentTest")
                         .HasColumnType("tinyint");

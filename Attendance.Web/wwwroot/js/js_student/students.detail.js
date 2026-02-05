@@ -771,14 +771,11 @@
         let selectedText = "";
 
         const result = await Swal.fire({
-            title: "انتخاب دانش‌آموز",
+            //title: "انتخاب دانش‌آموز",
             html: `
-              <div style="text-align:right; font-size:13px; color:#334155; margin-bottom:8px;">
-                نام/نام خانوادگی یا کد ملی را وارد کنید:
-              </div>
-              <input id="stSearch" class="swal2-input" placeholder="نام و نام خانوادگی را وارد نمایید." />
-              <div id="stList" style="max-height:260px; overflow:auto; text-align:right; margin-top:8px; border:1px solid #e2e8f0; border-radius:10px;"></div>
-              <div id="stHint" style="margin-top:8px; text-align:right; font-size:12px; color:#64748b;">
+              <input id="stSearch" class="swal2-input rounded" placeholder="نام و نام خانوادگی را وارد نمایید." />
+              <div id="stList" style="max-height:260px; overflow:auto; text-align:right; margin-top:12px;"></div>
+              <div id="stHint" style="margin-top:12px; text-align:center; font-size:14px; color:#64748b;">
                 حداقل ۲ کاراکتر وارد کنید…
               </div>
             `,
@@ -793,7 +790,7 @@
             allowOutsideClick: false,
             preConfirm: () => {
                 if (!selectedNc) {
-                    Swal.showValidationMessage("لطفاً دانش‌آموز را از لیست انتخاب کنید.");
+                    Swal.showValidationMessage("کاربرگرامی: لطفاً اطلاعات ورودی را وارد نمایید.");
                     return false;
                 }
                 return selectedNc;
@@ -805,7 +802,7 @@
 
                 const render = (items) => {
                     if (!items.length) {
-                        list.innerHTML = `<div style="padding:10px; color:#64748b;">موردی یافت نشد.</div>`;
+                        list.innerHTML = `<div class="bg-rose-100 font-bold text-md text-rose-800 rounded" style="padding:13px;">چنین مشخصاتی یافت نشد.</div>`;
                         return;
                     }
 
@@ -845,9 +842,9 @@
                     try {
                         const items = await fetchStudentsLookup(q);
                         render(items);
-                        hint.textContent = "یک مورد را انتخاب کنید.";
+                        hint.textContent = "لطفاً اطلاعات را در صورت یافتن انتخاب نمایید.";
                     } catch (e) {
-                        list.innerHTML = `<div style="padding:10px; color:#b91c1c;">${e.message || "خطا"}</div>`;
+                        list.innerHTML = `<div class="bg-rose-100 font-bold text-md text-rose-800 rounded" style="padding:10px; color:#b91c1c;">${e.message || "خطا"}</div>`;
                         hint.textContent = "";
                     }
                 }, 250);
@@ -1072,7 +1069,7 @@
             return;
         }
 
-        // ✅ اینجا به جای گرفتن کد ملی، انتخاب دانش‌آموز (نام + کدملی) داریم
+        //  اینجا به جای گرفتن کد ملی، انتخاب دانش‌آموز (نام + کدملی) داریم
         const nationalCode = await pickStudentFromSwal();
         if (!nationalCode || nationalCode.length !== 10) return;
 

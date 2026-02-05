@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Attendance.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class MIG_SyncTables_plesk041116 : Migration
+    public partial class MIG_DbInit_14040626 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -51,32 +51,6 @@ namespace Attendance.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "AttendanceSessions",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Title = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    Date = table.Column<DateTime>(type: "date", nullable: true),
-                    StartAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EndAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ClassId = table.Column<int>(type: "int", nullable: true),
-                    Location = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    CreatedById = table.Column<int>(type: "int", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ModifiedById = table.Column<int>(type: "int", nullable: true),
-                    ModifiedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    DeletedById = table.Column<int>(type: "int", nullable: true),
-                    DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Notes = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
-                    Period = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_AttendanceSessions", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Teachers",
                 columns: table => new
                 {
@@ -85,11 +59,7 @@ namespace Attendance.Data.Migrations
                     FirstName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     LastName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Mobile = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    Email = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    DeletedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
-                    DeletedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    InactiveReason = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Email = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -229,41 +199,13 @@ namespace Attendance.Data.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FirstName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     LastName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    BirthDate = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EntryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     FatherName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     SchoolName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
                     PhotoPath = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                     Grade = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     CoachName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
                     NationalCode = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
-                    InactiveReason = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    HomeAddress = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    OwnershipStatus = table.Column<byte>(type: "tinyint", nullable: false),
-                    StudentPhone = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true),
-                    FatherPhone = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true),
-                    MotherPhone = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true),
-                    IsParentInEitaa = table.Column<bool>(type: "bit", nullable: false),
-                    FatherJob = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    MotherJob = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    LastAverageScore = table.Column<decimal>(type: "decimal(4,2)", nullable: true),
-                    LastAverageDescription = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    ApprovedSixMonthTuition = table.Column<decimal>(type: "decimal(18,0)", nullable: true),
-                    PaidAmountSoFar = table.Column<decimal>(type: "decimal(18,0)", nullable: true),
-                    WorkgroupName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    PaymentStatus = table.Column<byte>(type: "tinyint", nullable: false, defaultValue: (byte)0),
-                    ConsentForm = table.Column<byte>(type: "tinyint", nullable: false),
-                    StudentInterviewForm = table.Column<byte>(type: "tinyint", nullable: false),
-                    ParentInterviewForm = table.Column<byte>(type: "tinyint", nullable: false),
-                    TalentTest = table.Column<byte>(type: "tinyint", nullable: false),
-                    PsychologyForm = table.Column<byte>(type: "tinyint", nullable: false),
-                    IQTest = table.Column<byte>(type: "tinyint", nullable: false),
-                    WarkTest = table.Column<byte>(type: "tinyint", nullable: false),
-                    ClassId = table.Column<int>(type: "int", nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    DeletedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
-                    DeletedBy = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: true)
+                    ClassId = table.Column<int>(type: "int", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -276,37 +218,7 @@ namespace Attendance.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "AttendanceRecords",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    SessionId = table.Column<long>(type: "bigint", nullable: false),
-                    StudentId = table.Column<int>(type: "int", nullable: false),
-                    Status = table.Column<byte>(type: "tinyint", nullable: false, defaultValue: (byte)2),
-                    LateMinutes = table.Column<int>(type: "int", nullable: true),
-                    Note = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_AttendanceRecords", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_AttendanceRecords_AttendanceSessions_SessionId",
-                        column: x => x.SessionId,
-                        principalTable: "AttendanceSessions",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_AttendanceRecords_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "AttendanceTable",
+                name: "Attendances",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
@@ -315,22 +227,22 @@ namespace Attendance.Data.Migrations
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
                     CheckIn = table.Column<TimeOnly>(type: "time", nullable: true),
                     CheckOut = table.Column<TimeOnly>(type: "time", nullable: true),
-                    Status = table.Column<byte>(type: "tinyint", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false),
                     LateBy = table.Column<TimeSpan>(type: "time", nullable: true),
                     Remarks = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     TeacherId = table.Column<int>(type: "int", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_AttendanceTable", x => x.Id);
+                    table.PrimaryKey("PK_Attendances", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_AttendanceTable_Students_StudentId",
+                        name: "FK_Attendances_Students_StudentId",
                         column: x => x.StudentId,
                         principalTable: "Students",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_AttendanceTable_Teachers_TeacherId",
+                        name: "FK_Attendances_Teachers_TeacherId",
                         column: x => x.TeacherId,
                         principalTable: "Teachers",
                         principalColumn: "Id");
@@ -376,23 +288,14 @@ namespace Attendance.Data.Migrations
                 filter: "[NormalizedUserName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
-                name: "IX_AttendanceRecords_SessionId",
-                table: "AttendanceRecords",
-                column: "SessionId");
+                name: "IX_Attendances_StudentId_Date",
+                table: "Attendances",
+                columns: new[] { "StudentId", "Date" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_AttendanceRecords_StudentId",
-                table: "AttendanceRecords",
-                column: "StudentId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_AttendanceTable_StudentId",
-                table: "AttendanceTable",
-                column: "StudentId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_AttendanceTable_TeacherId",
-                table: "AttendanceTable",
+                name: "IX_Attendances_TeacherId",
+                table: "Attendances",
                 column: "TeacherId");
 
             migrationBuilder.CreateIndex(
@@ -410,7 +313,7 @@ namespace Attendance.Data.Migrations
                 table: "Students",
                 column: "NationalCode",
                 unique: true,
-                filter: "[NationalCode] IS NOT NULL AND [IsActive] = 1");
+                filter: "[NationalCode] IS NOT NULL");
         }
 
         /// <inheritdoc />
@@ -432,19 +335,13 @@ namespace Attendance.Data.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
-                name: "AttendanceRecords");
-
-            migrationBuilder.DropTable(
-                name: "AttendanceTable");
+                name: "Attendances");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
                 name: "AspNetUsers");
-
-            migrationBuilder.DropTable(
-                name: "AttendanceSessions");
 
             migrationBuilder.DropTable(
                 name: "Students");
