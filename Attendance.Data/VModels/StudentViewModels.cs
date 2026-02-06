@@ -10,14 +10,20 @@ using System.Threading.Tasks;
 
 namespace Attendance.Data.VModels
 {
+    // به دلیل عدم اربتاط با سیستم پرداخت کامل ویرایش گردید. StudentDeleteViewModel های اینجا به جز ViewModel با توجه به تغییراتی که در سیستم محاسبه شهریه دانش آموز داشتیم، کلیه 
     public class StudentListItemViewModel
     {
         public int Id { get; set; }
         public string? Photo { get; set; }
+
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
+        public string FullName => $"{FirstName} {LastName}";
+
         public string? EntryDateShamsi { get; set; }
         public string? BirthDateShamsi { get; set; }
+
+        // نمایش وضعیت پرداخت (نمایشی)
         public PaymentStatus PaymentStatus { get; set; }
 
         public string PaymentStatusLabel =>
@@ -28,31 +34,41 @@ namespace Attendance.Data.VModels
                 PaymentStatus.InProgress => "در حال پرداخت",
                 _ => "-"
             };
-        public string FatherName { get; set; } = null!;
+
+        public string? FatherName { get; set; }
         public string? NationalCode { get; set; }
         public string? Grade { get; set; }
         public string? SchoolName { get; set; }
         public string? CoachName { get; set; }
+
         public bool IsActive { get; set; } = true;
         public string? InactiveReason { get; set; }
+
         public int? ClassId { get; set; }
         public string? ClassName { get; set; }
 
         public string? HomeAddress { get; set; }
-        public OwnershipStatus? OwnershipStatus { get; set; }
+        public OwnershipStatus OwnershipStatus { get; set; } = OwnershipStatus.Owner;
+
         public string? StudentPhone { get; set; }
         public string? FatherPhone { get; set; }
         public string? MotherPhone { get; set; }
+
         public bool IsParentInEitaa { get; set; }
+        public string IsParentInEitaaLabel => IsParentInEitaa ? "عضو هستند" : "عضو نیستند";
+
         public string? FatherJob { get; set; }
         public string? MotherJob { get; set; }
+
         public decimal? LastAverageScore { get; set; }
         public string? LastAverageDescription { get; set; }
 
         public decimal? ApprovedSixMonthTuition { get; set; }
+
+        // ✅ این باید از Sum(StudentPayments) پر شود (نمایشی)
         public decimal? PaidAmountSoFar { get; set; }
 
-        // ====== نمایش داده های لیست در فرم ثبت نام ======
+        // ====== ثبت فرم‌ها ======
         public string? WorkgroupName { get; set; }
         public Student.FormStatus ConsentForm { get; set; } = Student.FormStatus.Incomplete;
         public Student.FormStatus StudentInterviewForm { get; set; } = Student.FormStatus.Incomplete;
@@ -117,10 +133,6 @@ namespace Attendance.Data.VModels
             }
         }
 
-        // ====== وضعیت پرداخت ======
-        [Display(Name = "وضعیت پرداخت")]
-        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
-
         [StringLength(100)]
         [Display(Name = "نام پدر")]
         public string? FatherName { get; set; }
@@ -146,7 +158,6 @@ namespace Attendance.Data.VModels
         public string? WorkgroupName { get; set; }
 
         // ========== ADDITIONAL FIELDS ==========
-
         [Display(Name = "آدرس منزل")]
         [StringLength(1000)]
         public string? HomeAddress { get; set; }
@@ -185,6 +196,17 @@ namespace Attendance.Data.VModels
         [StringLength(100)]
         public string? LastAverageDescription { get; set; }
 
+        // ===== Tuition =====
+        [Display(Name = "شهریه مصوب شش‌ماهه")]
+        [Column(TypeName = "decimal(18,0)")]
+        public decimal? ApprovedSixMonthTuition { get; set; }
+
+        // ✅ پرداخت اولیه (در صورت وارد کردن، تبدیل به StudentPayment می‌شود)
+        [Display(Name = "مبلغ پرداخت اولیه")]
+        [Column(TypeName = "decimal(18,0)")]
+        public decimal? InitialPaymentAmount { get; set; }
+
+        // ===== فرم‌ها =====
         [Display(Name = "فرم تعهدنامه")]
         public Student.FormStatus ConsentForm { get; set; } = Student.FormStatus.Incomplete;
 
@@ -218,17 +240,6 @@ namespace Attendance.Data.VModels
 
         [Display(Name = "تصویر دانش‌آموز")]
         public IFormFile? Photo { get; set; }
-
-        [Display(Name = "شهریه مصوب شش‌ماهه")]
-        [Column(TypeName = "decimal(18,0)")]
-        public decimal? ApprovedSixMonthTuition { get; set; }
-        // مبلغ خام در دیتابیس (مثلاً: 1000000)
-
-        [Display(Name = "مبلغ پرداخت‌شده تا کنون")]
-        [Column(TypeName = "decimal(18,0)")]
-        public decimal? PaidAmountSoFar { get; set; }
-        // مجموع پرداختی‌ها تا این لحظه
-
     }
 
     public class StudentEditViewModel
@@ -236,7 +247,6 @@ namespace Attendance.Data.VModels
         [Required]
         public int Id { get; set; }
 
-        // ====== فیلدهای اصلی ======
         [Required(ErrorMessage = "فیلد نام الزامی است")]
         [StringLength(100)]
         [Display(Name = "نام")]
@@ -258,31 +268,7 @@ namespace Attendance.Data.VModels
         public int? BirthDay { get; set; }
 
         [Display(Name = "تاریخ تولد (شمسی)")]
-        public string? BirthDateShamsi
-        {
-            get
-            {
-                if (BirthYear.HasValue && BirthMonth.HasValue && BirthDay.HasValue)
-                    return $"{BirthYear:0000}/{BirthMonth:00}/{BirthDay:00}";
-                return null;
-            }
-            set
-            {
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    var parts = value.Split('/');
-                    if (parts.Length == 3 &&
-                        int.TryParse(parts[0], out var y) &&
-                        int.TryParse(parts[1], out var m) &&
-                        int.TryParse(parts[2], out var d))
-                    {
-                        BirthYear = y;
-                        BirthMonth = m;
-                        BirthDay = d;
-                    }
-                }
-            }
-        }
+        public string? BirthDateShamsi { get; set; }
 
         // ====== تاریخ ورود ======
         [Display(Name = "سال ورود")]
@@ -295,32 +281,7 @@ namespace Attendance.Data.VModels
         public int? EntryDay { get; set; }
 
         [Display(Name = "تاریخ ورود (شمسی)")]
-        public string? EntryDateShamsi
-        {
-            get
-            {
-                if (EntryYear.HasValue && EntryMonth.HasValue && EntryDay.HasValue)
-                    return $"{EntryYear:0000}/{EntryMonth:00}/{EntryDay:00}";
-                return null;
-            }
-            set
-            {
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    var parts = value.Split('/');
-                    if (parts.Length == 3 &&
-                        int.TryParse(parts[0], out var y) &&
-                        int.TryParse(parts[1], out var m) &&
-                        int.TryParse(parts[2], out var d))
-                    {
-                        EntryYear = y;
-                        EntryMonth = m;
-                        EntryDay = d;
-                    }
-                }
-            }
-        }
-
+        public string? EntryDateShamsi { get; set; }
 
         [StringLength(100)]
         [Display(Name = "نام پدر")]
@@ -350,13 +311,11 @@ namespace Attendance.Data.VModels
         [Display(Name = "علت غیرفعال‌سازی")]
         public string? InactiveReason { get; set; }
 
-        // ====== فیلدهای جدید ======
         [StringLength(200)]
         [Display(Name = "نام کارگروه")]
         public string? WorkgroupName { get; set; }
 
         // ========== ADDITIONAL FIELDS ==========
-
         [Display(Name = "آدرس منزل")]
         [StringLength(1000)]
         public string? HomeAddress { get; set; }
@@ -395,20 +354,29 @@ namespace Attendance.Data.VModels
         [StringLength(100)]
         public string? LastAverageDescription { get; set; }
 
+        // ===== Tuition =====
         [Display(Name = "شهریه مصوب شش‌ماهه")]
         [Column(TypeName = "decimal(18,0)")]
         public decimal? ApprovedSixMonthTuition { get; set; }
-        // مبلغ خام در دیتابیس (مثلاً: 1000000)
 
-        // ====== وضعیت پرداخت ======
-        [Display(Name = "وضعیت پرداخت")]
-        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
-
+        // ✅ فقط نمایش (از Sum(StudentPayments))
         [Display(Name = "مبلغ پرداخت‌شده تا کنون")]
         [Column(TypeName = "decimal(18,0)")]
         public decimal? PaidAmountSoFar { get; set; }
 
-        // ====== وضعیت پرداخت فعلی در سامانه رو محاسبه میکند ======
+        // ✅ وضعیت پرداخت، فقط نمایش (در Controller محاسبه می‌شود)
+        [Display(Name = "وضعیت پرداخت")]
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
+
+        public string PaymentStatusLabel =>
+            PaymentStatus switch
+            {
+                PaymentStatus.Paid => "پرداخت شده",
+                PaymentStatus.Unpaid => "پرداخت نشده",
+                PaymentStatus.InProgress => "در حال پرداخت",
+                _ => "-"
+            };
+
         public decimal RemainingAmount
         {
             get
@@ -420,17 +388,15 @@ namespace Attendance.Data.VModels
             }
         }
 
-    //    RemainingAmount = 
-    //(s.ApprovedSixMonthTuition ?? 0) - (s.PaidAmountSoFar ?? 0);
-
         public bool CanReceivePayment =>
-            PaymentStatus == PaymentStatus.InProgress && RemainingAmount > 0;
+            (ApprovedSixMonthTuition ?? 0) > 0 && RemainingAmount > 0;
 
-
-        // ======= آن محاسبه میکنیم View در قسمت  Edit از این فیلد برای نمایش فقط در اکشن متد  =======
+        // ✅ تنها ورودی پرداخت جدید
         [NotMapped]
+        [Display(Name = "مبلغ پرداخت جدید")]
         public decimal? NewPaymentAmount { get; set; }
 
+        // ===== فرم‌ها =====
         [Display(Name = "فرم تعهدنامه")]
         public Student.FormStatus ConsentForm { get; set; } = Student.FormStatus.Incomplete;
 
@@ -452,20 +418,17 @@ namespace Attendance.Data.VModels
         [Display(Name = "فرم آزمون وارک")]
         public Student.FormStatus WarkTest { get; set; } = Student.FormStatus.Incomplete;
 
-        // ====== سایر ======
         [Display(Name = "کلاس")]
         public int? ClassId { get; set; }
 
         [Display(Name = "فعال/غیرفعال")]
         public bool IsActive { get; set; } = true;
 
-        // عکس جدید (برای آپلود در POST)
         [Display(Name = "عکس جدید")]
         public IFormFile? Photo { get; set; }
 
         // RowVersion به صورت base64 برای ارسال در فرم
         public string? RowVersion { get; set; }
-
     }
 
     public class StudentDeleteViewModel

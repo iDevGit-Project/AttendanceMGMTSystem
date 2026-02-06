@@ -1,4 +1,5 @@
 ﻿                using Attendance.Data.Entities;
+using Attendance.Data.Entities.Attendance.Data.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -12,12 +13,39 @@ namespace Attendance.Data.Conext
         public DbSet<Student> Students { get; set; } = null!;
         public DbSet<Teacher> Teachers { get; set; } = null!;
         public DbSet<Class> Classes { get; set; } = null!;
+        public DbSet<StudentPayment> StudentPayments { get; set; } = null!;
         public DbSet<AttendanceSession> AttendanceSessions { get; set; } = null!;
         public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // ---------- عملیات محاسبه جدول پرداختی ها ----------
+            modelBuilder.Entity<StudentPayment>(entity =>
+            {
+                entity.ToTable("StudentPayments");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Amount)
+                      .HasColumnType("decimal(18,0)")
+                      .IsRequired();
+
+                entity.Property(x => x.PaidAt)
+                      .IsRequired();
+
+                entity.Property(x => x.Note)
+                      .HasMaxLength(500);
+
+                entity.HasOne(x => x.Student)
+                      .WithMany(s => s.Payments)
+                      .HasForeignKey(x => x.StudentId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(x => x.StudentId);
+                entity.HasIndex(x => x.PaidAt);
+            });
 
             // ---------- AttendanceSession mapping ----------
             modelBuilder.Entity<AttendanceSession>(b =>

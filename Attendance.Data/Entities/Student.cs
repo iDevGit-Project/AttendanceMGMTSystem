@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Attendance.Data.Entities.Attendance.Data.Entities;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -159,6 +160,7 @@ namespace Attendance.Data.Entities
         public string? DeletedBy { get; set; }
 
         public ICollection<AttendanceTable>? Attendances { get; set; }
+        public ICollection<StudentPayment> Payments { get; set; } = new List<StudentPayment>();
 
         // Concurrency (اختیاری ولی توصیه میشه)
         [Timestamp]

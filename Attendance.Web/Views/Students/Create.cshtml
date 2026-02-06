@@ -1,4 +1,4 @@
-﻿@model Attendance.Data.VModels.StudentCreateViewModel
+﻿@* @model Attendance.Data.VModels.StudentCreateViewModel
 <!-- کارت و هدر -->
 <div class="bg-white rounded-lg border p-6 space-y-4">
     <div class="flex items-center justify-between gap-4">
@@ -353,8 +353,8 @@
 </div>
 
 <partial name="_ValidationScriptsPartial" />
-<script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
 @section CreateStudentsScripts {
+<script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script>
         /* ===== Image preview (with client-side validation) ===== */
         (function () {
@@ -1039,4 +1039,788 @@
 
         })();
     </script>
+} *@
+
+<!--===============================================================================================-->
+@model Attendance.Data.VModels.StudentCreateViewModel
+
+<!-- کارت و هدر -->
+<div class="bg-white rounded-lg border p-6 space-y-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800 mb-3">ثبت اطلاعات دانش آموز جدید</h2>
+            <p class="text-sm text-slate-500">فرم ثبت نام دانش آموز جدید</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a asp-action="Index" asp-controller="Students" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">
+                انصراف و بازگشت
+            </a>
+        </div>
+    </div>
+
+    <hr class="border-slate-200">
+
+    <div asp-validation-summary="ModelOnly" class="mb-4 text-sm text-rose-700"></div>
+
+    <form asp-action="Create" asp-controller="Students" method="post" enctype="multipart/form-data" class="space-y-6 bg-white">
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فرم ثبت نام دانش آموز جدید</h2>
+        </div>
+
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="flex-1">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                    <!-- FirstName -->
+                    <div>
+                        <label asp-for="FirstName" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="FirstName" class="mt-1 block w-full rounded border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-200" />
+                        <span asp-validation-for="FirstName" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- LastName -->
+                    <div>
+                        <label asp-for="LastName" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="LastName" class="mt-1 block w-full rounded border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-200" />
+                        <span asp-validation-for="LastName" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- BirthDate (Shamsi) -->
+                    <div>
+                        <label asp-for="BirthDateShamsi" class="block text-sm font-bold text-slate-700">تاریخ تولد (شمسی)</label>
+                        <input asp-for="BirthDateShamsi" type="text"
+                               class="mt-1 block w-full rounded border px-3 py-2 text-center focus:outline-none focus:ring-2 focus:ring-teal-200"
+                               placeholder="مثلاً 1389/02/25"
+                               autocomplete="off" />
+                        <span asp-validation-for="BirthDateShamsi" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- EntryDate (Shamsi) -->
+                    <div>
+                        <label asp-for="EntryDateShamsi" class="block text-sm font-bold text-slate-700">تاریخ ورود به طرح (شمسی)</label>
+                        <input asp-for="EntryDateShamsi" type="text"
+                               class="mt-1 block w-full rounded border px-3 py-2 text-center focus:outline-none focus:ring-2 focus:ring-teal-200"
+                               placeholder="مثلاً 1403/07/01"
+                               autocomplete="off" />
+                        <span asp-validation-for="EntryDateShamsi" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- FatherName -->
+                    <div>
+                        <label asp-for="FatherName" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="FatherName" class="mt-1 block w-full rounded border px-3 py-2" />
+                        <span asp-validation-for="FatherName" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- NationalCode -->
+                    <div>
+                        <label asp-for="NationalCode" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="NationalCode" class="mt-1 block w-full rounded border px-3 py-2" />
+                        <span asp-validation-for="NationalCode" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- SchoolName (span full) -->
+                    <div class="md:col-span-3">
+                        <label asp-for="SchoolName" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="SchoolName" class="mt-1 block w-full rounded border px-3 py-2" />
+                        <span asp-validation-for="SchoolName" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- Grade -->
+                    <div>
+                        <label asp-for="Grade" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="Grade" class="mt-1 block w-full rounded border px-3 py-2" />
+                        <span asp-validation-for="Grade" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- CoachName -->
+                    <div>
+                        <label asp-for="CoachName" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="CoachName" class="mt-1 block w-full rounded border px-3 py-2" />
+                        <span asp-validation-for="CoachName" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- WorkgroupName -->
+                    <div>
+                        <label asp-for="WorkgroupName" class="block text-sm font-bold text-slate-700"></label>
+                        <input asp-for="WorkgroupName" class="mt-1 block w-full rounded border px-3 py-2" />
+                        <span asp-validation-for="WorkgroupName" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">
+                اطلاعات تکمیلی دانش‌آموز
+            </h2>
+        </div>
+
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                <!-- OwnershipStatus -->
+                <div>
+                    <label asp-for="OwnershipStatus" class="block text-sm font-bold text-slate-700">وضعیت تملک</label>
+                    <select asp-for="OwnershipStatus" class="mt-1 block w-full rounded border px-3 py-2">
+                        <option value="">انتخاب کنید</option>
+                        <option value="0">مالک</option>
+                        <option value="1">مستأجر</option>
+                    </select>
+                    <span asp-validation-for="OwnershipStatus" class="text-rose-600 text-sm mt-1 block"></span>
+                </div>
+
+                <!-- StudentPhone -->
+                <div>
+                    <label asp-for="StudentPhone" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="StudentPhone" class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- FatherPhone -->
+                <div>
+                    <label asp-for="FatherPhone" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="FatherPhone" class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- MotherPhone -->
+                <div>
+                    <label asp-for="MotherPhone" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="MotherPhone" class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- FatherJob -->
+                <div>
+                    <label asp-for="FatherJob" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="FatherJob" class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- MotherJob -->
+                <div>
+                    <label asp-for="MotherJob" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="MotherJob" class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- LastAverageScore -->
+                <div>
+                    <label asp-for="LastAverageScore" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="LastAverageScore"
+                           type="number"
+                           step="0.01"
+                           class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- LastAverageDescription -->
+                <div>
+                    <label asp-for="LastAverageDescription" class="block text-sm font-bold text-slate-700"></label>
+                    <input asp-for="LastAverageDescription"
+                           placeholder="مثلاً: خوب، متوسط، عالی"
+                           class="mt-1 block w-full rounded border px-3 py-2" />
+                </div>
+
+                <!-- HomeAddress -->
+                <div>
+                    <label asp-for="HomeAddress" class="block text-sm font-bold text-slate-700">آدرس منزل</label>
+                    <input asp-for="HomeAddress" class="mt-1 block w-full rounded border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-200" />
+                    <span asp-validation-for="HomeAddress" class="text-rose-600 text-sm mt-1 block"></span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- IsParentInEitaa -->
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
+        </div>
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <label asp-for="IsParentInEitaa" class="block text-sm font-bold text-slate-700">
+                    آیا والدین این دانش آموز در شبکه اجتماعی ایتا عضویت دارند؟
+                </label>
+
+                <select asp-for="IsParentInEitaa" class="mt-1 block rounded border px-3 py-1">
+                    <option value="true">بلی، عضویت دارند.</option>
+                    <option value="false">خیر، عضویت ندارند.</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ثبت فرم های دانش آموز</h2>
+        </div>
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="flex-1">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+
+                    <!-- FormStatus fields (selects) -->
+                    <div>
+                        <label asp-for="ConsentForm" class="block text-sm font-bold text-slate-700">فرم تعهدنامه</label>
+                        <select asp-for="ConsentForm" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="StudentInterviewForm" class="block text-sm font-bold text-slate-700">فرم مصاحبه دانش‌آموز</label>
+                        <select asp-for="StudentInterviewForm" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="ParentInterviewForm" class="block text-sm font-bold text-slate-700">فرم مصاحبه والدین</label>
+                        <select asp-for="ParentInterviewForm" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="TalentTest" class="block text-sm font-bold text-slate-700">آزمون استعدادیابی</label>
+                        <select asp-for="TalentTest" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="PsychologyForm" class="block text-sm font-bold text-slate-700">فرم روانشناسی</label>
+                        <select asp-for="PsychologyForm" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="IQTest" class="block text-sm font-bold text-slate-700">آزمون هوش</label>
+                        <select asp-for="IQTest" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="WarkTest" class="block text-sm font-bold text-slate-700">آزمون وارک</label>
+                        <select asp-for="WarkTest" class="mt-1 block w-full rounded border px-3 py-2">
+                            <option value="0">تکمیل نشده</option>
+                            <option value="1">تکمیل شده</option>
+                        </select>
+                    </div>
+
+                    <!-- Approved Tuition Amount -->
+                    <div>
+                        <label asp-for="ApprovedSixMonthTuition" class="block text-sm font-bold text-slate-700">
+                            شهریه مصوب شش‌ماهه (تومان)
+                        </label>
+
+                        <input asp-for="ApprovedSixMonthTuition"
+                               id="ApprovedSixMonthTuition"
+                               type="text"
+                               inputmode="numeric"
+                               class="mt-1 block w-full rounded border px-3 py-3 text-left"
+                               placeholder="مثلاً 1,500,000" />
+                        <span asp-validation-for="ApprovedSixMonthTuition" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+
+                    <!-- ✅ InitialPaymentAmount (Hidden) -->
+                    <input type="hidden" asp-for="InitialPaymentAmount" id="InitialPaymentAmount" />
+
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فعالسازی دانش آموز در سیستم</h2>
+        </div>
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="flex flex-wrap items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <input asp-for="IsActive" type="checkbox" class="h-4 w-4" />
+                    <label asp-for="IsActive" class="text-sm text-slate-700">دانش آموز فعال باشد؟</label>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ثبت تصویر دانش آموز</h2>
+        </div>
+        <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
+            <div class="flex flex-wrap items-center justify-center gap-6">
+
+                <div class="flex items-center gap-3">
+                    <label for="photoInput"
+                           class="cursor-pointer inline-flex items-center border px-4 py-2 text-slate-800 bg-slate-50 hover:bg-slate-200 text-sm font-bold rounded transition">
+                        انتخاب و بارگذاری تصویر
+                    </label>
+
+                    <span id="fileName" class="text-sm text-slate-400">هیچ فایلی انتخاب نشده</span>
+
+                    <input id="photoInput"
+                           asp-for="Photo"
+                           type="file"
+                           accept="image/*"
+                           class="hidden" />
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <img id="photoPreview" src="/uploads/students/default.png" alt="پیش نمایش عکس" class="w-28 h-28 object-cover rounded border" width="64" />
+                    <div class="flex-1">
+                        <span asp-validation-for="Photo" class="text-rose-600 text-sm mt-1 block"></span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="flex items-center justify-center gap-4 mt-6">
+            <div class="flex items-center aligap-3">
+                <button type="submit" class="inline-block bg-green-600 text-slate-100 px-3 py-2 rounded hover:bg-green-700 transition">ثبت اطلاعات دانش آموز</button>
+            </div>
+            <div>
+                <a asp-action="Index" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">انصراف و بازگشت</a>
+            </div>
+        </div>
+
+        <!-- Hidden inputs to carry parsed year/month/day to server -->
+        <input type="hidden" name="BirthYear" id="BirthYear" value="" />
+        <input type="hidden" name="BirthMonth" id="BirthMonth" value="" />
+        <input type="hidden" name="BirthDay" id="BirthDay" value="" />
+
+        <input type="hidden" name="EntryYear" id="EntryYear" value="" />
+        <input type="hidden" name="EntryMonth" id="EntryMonth" value="" />
+        <input type="hidden" name="EntryDay" id="EntryDay" value="" />
+
+    </form>
+</div>
+
+<partial name="_ValidationScriptsPartial" />
+
+@section CreateStudentsScripts {
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script>
+        /* ===== Image preview (with client-side validation) ===== */
+        (function () {
+          const input = document.getElementById('photoInput');
+          const preview = document.getElementById('photoPreview');
+          if (!input || !preview) return;
+
+          input.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) {
+              preview.src = '/uploads/students/default.png';
+              return;
+            }
+
+            // basic type check
+            if (!file.type || !file.type.startsWith('image/')) {
+              showLocalNotify('فایل انتخاب شده یک تصویر نیست.', 'error');
+              this.value = '';
+              preview.src = '/uploads/students/default.png';
+              return;
+            }
+
+            // size check (2MB)
+            const MAX_BYTES = 2 * 1024 * 1024;
+            if (file.size > MAX_BYTES) {
+              showLocalNotify('حجم تصویر بیش از حد مجاز است (حداکثر 2MB).', 'error');
+              this.value = '';
+              preview.src = '/uploads/students/default.png';
+              return;
+            }
+
+            const reader = new FileReader();
+            reader.addEventListener('load', function (ev) {
+              // set preview to data URL
+              preview.src = ev.target.result;
+            });
+            reader.addEventListener('error', function () {
+              showLocalNotify('خطا هنگام خواندن فایل تصویر.', 'error');
+              preview.src = '/uploads/students/default.png';
+            });
+            reader.readAsDataURL(file);
+          }, { passive: true });
+        })();
+
+        /* ===== Lightweight notify wrapper that prefers the global showNotify ===== */
+        function showLocalNotify(message, type = 'success', opts = {}) {
+          if (!message) return;
+
+          // prefer global site-wide notify if available
+          if (window.showNotify && typeof window.showNotify === 'function') {
+            try {
+              window.showNotify(message, type, opts);
+              return;
+            } catch (e) {
+              // fall through to fallback if global throws
+              console.error('showNotify global error:', e);
+            }
+          }
+
+          // fallback simple notification (slide-from-top-like)
+          (function createFallback() {
+            const containerId = 'fallback-notify-container';
+            let container = document.getElementById(containerId);
+            if (!container) {
+              container = document.createElement('div');
+              container.id = containerId;
+              container.style.position = 'fixed';
+              container.style.top = '12px';
+              container.style.left = '50%';
+              container.style.transform = 'translateX(-50%)';
+              container.style.zIndex = '99999';
+              container.style.pointerEvents = 'none';
+              document.body.appendChild(container);
+            }
+
+            const box = document.createElement('div');
+            box.setAttribute('role', 'status');
+            box.style.pointerEvents = 'auto';
+            box.style.minWidth = '260px';
+            box.style.maxWidth = '720px';
+            box.style.margin = '6px 0';
+            box.style.borderRadius = '10px';
+            box.style.padding = '12px 18px';
+            box.style.display = 'flex';
+            box.style.alignItems = 'center';
+            box.style.gap = '8px';
+            box.style.color = '#fff';
+            box.style.boxShadow = '0 10px 30px rgba(0,0,0,0.15)';
+            box.style.opacity = '0';
+            box.style.transform = 'translateY(-18px) scale(.98)';
+            box.style.transition = 'transform 320ms cubic-bezier(.2,.9,.2,1), opacity 320ms ease';
+            box.style.fontFamily = 'inherit';
+            box.style.fontSize = '14px';
+            box.style.lineHeight = '1.4';
+            box.style.wordBreak = 'break-word';
+
+            if (type === 'error') box.style.background = '#dc3545';
+            else if (type === 'info') box.style.background = '#374151';
+            else box.style.background = '#059669';
+
+            box.textContent = message;
+
+            // insert on top
+            if (container.firstChild) container.insertBefore(box, container.firstChild);
+            else container.appendChild(box);
+
+            // animate in
+            requestAnimationFrame(() => {
+              box.style.opacity = '1';
+              box.style.transform = 'translateY(0) scale(1)';
+            });
+
+            // auto-dismiss
+            let timeout = setTimeout(close, (opts.timeout || 3500));
+
+            // pause on hover
+            box.addEventListener('mouseenter', () => {
+              if (timeout) { clearTimeout(timeout); timeout = null; }
+              box.style.transform = 'translateY(0) scale(1.02)';
+            });
+            box.addEventListener('mouseleave', () => {
+              if (!timeout) timeout = setTimeout(close, 1800);
+              box.style.transform = 'translateY(0) scale(1)';
+            });
+
+            function close() {
+              box.style.opacity = '0';
+              box.style.transform = 'translateY(-14px) scale(.98)';
+              setTimeout(() => {
+                try { box.remove(); } catch (e) {}
+              }, 320);
+            }
+          })();
+        }
+    </script>
+    <!-- Simple Persian (Shamsi) DatePicker (no external libs) -->
+    <style>
+        .sh-datepicker {
+            position: absolute;
+            z-index: 999999;
+            background: white;
+            border: 1px solid rgba(15,23,42,0.06);
+            box-shadow: 0 8px 24px rgba(2,6,23,0.08);
+            padding: 10px;
+            border-radius: 8px;
+            min-width: 260px;
+            direction: rtl;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+            .sh-datepicker .row {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                margin-bottom: 8px;
+            }
+
+            .sh-datepicker select {
+                flex: 1;
+                padding: 6px 8px;
+                border-radius: 6px;
+                border: 1px solid #e5e7eb;
+                background: #fff;
+            }
+
+            .sh-datepicker .actions {
+                display: flex;
+                gap: 8px;
+                justify-content: flex-end;
+                margin-top: 6px;
+            }
+
+            .sh-datepicker button {
+                padding: 6px 10px;
+                border-radius: 6px;
+                border: 0;
+                cursor: pointer;
+                font-weight: 600;
+            }
+
+            .sh-datepicker .btn-ok {
+                background: #0ea5a0;
+                color: white;
+            }
+
+            .sh-datepicker .btn-cancel {
+                background: #f3f4f6;
+                color: #0f172a;
+            }
+    </style>
+    <script>
+        (function () {
+          const DEFAULT_YEAR_FROM = 1370;
+          const DEFAULT_YEAR_TO_OFFSET = 0;
+
+          function pad(n){ return n < 10 ? '0' + n : String(n); }
+          function parseShamsiString(sh){
+            if (!sh) return null;
+            sh = sh.replace(/[\uFF0F\u2215]/g,'/').trim();
+            const m = sh.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+            if (!m) return null;
+            return { year: parseInt(m[1],10), month: parseInt(m[2],10), day: parseInt(m[3],10) };
+          }
+          function getCurrentShamsiYear() {
+            try {
+              const dt = new Date();
+              const s = dt.toLocaleDateString('fa-IR-u-nu-latn');
+              const digitsMap = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+              let latin = '';
+              for (let ch of s) latin += (digitsMap[ch] ?? ch);
+              const m = latin.match(/^(\d{4})[\/\-]/);
+              if (m) return parseInt(m[1],10);
+            } catch(e){}
+            const g = new Date();
+            const fallback = g.getFullYear() - 621;
+            return fallback;
+          }
+
+          function createPickerForInput(input, hiddenYear, hiddenMonth, hiddenDay, opts = {}) {
+            if (!input) return null;
+            let picker = null;
+
+            function build() {
+              if (picker) picker.remove();
+              picker = document.createElement('div');
+              picker.className = 'sh-datepicker hidden';
+
+              const currentShYear = getCurrentShamsiYear();
+              const yearFrom = opts.yearFrom ?? DEFAULT_YEAR_FROM;
+              const yearTo = opts.yearTo ?? (currentShYear + DEFAULT_YEAR_TO_OFFSET);
+
+              const selY = document.createElement('select');
+              const selM = document.createElement('select');
+              const selD = document.createElement('select');
+
+              for (let y = yearTo; y >= yearFrom; y--) {
+                const o = document.createElement('option'); o.value = y; o.text = y;
+                selY.appendChild(o);
+              }
+              for (let m = 1; m <= 12; m++) {
+                const o = document.createElement('option');
+                o.value = m;
+                o.text = (m + ' - ' + ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][m-1]);
+                selM.appendChild(o);
+              }
+              for (let d = 1; d <= 31; d++) {
+                const o = document.createElement('option'); o.value = d; o.text = pad(d);
+                selD.appendChild(o);
+              }
+
+              const cur = parseShamsiString(input.value);
+              if (cur) {
+                if (Array.from(selY.options).some(x=>x.value==cur.year)) selY.value = cur.year;
+                selM.value = cur.month;
+                selD.value = cur.day;
+              } else {
+                const hy = hiddenYear && hiddenYear.value ? hiddenYear.value : null;
+                if (hy && Array.from(selY.options).some(x=>x.value==hy)) selY.value = hy;
+                if (hiddenMonth && hiddenMonth.value) selM.value = hiddenMonth.value;
+                if (hiddenDay && hiddenDay.value) selD.value = hiddenDay.value;
+              }
+
+              const rowwrap = document.createElement('div'); rowwrap.className = 'row';
+              rowwrap.appendChild(selY);
+              rowwrap.appendChild(selM);
+              rowwrap.appendChild(selD);
+
+              const actions = document.createElement('div'); actions.className = 'actions';
+              const ok = document.createElement('button'); ok.type='button'; ok.className='btn-ok'; ok.textContent='انتخاب';
+              const cancel = document.createElement('button'); cancel.type='button'; cancel.className='btn-cancel'; cancel.textContent='انصراف';
+
+              actions.appendChild(cancel);
+              actions.appendChild(ok);
+
+              picker.appendChild(rowwrap);
+              picker.appendChild(actions);
+
+              document.body.appendChild(picker);
+
+              const rect = input.getBoundingClientRect();
+              const top = rect.bottom + window.scrollY + 8;
+              const left = rect.left + window.scrollX;
+              picker.style.top = `${top}px`;
+              picker.style.left = `${left}px`;
+              picker.classList.remove('hidden');
+
+              function closePicker() { if (picker) { picker.remove(); picker = null; document.removeEventListener('click', onDocClick); } }
+              function onDocClick(e) {
+                if (!picker) return;
+                if (e.target === input) return;
+                if (picker.contains(e.target)) return;
+                closePicker();
+              }
+
+              cancel.addEventListener('click', function(){ closePicker(); input.focus(); });
+              ok.addEventListener('click', function(){
+                const y = parseInt(selY.value,10);
+                const m = parseInt(selM.value,10);
+                const d = parseInt(selD.value,10);
+                input.value = `${y}/${pad(m)}/${pad(d)}`;
+                if (hiddenYear) hiddenYear.value = y;
+                if (hiddenMonth) hiddenMonth.value = m;
+                if (hiddenDay) hiddenDay.value = d;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                closePicker();
+                input.focus();
+              });
+
+              setTimeout(()=>document.addEventListener('click', onDocClick), 50);
+            }
+
+            function showPicker() { if (!picker) build(); else picker.classList.remove('hidden'); }
+
+            input.addEventListener('focus', showPicker);
+            input.addEventListener('click', function(e){ e.stopPropagation(); showPicker(); });
+            input.addEventListener('blur', function () {
+              setTimeout(()=>{
+                const cur = parseShamsiString(input.value);
+                if (cur) {
+                  if (hiddenYear) hiddenYear.value = cur.year;
+                  if (hiddenMonth) hiddenMonth.value = cur.month;
+                  if (hiddenDay) hiddenDay.value = cur.day;
+                }
+              }, 120);
+            });
+
+            return { destroy: function () { if (picker) picker.remove(); } };
+          }
+
+          document.addEventListener('DOMContentLoaded', function(){
+            const birthInput = document.querySelector('input[name="BirthDateShamsi"], input[id="BirthDateShamsi"], input[asp-for="BirthDateShamsi"]');
+            const entryInput = document.querySelector('input[name="EntryDateShamsi"], input[id="EntryDateShamsi"], input[asp-for="EntryDateShamsi"]');
+
+            const hBirthY = document.getElementById('BirthYear');
+            const hBirthM = document.getElementById('BirthMonth');
+            const hBirthD = document.getElementById('BirthDay');
+
+            const hEntryY = document.getElementById('EntryYear');
+            const hEntryM = document.getElementById('EntryMonth');
+            const hEntryD = document.getElementById('EntryDay');
+
+            if (birthInput) createPickerForInput(birthInput, hBirthY, hBirthM, hBirthD, { yearFrom: 1370, yearTo: 1410 });
+            if (entryInput) createPickerForInput(entryInput, hEntryY, hEntryM, hEntryD, { yearFrom: 1370, yearTo: 1410 });
+          });
+        })();
+    </script>
+    <!-- اسکریپت دریافت مبلغ شهریه به تومان -->
+    <script>
+        (function () {
+
+            function formatNumber(value) {
+                return value.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            }
+
+            function unformatNumber(value) {
+                return value.replace(/,/g, '');
+            }
+
+            // ===== Three-digit formatting for tuition input =====
+            const tuitionInput = document.getElementById('ApprovedSixMonthTuition');
+            if (tuitionInput) {
+                tuitionInput.addEventListener('input', function () {
+                    const cursor = this.selectionStart;
+                    this.value = formatNumber(this.value);
+                    this.setSelectionRange(cursor, cursor);
+                });
+            }
+
+            // ✅ InitialPaymentAmount logic (جایگزین PaidAmountSoFar / PaymentStatus)
+            const initialPaymentHidden = document.getElementById('InitialPaymentAmount');
+
+            // اگر بخواهی با Swal مبلغ پرداخت اولیه را بگیری (همان سبک کد خودت)
+            if (initialPaymentHidden) {
+
+                // اختیاری: اگر می‌خوای با تمرکز روی فیلد شهریه، مبلغ اولیه هم گرفته شود، اینجا دستی فراخوانی کن
+                // (فعلاً طبق کد شما، فقط یک handler آماده است - بدون افزودن رفتار جدید)
+
+                // نمونه اجرای دستی (در صورت نیاز خودت میتونی اضافه کنی):
+                // document.getElementById('someButton').addEventListener('click', askInitialPayment);
+
+                function askInitialPayment() {
+                    Swal.fire({
+                        title: 'لطفاً مبلغ پرداخت اولیه را وارد نمایید',
+                        input: 'text',
+                        inputPlaceholder: 'مثلاً 1,000,000 تومان',
+                        inputAttributes: {
+                            inputmode: 'numeric',
+                            autocomplete: 'off'
+                        },
+                        showCancelButton: true,
+                        confirmButtonText: 'ثبت مبلغ',
+                        cancelButtonText: 'انصراف',
+                        preConfirm: (value) => {
+                            const raw = unformatNumber(value || '');
+                            if (!raw || isNaN(raw) || Number(raw) <= 0) {
+                                Swal.showValidationMessage('مبلغ وارد شده معتبر نیست');
+                                return false;
+                            }
+                            return raw;
+                        }
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            initialPaymentHidden.value = result.value;
+
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'ثبت شد',
+                                text: 'مبلغ پرداخت اولیه با موفقیت ثبت شد',
+                                timer: 1500,
+                                showConfirmButton: false
+                            });
+                        } else {
+                            initialPaymentHidden.value = '';
+                        }
+                    });
+                }
+
+            }
+
+        })();
+    </script>
 }
+

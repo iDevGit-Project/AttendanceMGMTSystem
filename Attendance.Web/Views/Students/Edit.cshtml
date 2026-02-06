@@ -21,6 +21,7 @@
         <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ویرایش اطلاعات دانش آموز</h2>
     </div>
     <div asp-validation-summary="ModelOnly" class="mb-4 text-sm text-rose-700"></div>
+
     <form asp-action="Edit" asp-controller="Students" method="post" enctype="multipart/form-data" class="space-y-6 bg-white">
         <input type="hidden" name="Id" value="@Model.Id" />
         @Html.HiddenFor(m => m.PaidAmountSoFar, new { id = "PaidAmountSoFar" })
@@ -30,8 +31,10 @@
         @Html.HiddenFor(m => m.RowVersion)
         @Html.HiddenFor(m => m.PhotoPath)
 
-        <!-- Hidden fields to carry birth/entry parsed Y/M/D (برای datepicker/submit) -->
-        <!-- <<< اصلاح: مقداردهی اولیه با مقادیر مدل (اگر وجود داشته باشند) >>> -->
+        <!-- ✅ hidden bindable برای مبلغ پرداخت جدید -->
+        <input type="hidden" asp-for="NewPaymentAmount" id="NewPaymentAmountHidden" />
+
+        <!-- Hidden fields to carry birth/entry parsed Y/M/D -->
         <input type="hidden" name="BirthYear" id="BirthYear" value="@(Model.BirthYear?.ToString() ?? "")" />
         <input type="hidden" name="BirthMonth" id="BirthMonth" value="@(Model.BirthMonth?.ToString() ?? "")" />
         <input type="hidden" name="BirthDay" id="BirthDay" value="@(Model.BirthDay?.ToString() ?? "")" />
@@ -92,7 +95,7 @@
                             <span asp-validation-for="EntryDateShamsi" class="text-rose-600 text-sm mt-1 block"></span>
                         </div>
 
-                        <!-- SchoolName (span full) -->
+                        <!-- SchoolName -->
                         <div class="md:col-span-3">
                             <label asp-for="SchoolName" class="block text-sm font-bold text-slate-700"></label>
                             <input asp-for="SchoolName" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
@@ -137,15 +140,16 @@
                                 میزان شهریه مصوبه شش‌ماهه (تومان)
                             </label>
                             <input type="text" id="Tuition_Display" class="input mt-1 block w-full text-center text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" value="@(Model.ApprovedSixMonthTuition?.ToString("N0"))" />
-                            <!-- مقدار واقعی جهت ذخیره که به صورت مخفی است -->
                             <input type="hidden" asp-for="ApprovedSixMonthTuition" id="Tuition_Real" />
                         </div>
+
                         @if (Model.CanReceivePayment)
                         {
-                            <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
+                            <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 md:col-span-3">
                                 <div class="text-sm text-slate-700 mb-2">
                                     مانده قابل پرداخت:
-                                    <span id="remainingAmountText" class="font-bold text-red-600"> @Model.RemainingAmount.ToString("N0") تومان
+                                    <span id="remainingAmountText" class="font-bold text-red-600">
+                                        @Model.RemainingAmount.ToString("N0") تومان
                                     </span>
                                 </div>
 
@@ -153,21 +157,24 @@
                                     دریافت مبلغ جدید
                                 </label>
 
-                                <input type="text" id="newPaymentInput" class="mt-1 w-full rounded border border-slate-300 px-3 py-2" placeholder="مثلاً ۵۰۰٬۰۰۰" />
-                                <input type="hidden" name="NewPaymentAmount" id="newPaymentHidden" />
-                            </div>
-                            <p>
-                                شهریه مصوب:
-                                <strong>@Model.ApprovedSixMonthTuition?.ToString("N0") تومان</strong>
-                            </p>
+                                <!-- ✅ input نمایشی -->
+                                <input type="text" id="NewPaymentAmountDisplay" class="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-left" inputmode="numeric" placeholder="مثلاً ۵۰۰٬۰۰۰" />
+                                <span asp-validation-for="NewPaymentAmount" class="text-rose-600 text-sm mt-1 block"></span>
 
-                            <p>
-                                پرداخت شده:
-                                <strong>@Model.PaidAmountSoFar?.ToString("N0") تومان</strong>
-                            </p>
-                            <strong class="hidden text-red-600">
-                                مانده: @(Model.ApprovedSixMonthTuition - Model.PaidAmountSoFar)?.ToString("N0") تومان
-                            </strong>
+                                <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                                    <p>
+                                        شهریه مصوب:
+                                        <strong>@Model.ApprovedSixMonthTuition?.ToString("N0") تومان</strong>
+                                    </p>
+                                    <p>
+                                        پرداخت شده:
+                                        <strong>@Model.PaidAmountSoFar?.ToString("N0") تومان</strong>
+                                    </p>
+                                    <p class="hidden text-red-600">
+                                        مانده: @(Model.ApprovedSixMonthTuition - Model.PaidAmountSoFar)?.ToString("N0") تومان
+                                    </p>
+                                </div>
+                            </div>
                         }
                     </div>
                 </div>
@@ -182,7 +189,6 @@
 
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
                 <!-- OwnershipStatus -->
                 <div>
                     <label asp-for="OwnershipStatus" class="block text-sm font-bold text-slate-700">وضعیت تملک</label>
@@ -227,9 +233,7 @@
                 <!-- LastAverageScore -->
                 <div>
                     <label asp-for="LastAverageScore" class="block text-sm font-bold text-slate-700"></label>
-                    <input asp-for="LastAverageScore"
-                           type="number"
-                           step="0.01"
+                    <input asp-for="LastAverageScore" type="number" step="0.01"
                            class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
                 </div>
 
@@ -247,7 +251,6 @@
                     <input asp-for="HomeAddress" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2" />
                     <span asp-validation-for="HomeAddress" class="text-rose-600 text-sm mt-1 block"></span>
                 </div>
-
             </div>
         </div>
 
@@ -257,7 +260,6 @@
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex flex-wrap items-center">
-                <!-- وضعیت فعال بودن والدین در شبکه های مجازی -->
                 <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
                     <div class="flex flex-wrap items-center">
                         <label asp-for="IsParentInEitaa" class="text-sm font-bold text-slate-700">
@@ -270,9 +272,9 @@
                         </select>
                     </div>
                 </div>
-
             </div>
         </div>
+
         <div>
             <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فرم های جاری دانش آموز</h2>
         </div>
@@ -280,7 +282,6 @@
             <div class="flex items-start gap-6">
                 <div class="flex-1">
                     <div class="grid grid-cols-3 md:grid-cols-3 gap-4">
-                        <!-- FormStatus fields (selects) -->
                         <div>
                             <label asp-for="ConsentForm" class="block text-sm font-bold text-slate-700">فرم تعهدنامه</label>
                             <select asp-for="ConsentForm" class="mt-1 block w-full text-sm font-semibold rounded border bg-amber-100/70 px-3 py-2">
@@ -340,43 +341,32 @@
                 </div>
             </div>
         </div>
+
         <div>
             <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فعالسازی دانش آموز در سیستم</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex flex-wrap items-center gap-6">
-                <!-- فعال بودن دانش‌آموز -->
                 <div class="flex items-center gap-2">
                     <input asp-for="IsActive" type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded" />
                     <label asp-for="IsActive" class="text-sm text-slate-700 font-bold select-none">دانش‌آموز فعال باشد؟</label>
                 </div>
             </div>
         </div>
+
         <div>
             <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ویرایش تصویر فعلی دانش آموز</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex flex-wrap items-center justify-center gap-6">
-                <!-- دکمه انتخاب تصویر -->
                 <div class="flex items-center gap-3">
-                    <!-- دکمه آپلود -->
-                    <label for="photoInput"
-                           class="cursor-pointer inline-flex items-center border px-4 py-2 text-slate-800 bg-slate-50 hover:bg-slate-200 text-sm font-bold rounded transition">
+                    <label for="photoInput" class="cursor-pointer inline-flex items-center border px-4 py-2 text-slate-800 bg-slate-50 hover:bg-slate-200 text-sm font-bold rounded transition">
                         انتخاب و بارگذاری تصویر
                     </label>
-
-                    <!-- نام فایل -->
                     <span id="fileName" class="text-sm text-slate-400">هیچ فایلی انتخاب نشده</span>
-
-                    <!-- ورودی فایل مخفی -->
-                    <input id="photoInput"
-                           asp-for="Photo"
-                           type="file"
-                           accept="image/*"
-                           class="hidden" />
+                    <input id="photoInput" asp-for="Photo" type="file" accept="image/*" class="hidden" />
                 </div>
 
-                <!-- پیش‌نمایش تصویر -->
                 <div class="flex items-center gap-2">
                     <img id="photoPreview"
                          src="@(string.IsNullOrEmpty(Model.PhotoPath) ? "/uploads/students/default.png" : Model.PhotoPath)"
@@ -384,12 +374,10 @@
                          alt="student-photo" />
                 </div>
 
-                <!-- خطای اعتبارسنجی -->
                 <span asp-validation-for="Photo" class="text-rose-600 text-sm"></span>
             </div>
         </div>
 
-        <!-- Action buttons -->
         <div class="flex items-center justify-center gap-4 mt-6">
             <div class="flex items-center gap-3">
                 <button type="submit" class="inline-block bg-green-600 text-slate-100 px-3 py-2 rounded hover:bg-green-700 transition">ویرایش و ثبت نهایی</button>
@@ -397,7 +385,6 @@
             <div>
                 <a asp-action="Index" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">انصراف و بازگشت</a>
             </div>
-
         </div>
     </form>
 </div>
@@ -405,6 +392,7 @@
 @section EditStudentsScripts {
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
     <script src="~/lib/sweetalert2/sweetalert2.all.js" asp-append-version="true"></script>
+
     <script>
         // ====== Preview تصویر ======
         (function () {
@@ -463,6 +451,7 @@
             else if (error) showLocalNotify(error, 'error');
         })();
     </script>
+
     <script>
         document.getElementById("photoInput").addEventListener("change", function (e) {
             const fileName = e.target.files.length ? e.target.files[0].name : "هیچ فایلی انتخاب نشده";
@@ -477,8 +466,9 @@
             }
         });
     </script>
+
+    <!-- Simple Persian (Shamsi) DatePicker (no external libs) -->
     <style>
-        /* small styles for the floating picker */
         .sh-datepicker {
             position: absolute;
             z-index: 999999;
@@ -533,13 +523,12 @@
                 color: #0f172a;
             }
     </style>
+
     <script>
         (function () {
-          // config: year range (shamsi)
           const DEFAULT_YEAR_FROM = 1370;
-          const DEFAULT_YEAR_TO_OFFSET = 0; // offset from current shamsi year; 0 -> up to current year
+          const DEFAULT_YEAR_TO_OFFSET = 0;
 
-          // helpers
           function pad(n){ return n < 10 ? '0' + n : String(n); }
           function parseShamsiString(sh){
             if (!sh) return null;
@@ -549,7 +538,6 @@
             return { year: parseInt(m[1],10), month: parseInt(m[2],10), day: parseInt(m[3],10) };
           }
 
-          // compute current shamsi year approx by using known mapping
           function getCurrentShamsiYear() {
             try {
               const dt = new Date();
@@ -561,8 +549,7 @@
               if (m) return parseInt(m[1],10);
             } catch(e){}
             const g = new Date();
-            const fallback = g.getFullYear() - 621;
-            return fallback;
+            return g.getFullYear() - 621;
           }
 
           function createPickerForInput(input, hiddenYear, hiddenMonth, hiddenDay, opts = {}) {
@@ -573,41 +560,36 @@
               if (picker) picker.remove();
               picker = document.createElement('div');
               picker.className = 'sh-datepicker hidden';
-              // year range
+
               const currentShYear = getCurrentShamsiYear();
               const yearFrom = opts.yearFrom ?? DEFAULT_YEAR_FROM;
               const yearTo = opts.yearTo ?? (currentShYear + DEFAULT_YEAR_TO_OFFSET);
 
-              // elements
-              const row = document.createElement('div'); row.className = 'row';
               const selY = document.createElement('select');
               const selM = document.createElement('select');
               const selD = document.createElement('select');
 
-              // populate years
               for (let y = yearTo; y >= yearFrom; y--) {
                 const o = document.createElement('option'); o.value = y; o.text = y;
                 selY.appendChild(o);
               }
-              // months 1..12
               for (let m = 1; m <= 12; m++) {
-                const o = document.createElement('option'); o.value = m; o.text = (m + ' - ' + ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][m-1]);
+                const o = document.createElement('option');
+                o.value = m;
+                o.text = (m + ' - ' + ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][m-1]);
                 selM.appendChild(o);
               }
-              // days 1..31
               for (let d = 1; d <= 31; d++) {
                 const o = document.createElement('option'); o.value = d; o.text = pad(d);
                 selD.appendChild(o);
               }
 
-              // prefill from input if possible
               const cur = parseShamsiString(input.value);
               if (cur) {
                 if (Array.from(selY.options).some(x=>x.value==cur.year)) selY.value = cur.year;
                 selM.value = cur.month;
                 selD.value = cur.day;
               } else {
-                // use hidden values if present
                 const hy = hiddenYear && hiddenYear.value ? hiddenYear.value : null;
                 if (hy && Array.from(selY.options).some(x=>x.value==hy)) selY.value = hy;
                 if (hiddenMonth && hiddenMonth.value) selM.value = hiddenMonth.value;
@@ -629,10 +611,8 @@
               picker.appendChild(rowwrap);
               picker.appendChild(actions);
 
-              // add to body
               document.body.appendChild(picker);
 
-              // position
               const rect = input.getBoundingClientRect();
               const top = rect.bottom + window.scrollY + 8;
               const left = rect.left + window.scrollX;
@@ -640,7 +620,6 @@
               picker.style.left = `${left}px`;
               picker.classList.remove('hidden');
 
-              // event handlers
               function closePicker() { if (picker) { picker.remove(); picker = null; document.removeEventListener('click', onDocClick); } }
               function onDocClick(e) {
                 if (!picker) return;
@@ -648,9 +627,8 @@
                 if (picker.contains(e.target)) return;
                 closePicker();
               }
-              // cancel
+
               cancel.addEventListener('click', function(){ closePicker(); input.focus(); });
-              // ok -> write result to input and hidden fields
               ok.addEventListener('click', function(){
                 const y = parseInt(selY.value,10);
                 const m = parseInt(selM.value,10);
@@ -659,13 +637,11 @@
                 if (hiddenYear) hiddenYear.value = y;
                 if (hiddenMonth) hiddenMonth.value = m;
                 if (hiddenDay) hiddenDay.value = d;
-                // trigger input event
                 input.dispatchEvent(new Event('input', { bubbles: true }));
                 closePicker();
                 input.focus();
               });
 
-              // click outside closes
               setTimeout(()=>document.addEventListener('click', onDocClick), 50);
             }
 
@@ -675,9 +651,9 @@
 
             input.addEventListener('focus', showPicker);
             input.addEventListener('click', function(e){ e.stopPropagation(); showPicker(); });
-            // if user manually types and leaves, sync hidden fields
+
             input.addEventListener('blur', function () {
-              setTimeout(()=>{ // slight timeout so that OK click can run first
+              setTimeout(()=>{
                 const cur = parseShamsiString(input.value);
                 if (cur) {
                   if (hiddenYear) hiddenYear.value = cur.year;
@@ -687,16 +663,10 @@
               }, 120);
             });
 
-            return {
-              destroy: function () {
-                if (picker) picker.remove();
-              }
-            };
+            return { destroy: function () { if (picker) picker.remove(); } };
           }
 
-          // attach datepickers to both birth and entry inputs if present
           document.addEventListener('DOMContentLoaded', function(){
-            // birth
             const birthInput = document.querySelector('input[name="BirthDateShamsi"], input[id="BirthDateShamsi"], input[asp-for="BirthDateShamsi"]');
             const entryInput = document.querySelector('input[name="EntryDateShamsi"], input[id="EntryDateShamsi"], input[asp-for="EntryDateShamsi"]');
 
@@ -708,54 +678,40 @@
             const hEntryM = document.getElementById('EntryMonth');
             const hEntryD = document.getElementById('EntryDay');
 
-            if (birthInput) {
-              createPickerForInput(birthInput, hBirthY, hBirthM, hBirthD, { yearFrom: 1370, yearTo: 1410 });
-            }
-            if (entryInput) {
-              createPickerForInput(entryInput, hEntryY, hEntryM, hEntryD, { yearFrom: 1370, yearTo: 1410 });
-            }
+            if (birthInput) createPickerForInput(birthInput, hBirthY, hBirthM, hBirthD, { yearFrom: 1370, yearTo: 1410 });
+            if (entryInput) createPickerForInput(entryInput, hEntryY, hEntryM, hEntryD, { yearFrom: 1370, yearTo: 1410 });
 
-            // Prefill inputs & hidden fields from model values (so Edit shows proper dates)
             try {
-              // safer server-side injected strings
               const by = '@(Model.BirthYear?.ToString() ?? "")';
               const bm = '@(Model.BirthMonth?.ToString() ?? "")';
               const bd = '@(Model.BirthDay?.ToString() ?? "")';
               if (birthInput) {
                 if ((!birthInput.value || birthInput.value.trim() === '') && by && bm && bd) {
-                  // pad months/days
-                  const mm = String(bm).padStart(2,'0');
-                  const dd = String(bd).padStart(2,'0');
-                  birthInput.value = `${by}/${mm}/${dd}`;
+                  birthInput.value = `${by}/${String(bm).padStart(2,'0')}/${String(bd).padStart(2,'0')}`;
                 }
                 if (hBirthY) hBirthY.value = by;
                 if (hBirthM) hBirthM.value = bm;
                 if (hBirthD) hBirthD.value = bd;
               }
 
-              // Entry
               const ey = '@(Model.EntryYear?.ToString() ?? "")';
               const em = '@(Model.EntryMonth?.ToString() ?? "")';
               const ed = '@(Model.EntryDay?.ToString() ?? "")';
               if (entryInput) {
                 if ((!entryInput.value || entryInput.value.trim() === '') && ey && em && ed) {
-                  const mm2 = String(em).padStart(2,'0');
-                  const dd2 = String(ed).padStart(2,'0');
-                  entryInput.value = `${ey}/${mm2}/${dd2}`;
+                  entryInput.value = `${ey}/${String(em).padStart(2,'0')}/${String(ed).padStart(2,'0')}`;
                 }
                 if (hEntryY) hEntryY.value = ey;
                 if (hEntryM) hEntryM.value = em;
                 if (hEntryD) hEntryD.value = ed;
               }
-            } catch (ex) {
-              console.warn('prefill dates error', ex);
-            }
+            } catch (ex) { console.warn('prefill dates error', ex); }
           });
         })();
     </script>
+
     <script>
         (function () {
-          // ----- Utility: نمایش پیام با Swal (یک‌جا و با استایل مشابه بقیه) -----
           function showSwalMessage(type, message, title) {
             const icon = type === 'error' ? 'error' : (type === 'success' ? 'success' : 'info');
             const defaultTitle = type === 'error' ? 'خطا' : (type === 'success' ? 'موفق' : 'اطلاع');
@@ -776,7 +732,6 @@
             });
           }
 
-          // map showLocalNotify to Swal for consistency if needed
           window.showLocalNotify = function (msg, type) {
             if (type === 'error') showSwalMessage('error', msg);
             else if (type === 'success') showSwalMessage('success', msg);
@@ -784,21 +739,17 @@
           };
         })();
     </script>
+
     <script>
-            // --- توابع کمکی برای تجزیه تاریخ شمسی ---
+        // --- توابع کمکی برای تجزیه تاریخ شمسی ---
         document.addEventListener("DOMContentLoaded", function () {
             function parseShamsiDate(dateString) {
                 if (!dateString) return { y: '', m: '', d: '' };
                 const parts = dateString.split('/');
                 if (parts.length !== 3) return { y: '', m: '', d: '' };
-                return {
-                    y: parts[0],
-                    m: parts[1],
-                    d: parts[2]
-                };
+                return { y: parts[0], m: parts[1], d: parts[2] };
             }
 
-            // ========== تاریخ تولد ==========
             const birthInput = document.getElementById('BirthDateShamsi');
             if (birthInput) {
                 const birthParts = parseShamsiDate(birthInput.value);
@@ -807,7 +758,6 @@
                 document.getElementById('BirthDay').value = birthParts.d;
             }
 
-            // ========== تاریخ ورود ==========
             const entryInput = document.getElementById('EntryDateShamsi');
             if (entryInput) {
                 const entryParts = parseShamsiDate(entryInput.value);
@@ -816,7 +766,6 @@
                 document.getElementById('EntryDay').value = entryParts.d;
             }
 
-            // در صورت تغییر مقادیر ورودی، hiddenها نیز به‌روزرسانی شوند
             ['BirthDateShamsi', 'EntryDateShamsi'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -835,14 +784,13 @@
             });
         });
     </script>
+
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-
             const paymentSelect = document.querySelector('[name="PaymentStatus"]');
             const paidInput = document.getElementById('PaidAmountSoFar');
             const tuitionInput = document.getElementById('ApprovedSixMonthTuition');
 
-            // فرمت سه‌رقمی
             function formatNumber(val) {
                 if (!val) return '';
                 return val.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -854,7 +802,6 @@
                 return n ? parseInt(n, 10) : null;
             }
 
-            // فرمت لحظه‌ای شهریه
             if (tuitionInput) {
                 tuitionInput.addEventListener('input', function () {
                     const cursor = this.selectionStart;
@@ -864,7 +811,7 @@
             }
 
             paymentSelect?.addEventListener('change', function () {
-                if (this.value !== '2') { // InProgress
+                if (this.value !== '2') {
                     paidInput.value = '';
                     return;
                 }
@@ -878,9 +825,7 @@
                     showCancelButton: true,
                     confirmButtonText: 'ثبت مبلغ',
                     cancelButtonText: 'انصراف',
-                    inputAttributes: {
-                        inputmode: 'numeric'
-                    },
+                    inputAttributes: { inputmode: 'numeric' },
                     didOpen: () => {
                         const input = Swal.getInput();
                         input.addEventListener('input', () => {
@@ -905,56 +850,47 @@
                             confirmButtonText: 'تأیید'
                         });
                     } else {
-                        paymentSelect.value = '0'; // بازگشت به پرداخت نشده
+                        paymentSelect.value = '0';
                         paidInput.value = '';
                     }
                 });
             });
         });
     </script>
-    <!-- اسکریپت دریافت مبلغ شهریه به همراه تبدیل اعداد فارسی به انگلیسی جهت ذخیره صحیح در پایگاه داده -->
+
     <script>
         function faToEn(input) {
             const fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
             const en = ['0','1','2','3','4','5','6','7','8','9'];
-
-            for (let i = 0; i < 10; i++) {
-                input = input.replace(new RegExp(fa[i], 'g'), en[i]);
-            }
+            for (let i = 0; i < 10; i++) input = input.replace(new RegExp(fa[i], 'g'), en[i]);
             return input;
         }
         document.getElementById('Tuition_Display').addEventListener('input', function () {
             let value = faToEn(this.value);
             value = value.replace(/[^\d]/g, '');
-
             document.getElementById('Tuition_Real').value = value;
         });
     </script>
+
+    <!-- ✅ اصلاح: مبلغ پرداخت جدید -> مقدار خام عددی داخل hidden bindable -->
     <script>
         (function () {
-            const input = document.getElementById('newPaymentInput');
-            const hidden = document.getElementById('newPaymentHidden');
+            const display = document.getElementById('NewPaymentAmountDisplay');
+            const hidden = document.getElementById('NewPaymentAmountHidden');
             const remainingText = document.getElementById('remainingAmountText');
 
-            if (!input || !hidden || !remainingText) return;
+            if (!display || !hidden || !remainingText) return;
 
-            const maxRemaining = parseInt(
-                remainingText.innerText.replace(/[^\d]/g, '')
-            );
+            const maxRemaining = parseInt(remainingText.innerText.replace(/[^\d]/g, ''));
 
-            input.addEventListener('input', function () {
+            display.addEventListener('input', function () {
                 let raw = this.value.replace(/[^\d]/g, '');
                 let value = parseInt(raw || '0');
 
-                if (value > maxRemaining) {
-                    value = maxRemaining;
-                }
+                if (value > maxRemaining) value = maxRemaining;
 
                 hidden.value = value > 0 ? value : '';
-
-                this.value = value > 0
-                    ? value.toLocaleString('fa-IR')
-                    : '';
+                this.value = value > 0 ? value.toLocaleString('fa-IR') : '';
             });
         })();
     </script>

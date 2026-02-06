@@ -22,6 +22,41 @@ namespace Attendance.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaidAt");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("StudentPayments", (string)null);
+                });
+
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -582,6 +617,17 @@ namespace Attendance.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentPayment", b =>
+                {
+                    b.HasOne("Attendance.Data.Entities.Student", "Student")
+                        .WithMany("Payments")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceRecord", b =>
                 {
                     b.HasOne("Attendance.Data.Entities.AttendanceSession", "Session")
@@ -700,6 +746,8 @@ namespace Attendance.Data.Migrations
             modelBuilder.Entity("Attendance.Data.Entities.Student", b =>
                 {
                     b.Navigation("Attendances");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Attendance.Data.Entities.Teacher", b =>
