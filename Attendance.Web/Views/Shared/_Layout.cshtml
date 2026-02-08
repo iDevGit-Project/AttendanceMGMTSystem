@@ -19,12 +19,12 @@
                 </svg>
             </button>
         </div>
-        <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
-            <a asp-controller="Home" asp-action="Index" class="text-slate-800">خانه</a>
-            <a href="#" class="text-gray-500 hover:text-slate-800">گزارشات</a>
-            <a href="#" class="text-gray-500 hover:text-slate-800">آرشیو اطلاعات</a>
+        <nav class="hidden md:flex items-center gap-6 text-md">
+            <a asp-controller="Home" asp-action="Index" class="font-bold text-slate-800 hover:text-blue-600 font-bold transition">خانه</a>
+            <a asp-controller="Home" asp-action="Index" class="text-slate-800 hover:text-blue-600 font-bold">گزارشات</a>
+            <a asp-controller="Attendance" asp-action="ArchivedSessions" class="text-slate-800 hover:text-blue-600 font-bold">آرشیو و بایگانی جلسات</a>
         </nav>
-        <div class="text-sm text-gray-500">
+        <div class="text-md text-gray-500">
             کاربر جاری: <span class="font-semibold text-gray-800">سید محمد جعفری</span>
         </div>
     </header>
@@ -33,10 +33,10 @@
         <!-- سایدبار اصلی (فقط در md و بالاتر) -->
         <aside class="hidden md:block w-64 bg-white border-l flex-shrink-0 overflow-y-auto">
             <div class="p-4 border-b">
-                <div class="text-sm text-center font-bold text-slate-800">سیستم مدیریت دانش آموزان</div>
+                <div class="text-md text-center font-bold text-slate-800">سیستم مدیریت دانش آموزان</div>
             </div>
-            <nav class="p-4 space-y-1 text-sm">
-                <a asp-controller="Home" asp-action="Index" class="flex items-center justify-between px-3 py-2 rounded-md bg-blue-500 text-slate-100">
+            <nav class="p-4 space-y-1 text-md">
+                <a asp-controller="Home" asp-action="Index" class="flex items-center justify-between px-3 py-2 rounded-md bg-blue-700 text-slate-100">
                     <span>پیشخوان</span>
                 </a>
 
@@ -100,12 +100,12 @@
         <aside id="mobileSidebar"
                class="fixed top-0 right-0 h-full w-64 bg-white border-l shadow-lg z-40 transform translate-x-full transition-transform duration-300 md:hidden">
             <div class="p-4 border-b flex items-center justify-between">
-                <div class="text-sm font-semibold text-slate-800">سیستم مدیریت دانش آموزان</div>
+                <div class="text-md font-semibold text-slate-800">سیستم مدیریت دانش آموزان</div>
                 <button onclick="toggleMobileMenu()" class="text-gray-500 hover:text-red-500">
                     ✕
                 </button>
             </div>
-            <nav class="p-4 space-y-1 text-sm">
+            <nav class="p-4 space-y-1 text-md">
                 <a asp-controller="Home" asp-action="Index" class="flex items-center justify-between px-3 py-2 rounded-md bg-blue-500 text-slate-100">
                     <span>پیشخوان</span>
                 </a>
@@ -183,7 +183,7 @@
                     <path class="opacity-75" fill="currentColor"  d="M4 12a8 8 0 018-8v8z"></path>
                 </svg>
                 <div>
-                    <div class="text-sm text-center text-slate-50"> سیستم در حال اجرای درخواست شما.</div>
+                    <div class="text-md text-center text-slate-50"> سیستم در حال اجرای درخواست شما.</div>
                     <div class="text-xs text-center text-slate-200">لطفاً منتظر بمانید...</div>
                 </div>
             </div>

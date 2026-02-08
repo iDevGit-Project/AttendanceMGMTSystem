@@ -9,7 +9,7 @@
     <div class="flex items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-800">اطلاعات کلیه جلسات ثبت شده </h2>
-            <p class="text-sm text-slate-500">نمایش و مدیریت دانش‌آموزان (غیرفعال)</p>
+            <p class="text-md text-slate-500">نمایش و مدیریت دانش‌آموزان (غیرفعال)</p>
         </div>
 
         <div class="flex items-center gap-3">
@@ -34,9 +34,9 @@
     <hr class="border-slate-200">
     <div class="bg-slate-100/50 rounded-lg border border-dashed p-2">
         <div class="flex-1">
-            <div class="grid grid-cols-1 md:grid-cols-3 text-center gap-3 text-sm">
+            <div class="grid grid-cols-1 md:grid-cols-3 text-center gap-3 text-md">
                 <div class="bg-cyan-200/50 rounded-lg p-2">
-                    <div class="text-sm text-slate-800">
+                    <div class="text-md text-slate-800">
                         تاریخ برگزاری جلسه:
                         <span class="font-bold text-slate-800">
                             @{
@@ -52,7 +52,7 @@
                     </div>
                 </div>
                 <div class="bg-cyan-200/50 rounded-lg p-2">
-                    <div class="text-sm text-teal-800">
+                    <div class="text-md text-teal-800">
                         ساعت شروع:
                         <span class="font-bold text-slate-800">
                             @{
@@ -82,7 +82,7 @@
                     </div>
                 </div>
                 <div class="bg-cyan-200/50 rounded-lg p-2">
-                    <div class="text-sm text-teal-800">
+                    <div class="text-md text-teal-800">
                         مکان برگزاری جلسه:
                         <span class="font-bold text-slate-800">@((Model?.Location) ?? "-")</span>
                     </div>
@@ -98,13 +98,13 @@
             <table class="min-w-full divide-y divide-slate-100">
                 <thead class="bg-blue-100/20">
                     <tr>
-                        <th class="px-3 py-2 text-right text-sm">تصویر</th>
-                        <th class="px-3 py-2 text-center text-sm"> نام و نام خانوادگی</th>
-                        <th class="px-3 py-2 text-center text-sm">پایه تحصیلی</th>
-                        <th class="px-3 py-2 text-center text-sm">نام مدرسه</th>
-                        <th class="px-3 py-2 text-center text-sm">وضعیت حضور</th>
-                        <th class="px-3 py-2 text-center text-sm">یادداشت</th>
-                        <th class="px-3 py-2 text-center text-sm">توضیحات</th>
+                        <th class="px-3 py-2 text-right text-md">تصویر</th>
+                        <th class="px-3 py-2 text-center text-md"> نام و نام خانوادگی</th>
+                        <th class="px-3 py-2 text-center text-md">پایه تحصیلی</th>
+                        <th class="px-3 py-2 text-center text-md">نام مدرسه</th>
+                        <th class="px-3 py-2 text-center text-md">وضعیت حضور</th>
+                        <th class="px-3 py-2 text-center text-md">یادداشت</th>
+                        <th class="px-3 py-2 text-center text-md">توضیحات</th>
                     </tr>
                 </thead>
                 <tbody id="session-details-table-body" class="bg-white divide-y divide-slate-100">
@@ -123,10 +123,10 @@
                                 <td class="px-3 py-2 text-right">
                                     <img src="@(st?.PhotoPath ?? "/uploads/students/default.png")" class="h-10 w-10 object-cover rounded" alt="photo" />
                                 </td>
-                                <td class="px-3 py-2 text-center text-sm">@((st?.FirstName + " " + st?.LastName) ?? "")</td>
-                                <td class="px-3 py-2 text-center text-sm">@((st?.Grade) ?? "")</td>
-                                <td class="px-3 py-2 text-center text-sm">@((st?.SchoolName) ?? "")</td>
-                                <td class="px-3 py-2 text-center text-sm">
+                                <td class="px-3 py-2 text-center text-md">@((st?.FirstName + " " + st?.LastName) ?? "")</td>
+                                <td class="px-3 py-2 text-center text-md">@((st?.Grade) ?? "")</td>
+                                <td class="px-3 py-2 text-center text-md">@((st?.SchoolName) ?? "")</td>
+                                <td class="px-3 py-2 text-center text-md">
                                     @{
                                         int? statusInt = null;
                                         try
@@ -151,19 +151,19 @@
                                         + "<option value=\"4\"" + optExcused + ">غیبت موجه</option>"
                                         + "<option value=\"3\"" + optLate + ">تأخیر</option>";
                                     }
-                                    <select class="status-select px-2 py-1 border rounded text-sm"
+                                    <select class="status-select px-2 py-1 border rounded text-md"
                                             data-record-id="@r.Id"
                                             data-student-id="@(st?.Id ?? 0)">
                                         @Html.Raw(optionsHtml)
                                     </select>
                                 </td>
-                                <td class="px-3 py-2 text-center text-sm">
-                                    <textarea class="attendance-note px-2 py-1 border rounded text-sm" rows="1"
+                                <td class="px-3 py-2 text-center text-md">
+                                    <textarea class="attendance-note px-2 py-1 border rounded text-md" rows="1"
                                       data-record-id="@r.Id" data-student-id="@(st?.Id ?? 0)">@(r.Note ?? "")</textarea>
                                 </td>
-                                <td class="px-3 py-2 text-center text-sm">
+                                <td class="px-3 py-2 text-center text-md">
                                     <input type="number" min="0" step="1"
-                                           class="late-minutes px-2 py-1 border rounded text-sm"
+                                           class="late-minutes px-2 py-1 border rounded text-md"
                                            placeholder="دقیقه"
                                            value="@(r.LateMinutes.HasValue? r.LateMinutes.Value.ToString() : "")"
                                            data-record-id="@r.Id" data-student-id="@(st?.Id ?? 0)" />
@@ -326,7 +326,7 @@
             align-items: center;
             gap: 0.5rem;
             margin-top: 0.75rem; /* mt-3 */
-            font-size: 0.875rem; /* text-sm */
+            font-size: 0.875rem; /* text-md */
             direction: rtl;
             text-align: right;
             box-shadow: none;
@@ -383,8 +383,8 @@
                         confirmButtonText: 'تأیید و ادامه',
                         cancelButtonText: 'انصراف و بازگشت',
                         customClass: {
-                            cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-sm rounded hover:bg-rose-300 transition mt-3",
+                            cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-300 transition mt-3",
                         },
                     });
                     if (!confirm.isConfirmed) return;
@@ -407,7 +407,7 @@
                         buttonsStyling: false,
                         confirmButtonText: 'ثبت نهایی و بازگشت',
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-300 transition mt-3",
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-md rounded hover:bg-teal-300 transition mt-3",
                         },
                         })
                         .then(() => {
@@ -440,7 +440,7 @@
                         buttonsStyling: false,
                         confirmButtonText: 'قبول و بازگشت',
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-300 transition mt-3",
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-md rounded hover:bg-teal-300 transition mt-3",
                         },
                     })
                         .then(() => location.reload());

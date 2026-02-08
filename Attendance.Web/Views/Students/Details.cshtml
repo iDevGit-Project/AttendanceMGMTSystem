@@ -8,7 +8,7 @@
         <div>
             <h2 class="text-xl font-bold text-slate-800 mb-3">
                 نمایش جزئیات دانش آموز:
-                <span class="inline-block px-2 py-1 font-bold text-sm text-slate-800 bg-blue-200 rounded">@Model.FirstName @Model.LastName</span>
+                <span class="inline-block px-2 py-1 font-bold text-md text-slate-800 bg-blue-200 rounded">@Model.FirstName @Model.LastName</span>
             </h2>
         </div>
         <div class="flex items-center gap-3">
@@ -67,7 +67,7 @@
             </div>
             <div class="flex-1">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <p class="text-sm font-bold text-slate-800 mb-3">
+                    <p class="text-md font-bold text-slate-800 mb-3">
                         وضعیت دانش آموز در سیستم:
                         <span>
                             @if (Model.IsActive)
@@ -81,28 +81,28 @@
                         </span>
                     </p>
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">نام و نام خانوادگی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.FirstName @Model.LastName</span></p>
-                    <p class="text-sm font-bold text-slate-800 mb-3">کد ملی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.NationalCode) ? "ثبت نشده" : Model.NationalCode)</span></p>
+                    <p class="text-md font-bold text-slate-800 mb-3">نام و نام خانوادگی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.FirstName @Model.LastName</span></p>
+                    <p class="text-md font-bold text-slate-800 mb-3">کد ملی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.NationalCode) ? "ثبت نشده" : Model.NationalCode)</span></p>
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">
+                    <p class="text-md font-bold text-slate-800 mb-3">
                         تاریخ تولد:
                         <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
                             @(string.IsNullOrWhiteSpace(Model.BirthDateShamsi) ? "ثبت نشده" : Model.BirthDateShamsi)
                         </span>
                     </p>
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">
+                    <p class="text-md font-bold text-slate-800 mb-3">
                         تاریخ ورود به طرح:
                         <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
                             @(string.IsNullOrWhiteSpace(Model.EntryDateShamsi) ? "ثبت نشده" : Model.EntryDateShamsi)
                         </span>
                     </p>
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">پایه تحصیلی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.Grade</span></p>
-                    <p class="text-sm font-bold text-slate-800 mb-3">نام مدرسه: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.SchoolName</span></p>
-                    <p class="text-sm font-bold text-slate-800 mb-3">نام مربی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.CoachName</span></p>
+                    <p class="text-md font-bold text-slate-800 mb-3">پایه تحصیلی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.Grade</span></p>
+                    <p class="text-md font-bold text-slate-800 mb-3">نام مدرسه: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.SchoolName</span></p>
+                    <p class="text-md font-bold text-slate-800 mb-3">نام مربی: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@Model.CoachName</span></p>
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">
+                    <p class="text-md font-bold text-slate-800 mb-3">
                         وضعیت پرداخت شهریه:
                         <span>
                             @switch (Model.PaymentStatus)
@@ -123,7 +123,7 @@
                         </span>
                     </p>
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">
+                    <p class="text-md font-bold text-slate-800 mb-3">
                         شهریه مصوبه شش‌ماهه:
                         <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
                             @(Model.ApprovedSixMonthTuition.HasValue ? string.Format("{0:N0} تومان", Model.ApprovedSixMonthTuition.Value) : "ثبت نشده")
@@ -132,7 +132,7 @@
 
                     @if (Model.PaymentStatus == PaymentStatus.InProgress)
                     {
-                        <p class="text-sm font-bold text-slate-800 mb-3">
+                        <p class="text-md font-bold text-slate-800 mb-3">
                             هزینه پرداختی تا کنون:
                             <span class="px-3 py-1 font-bold text-amber-700 bg-amber-100 rounded">
                                 @(Model.PaidAmountSoFar.HasValue ? string.Format("{0:N0} تومان", Model.PaidAmountSoFar.Value) : "ثبت نشده")
@@ -140,7 +140,7 @@
                         </p>
                     }
 
-                    <p class="text-sm font-bold text-slate-800 mb-3">
+                    <p class="text-md font-bold text-slate-800 mb-3">
                         علت غیرفعال‌سازی:
                         @if (!string.IsNullOrWhiteSpace(Model.InactiveReason))
                         {
@@ -165,29 +165,29 @@
     <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <!-- ✅ OwnershipStatus بدون HasValue -->
-            <p class="text-sm font-bold text-slate-800 mb-3">
+            <p class="text-md font-bold text-slate-800 mb-3">
                 وضعیت تملک:
                 <span class="px-3 py-1 font-bold rounded @(Model.OwnershipStatus == OwnershipStatus.Owner ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                     @(Model.OwnershipStatus == OwnershipStatus.Owner ? "مالک" : "مستأجر")
                 </span>
             </p>
 
-            <p class="text-sm font-bold text-slate-800 mb-3">شماره دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.StudentPhone) ? "ثبت نشده" : Model.StudentPhone)</span></p>
-            <p class="text-sm font-bold text-slate-800 mb-3">شماره پدر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherPhone) ? "ثبت نشده" : Model.FatherPhone)</span></p>
-            <p class="text-sm font-bold text-slate-800 mb-3">شماره مادر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherPhone) ? "ثبت نشده" : Model.MotherPhone)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">شماره دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.StudentPhone) ? "ثبت نشده" : Model.StudentPhone)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">شماره پدر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherPhone) ? "ثبت نشده" : Model.FatherPhone)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">شماره مادر دانش آموز: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherPhone) ? "ثبت نشده" : Model.MotherPhone)</span></p>
 
-            <p class="text-sm font-bold text-slate-800 mb-3">شغل پدر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherJob) ? "ثبت نشده" : Model.FatherJob)</span></p>
-            <p class="text-sm font-bold text-slate-800 mb-3">شغل مادر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherJob) ? "ثبت نشده" : Model.MotherJob)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">شغل پدر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.FatherJob) ? "ثبت نشده" : Model.FatherJob)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">شغل مادر: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.MotherJob) ? "ثبت نشده" : Model.MotherJob)</span></p>
 
-            <p class="text-sm font-bold text-slate-800 mb-3">
+            <p class="text-md font-bold text-slate-800 mb-3">
                 آخرین معدل (عددی):
                 <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">
                     @(Model.LastAverageScore.HasValue? Model.LastAverageScore.Value.ToString("0.00") : "ثبت نشده")
                 </span>
             </p>
 
-            <p class="text-sm font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageDescription) ? "ثبت نشده" : Model.LastAverageDescription)</span></p>
-            <p class="text-sm font-bold text-slate-800 mb-3">آدرس منزل: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.HomeAddress) ? "ثبت نشده" : Model.HomeAddress)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">آخرین معدل (توضیح متنی): <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.LastAverageDescription) ? "ثبت نشده" : Model.LastAverageDescription)</span></p>
+            <p class="text-md font-bold text-slate-800 mb-3">آدرس منزل: <span class="px-3 py-1 font-bold text-slate-800 bg-blue-100 rounded">@(string.IsNullOrWhiteSpace(Model.HomeAddress) ? "ثبت نشده" : Model.HomeAddress)</span></p>
         </div>
     </div>
 
@@ -196,7 +196,7 @@
     </div>
     <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
         <div class="flex flex-wrap items-center gap-6">
-            <div class="flex text-sm font-bold text-slate-800 items-center gap-2">
+            <div class="flex text-md font-bold text-slate-800 items-center gap-2">
                 فعالیت والدین در شبکه اجتماعی ایتا:
                 @if (Model.IsParentInEitaa)
                 {
@@ -215,50 +215,50 @@
     </div>
     <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
         <div class="flex-1">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-                <p class="text-sm font-bold text-slate-800 mb-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-md">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     فرم تعهدنامه:
                     <span class="px-3 py-1 font-bold rounded @(Model.ConsentForm == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.ConsentForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
                     </span>
                 </p>
 
-                <p class="text-sm font-bold text-slate-800 mb-3">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     فرم مصاحبه دانش‌آموز:
                     <span class="px-3 py-1 font-bold rounded @(Model.StudentInterviewForm == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.StudentInterviewForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
                     </span>
                 </p>
 
-                <p class="text-sm font-bold text-slate-800 mb-3">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     فرم مصاحبه والدین:
                     <span class="px-3 py-1 font-bold rounded @(Model.ParentInterviewForm == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.ParentInterviewForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
                     </span>
                 </p>
 
-                <p class="text-sm font-bold text-slate-800 mb-3">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     آزمون استعدادیابی:
                     <span class="px-3 py-1 font-bold rounded @(Model.TalentTest == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.TalentTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
                     </span>
                 </p>
 
-                <p class="text-sm font-bold text-slate-800 mb-3">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     فرم روانشناسی:
                     <span class="px-3 py-1 font-bold rounded @(Model.PsychologyForm == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.PsychologyForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
                     </span>
                 </p>
 
-                <p class="text-sm font-bold text-slate-800 mb-3">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     آزمون هوش:
                     <span class="px-3 py-1 font-bold rounded @(Model.IQTest == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.IQTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
                     </span>
                 </p>
 
-                <p class="text-sm font-bold text-slate-800 mb-3">
+                <p class="text-md font-bold text-slate-800 mb-3">
                     آزمون وارک:
                     <span class="px-3 py-1 font-bold rounded @(Model.WarkTest == Student.FormStatus.Complete ? "text-teal-800 bg-teal-100" : "text-rose-800 bg-rose-100")">
                         @(Model.WarkTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده")
@@ -299,10 +299,10 @@
                             customClass: {
                                 confirmButton:
                                     type === 'success'
-                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-sm text-slate-100 rounded hover:bg-green-700 transition mt-3"
+                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
                                         : type === 'error'
-                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
-                                        : "inline-block w-full justify-between gap-4 px-3 py-2 bg-pink-600 text-sm text-slate-100 rounded hover:bg-pink-700 transition mt-3"
+                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                                        : "inline-block w-full justify-between gap-4 px-3 py-2 bg-pink-600 text-md text-slate-100 rounded hover:bg-pink-700 transition mt-3"
                             }
                         });
                         return;
@@ -324,7 +324,7 @@
                         confirmButtonText: 'تأیید و بازگشت',
                         buttonsStyling: false,
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-sm text-slate-100 rounded hover:bg-green-700 transition mt-3"
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
                         }
                     });
                 } else if (error) {
@@ -335,7 +335,7 @@
                         confirmButtonText: 'قبول و بازگشت',
                         buttonsStyling: false,
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
                         }
                     });
                 }
@@ -358,7 +358,7 @@
 
             Swal.fire({
                 title: 'دلیل غیرفعال‌سازی',
-                html: `دلیل غیرفعال کردن دانش آموز: (<strong class="text-rose-800 text-sm font-bold px-3 py-1 rounded">${studentName}</strong>) را وارد کنید:`,
+                html: `دلیل غیرفعال کردن دانش آموز: (<strong class="text-rose-800 text-md font-bold px-3 py-1 rounded">${studentName}</strong>) را وارد کنید:`,
                 input: 'text',
                 inputPlaceholder: 'مثلاً انتقال به مدرسه دیگر',
                 inputAttributes: { dir: 'rtl', style: 'text-align:right' },
@@ -370,12 +370,12 @@
                 confirmButtonText: 'تأیید و ادامه',
                 cancelButtonText: 'انصراف',
                 customClass: {
-                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-sm rounded hover:bg-rose-200 transition mt-3",
-                    cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
+                    cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
                 },
                 preConfirm: (value) => {
                     if (!value || !value.trim()) {
-                        Swal.showValidationMessage(`<div class="text-rose-800 text-sm font-bold px-3 py-1 rounded">لطفاً دلیل غیرفعالسازی اطلاعات این دانش آموز را وارد نمایید.</div>`);
+                        Swal.showValidationMessage(`<div class="text-rose-800 text-md font-bold px-3 py-1 rounded">لطفاً دلیل غیرفعالسازی اطلاعات این دانش آموز را وارد نمایید.</div>`);
                     }
                     return value ? value.trim() : '';
                 }
@@ -394,8 +394,8 @@
                     confirmButtonText: 'بله، غیرفعال شود',
                     cancelButtonText: 'خیر، انصراف',
                     customClass: {
-                        cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                        confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-sm rounded hover:bg-rose-200 transition mt-3",
+                        cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                        confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
                     },
                 }).then(confirmResult => {
                     if (confirmResult.isConfirmed) {

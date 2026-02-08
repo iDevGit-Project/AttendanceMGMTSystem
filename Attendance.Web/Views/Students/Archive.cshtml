@@ -8,7 +8,7 @@
     <div class="flex items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-800 mb-3">آرشیو دانش‌آموزان (غیرفعال‌ها)</h2>
-            <p class="text-sm text-slate-500">اطلاعات دانش آموزان غیرفعال در سیستم</p>
+            <p class="text-md text-slate-500">اطلاعات دانش آموزان غیرفعال در سیستم</p>
         </div>
         <div class="flex items-center gap-3">
             <a asp-action="Index" asp-controller="Students" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">
@@ -27,28 +27,28 @@
             <table class="min-w-full divide-y divide-rose-100/50">
                 <thead class="text-rose-700">
                     <tr>
-                        <th class="px-3 py-3 align-middle text-right text-sm font-bold">عکس</th>
-                        <th class="px-3 py-3 align-middle text-center text-sm font-bold">نام</th>
-                        <th class="px-3 py-3 align-middle text-center text-sm font-bold">کد ملی</th>
-                        <th class="px-3 py-3 align-middle text-center text-sm font-bold">مدرسه</th>
-                        <th class="px-3 py-3 align-middle text-center text-sm font-bold">پایه</th>
-                        <th class="px-3 py-3 align-middle text-center text-sm font-bold">علت غیرفعال‌سازی</th>
-                        <th class="px-3 py-3 align-middle text-center text-sm font-bold">عملیات</th>
+                        <th class="px-3 py-3 align-middle text-right text-md font-bold">عکس</th>
+                        <th class="px-3 py-3 align-middle text-center text-md font-bold">نام</th>
+                        <th class="px-3 py-3 align-middle text-center text-md font-bold">کد ملی</th>
+                        <th class="px-3 py-3 align-middle text-center text-md font-bold">مدرسه</th>
+                        <th class="px-3 py-3 align-middle text-center text-md font-bold">پایه</th>
+                        <th class="px-3 py-3 align-middle text-center text-md font-bold">علت غیرفعال‌سازی</th>
+                        <th class="px-3 py-3 align-middle text-center text-md font-bold">عملیات</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var s in Model)
                     {
                         <tr class="text-slate-700">
-                            <td class="px-3 py-3 align-middle text-right text-sm font-bold text-slate-700">
+                            <td class="px-3 py-3 align-middle text-right text-md font-bold text-slate-700">
                                 <img src="@s.Photo" alt="photo" class="w-10 h-10 object-cover rounded border" />
                             </td>
-                            <td class="px-3 py-3 align-middle text-center text-sm font-bold text-slate-700">@s.FirstName @s.LastName</td>
-                            <td class="px-3 py-3 align-middle text-center text-sm font-bold text-slate-700">@s.NationalCode</td>
-                            <td class="px-3 py-3 align-middle text-center text-sm font-bold text-slate-700">@s.SchoolName</td>
-                            <td class="px-3 py-3 align-middle text-center text-sm font-bold text-slate-700">@s.Grade</td>
-                            <td class="px-3 py-3 align-middle text-center text-sm font-bold text-slate-700 max-w-xs break-words">@(!string.IsNullOrWhiteSpace(s.InactiveReason) ? s.InactiveReason : "-")</td>
-                            <td class="px-3 py-3 align-middle text-center text-sm font-bold text-slate-700">
+                            <td class="px-3 py-3 align-middle text-center text-md font-bold text-slate-700">@s.FirstName @s.LastName</td>
+                            <td class="px-3 py-3 align-middle text-center text-md font-bold text-slate-700">@s.NationalCode</td>
+                            <td class="px-3 py-3 align-middle text-center text-md font-bold text-slate-700">@s.SchoolName</td>
+                            <td class="px-3 py-3 align-middle text-center text-md font-bold text-slate-700">@s.Grade</td>
+                            <td class="px-3 py-3 align-middle text-center text-md font-bold text-slate-700 max-w-xs break-words">@(!string.IsNullOrWhiteSpace(s.InactiveReason) ? s.InactiveReason : "-")</td>
+                            <td class="px-3 py-3 align-middle text-center text-md font-bold text-slate-700">
                                 <form asp-action="Restore" method="post" class="inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@s.Id" />
@@ -108,8 +108,8 @@
                             confirmButtonText: 'بله، فعال‌سازی شود',
                             cancelButtonText: 'خیر، انصراف',
                             customClass: {
-                                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-sm text-slate-100 rounded hover:bg-green-700 transition mt-3",
+                                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3",
                             },
                             reverseButtons: false
                         }).then(result => {

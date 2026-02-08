@@ -11,7 +11,7 @@
     <div class="flex items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-800">اطلاعات کلیه دانش‌آموزان</h2>
-            <p class="text-sm text-slate-500">نمایش و مدیریت دانش‌آموزان (غیرفعال)</p>
+            <p class="text-md text-slate-500">نمایش و مدیریت دانش‌آموزان (غیرفعال)</p>
         </div>
         <div class="flex items-center gap-3">
             @{
@@ -50,21 +50,21 @@
 
     <div class="bg-slate-100/50 rounded-lg border border-dashed p-2">
         <div class="flex-1">
-            <div class="grid grid-cols-1 md:grid-cols-3 text-center gap-3 text-sm">
+            <div class="grid grid-cols-1 md:grid-cols-3 text-center gap-3 text-md">
                 <div class="bg-blue-100/50 rounded-lg p-2">
-                    <div class="text-sm font-bold text-blue-800">
+                    <div class="text-md font-bold text-blue-800">
                         تعداد کل دانش‌آموزان:
                         <span class="font-bold text-blue-800"> @Model.TotalStudents نفر</span>
                     </div>
                 </div>
                 <div class="bg-blue-100/50 rounded-lg p-2">
-                    <div class="text-sm font-bold text-blue-800">
+                    <div class="text-md font-bold text-blue-800">
                         تعداد دانش‌آموزان فعال:
                         <span class="font-bold text-blue-800"> @Model.ActiveStudents نفر</span>
                     </div>
                 </div>
                 <div class="bg-rose-100/50 rounded-lg p-2">
-                    <div class="text-sm font-bold text-rose-800">
+                    <div class="text-md font-bold text-rose-800">
                         تعداد دانش‌آموزان غیرفعال:
                         <span class="font-bold text-rose-800"> @Model.InactiveStudents نفر</span>
                     </div>
@@ -76,13 +76,13 @@
     <div class="bg-blue-100/50 rounded-lg border border-blue-200  border-dashed p-2">
         <div class="flex-1">
             <div class="flex items-center justify-center gap-4">
-                <input id="studentSearchInput" type="search" class="px-3 py-2 border rounded w-80 text-sm" placeholder="جستجو بر اساس : " />
+                <input id="studentSearchInput" type="search" class="px-3 py-2 border rounded w-80 text-md" placeholder="جستجو بر اساس : " />
                 <div class="mt-0 flex items-center justify-start gap-4">
                     <form method="get" class="flex items-center gap-2">
                         <input type="hidden" name="search" value="@Model.Search" />
-                        <label class="flex items-center gap-2 text-sm text-slate-700">
-                            <span>تعداد صفحات:</span>
-                            <select id="pageSizeSelector" name="pageSize" class="px-2 py-1 border rounded text-sm">
+                        <label class="flex items-center gap-2 text-md text-slate-700">
+                            <span>انتخاب و نمایش تعداد صفحات:</span>
+                            <select id="pageSizeSelector" name="pageSize" class="px-2 py-1 border rounded text-md">
                                 <option value="5" selected='@(Model.PageSize == 5 ? "selected" : null)'>5</option>
                                 <option value="10" selected='@(Model.PageSize == 10 ? "selected" : null)'>10</option>
                                 <option value="25" selected='@(Model.PageSize == 25 ? "selected" : null)'>25</option>
@@ -110,17 +110,17 @@
         <table class="min-w-full divide-y divide-slate-100">
             <thead class="bg-blue-100/50">
                 <tr>
-                    <th class="px-2 py-2 align-middle text-right text-sm font-bold text-slate-700">تصویر</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">نام</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">نام خانوادگی</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">تولد</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">کد ملی</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">پایه</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">مدرسه</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">وضعیت پرداخت</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">وضعیت</th>
-                    <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">عملیات</th>
-                    @* <th class="px-2 py-2 align-middle text-center text-sm font-bold text-slate-700">علت غیرفعال شدن</th> *@
+                    <th class="px-2 py-2 align-middle text-right text-md font-bold text-slate-700">تصویر</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">نام</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">نام خانوادگی</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">تولد</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">کد ملی</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">پایه</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">مدرسه</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">وضعیت پرداخت</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">وضعیت</th>
+                    <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">عملیات</th>
+                    @* <th class="px-2 py-2 align-middle text-center text-md font-bold text-slate-700">علت غیرفعال شدن</th> *@
                 </tr>
             </thead>
 
@@ -130,7 +130,7 @@
                     <tr class="bg-rose-100/50">
                         <td class="text-center text-slate-500" colspan="14">
                             <div class="flex items-center justify-center mb-2">
-                                <div class="mt-2 flex text-sm text-rose-700 font-bold items-center justify-center">هیچ اطلاعاتی در جدول دانش آموزان موجود نیست.</div>
+                                <div class="mt-2 flex text-md text-rose-700 font-bold items-center justify-center">هیچ اطلاعاتی در جدول دانش آموزان موجود نیست.</div>
                             </div>
                         </td>
                     </tr>
@@ -148,7 +148,7 @@
 
     <!-- Pagination (unchanged) -->
     <div class="mt-4 flex items-center justify-between gap-2">
-        <div class="text-sm font-bold text-slate-800">
+        <div class="text-md font-bold text-slate-800">
             شماره صفحه : <span class="font-bold">@Model.Page</span> از <span class="font-bold">@Model.TotalPages</span>
         </div>
 
@@ -158,11 +158,11 @@
                    asp-route-page="@(Model.Page - 1)"
                    asp-route-pageSize="@Model.PageSize"
                    asp-route-search="@Model.Search"
-                   class="px-2 py-1 font-bold border text-sm gap-2 rounded @(Model.Page <= 1 ? "opacity-50 pointer-events-none bg-slate-100" : "bg-white hover:bg-slate-50")">
+                   class="px-2 py-1 font-bold border text-md gap-2 rounded @(Model.Page <= 1 ? "opacity-50 pointer-events-none bg-slate-100" : "bg-white hover:bg-slate-50")">
                     قبلی
                 </a>
 
-                <span class="px-3 py-1 font-bold rounded-md bg-blue-800 text-sm gap-2 text-slate-100">
+                <span class="px-3 py-1 font-bold rounded-md bg-blue-800 text-md gap-2 text-slate-100">
                     @Model.Page
                 </span>
 
@@ -170,7 +170,7 @@
                    asp-route-page="@(Model.Page + 1)"
                    asp-route-pageSize="@Model.PageSize"
                    asp-route-search="@Model.Search"
-                   class="px-2 py-1 font-bold border rounded-md text-sm gap-2 rounded @(Model.Page >= Model.TotalPages ? "opacity-50 pointer-events-none bg-slate-100" : "bg-white hover:bg-slate-50")">
+                   class="px-2 py-1 font-bold border rounded-md text-md gap-2 rounded @(Model.Page >= Model.TotalPages ? "opacity-50 pointer-events-none bg-slate-100" : "bg-white hover:bg-slate-50")">
                     بعدی
                 </a>
             </nav>
@@ -290,10 +290,10 @@
                 if (statusEl) {
                     if (ds.isactive === 'true' || ds.isactive === true) {
                         statusEl.textContent = 'فعال';
-                        statusEl.className = 'inline-block px-3 py-1 rounded text-sm font-semibold text-teal-800 bg-teal-100';
+                        statusEl.className = 'inline-block px-3 py-1 rounded text-md font-semibold text-teal-800 bg-teal-100';
                     } else {
                         statusEl.textContent = 'غیرفعال';
-                        statusEl.className = 'inline-block px-3 py-1 rounded text-sm font-semibold text-rose-800 bg-rose-100';
+                        statusEl.className = 'inline-block px-3 py-1 rounded text-md font-semibold text-rose-800 bg-rose-100';
                     }
                 }
 
@@ -319,7 +319,7 @@
                         if (raw === undefined) return; // skip if not provided
                         const txt = (raw === '1' || raw === 'True' || raw === 'true' || raw === 1) ? 'تکمیل شده' : 'تکمیل نشده';
                         const chip = document.createElement('div');
-                        chip.className = 'px-3 py-1 bg-slate-100 rounded text-sm';
+                        chip.className = 'px-3 py-1 bg-slate-100 rounded text-md';
                         chip.textContent = `${p.label}: ${txt}`;
                         formsWrap.appendChild(chip);
                     });
@@ -395,10 +395,10 @@
                             customClass: {
                                 confirmButton:
                                     type === 'success'
-                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-sm text-slate-100 rounded hover:bg-green-700 transition mt-3"
+                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
                                         : type === 'error'
-                                            ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
-                                            : "inline-block w-full justify-between gap-4 px-3 py-2 bg-pink-600 text-sm text-slate-100 rounded hover:bg-pink-700 transition mt-3"
+                                            ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                                            : "inline-block w-full justify-between gap-4 px-3 py-2 bg-pink-600 text-md text-slate-100 rounded hover:bg-pink-700 transition mt-3"
                             }
                         });
                         return;
@@ -424,7 +424,7 @@
                         confirmButtonText: 'تأیید و بازگشت',
                         buttonsStyling: false,
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-sm text-slate-100 rounded hover:bg-green-700 transition mt-3"
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
                         }
                     });
                 } else if (error && error !== "") {
@@ -435,7 +435,7 @@
                         confirmButtonText: 'قبول و بازگشت',
                         buttonsStyling: false,
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
                         }
                     });
                 }
@@ -479,14 +479,14 @@
                 confirmButtonText: 'تأیید و ادامه',
                 cancelButtonText: 'انصراف',
                 customClass: {
-                    cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-sm rounded hover:bg-rose-200 transition mt-3",
+                    cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
                 },
                 reverseButtons: false,
                 preConfirm: (value) => {
                     if (!value || !value.trim()) {
                         // showValidationMessage accepts plain string or HTML; we supply safe text-styled HTML block
-                        Swal.showValidationMessage(`<div class="text-rose-800 text-sm font-bold px-3 py-1 rounded">لطفاً دلیل غیرفعالسازی اطلاعات این دانش آموز را وارد نمایید.</div>`);
+                        Swal.showValidationMessage(`<div class="text-rose-800 text-md font-bold px-3 py-1 rounded">لطفاً دلیل غیرفعالسازی اطلاعات این دانش آموز را وارد نمایید.</div>`);
                     }
                     return value ? value.trim() : '';
                 }
@@ -510,8 +510,8 @@
                     confirmButtonText: 'بله، غیرفعال شود',
                     cancelButtonText: 'خیر، انصراف',
                     customClass: {
-                        cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                        confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3",
+                        cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                        confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3",
                     },
                     reverseButtons: true
                 }).then(confirmResult => {
@@ -610,7 +610,7 @@
             align-items: center;
             gap: 0.5rem;
             margin-top: 0.75rem; /* mt-3 */
-            font-size: 0.875rem; /* text-sm */
+            font-size: 0.875rem; /* text-md */
             direction: rtl;
             text-align: right;
             box-shadow: none;
