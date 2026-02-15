@@ -25,18 +25,15 @@ namespace Attendance.Data.Conext
             modelBuilder.Entity<StudentPayment>(entity =>
             {
                 entity.ToTable("StudentPayments");
-
                 entity.HasKey(x => x.Id);
 
                 entity.Property(x => x.Amount)
                       .HasColumnType("decimal(18,0)")
                       .IsRequired();
 
-                entity.Property(x => x.PaidAt)
-                      .IsRequired();
+                entity.Property(x => x.PaidAt).IsRequired();
 
-                entity.Property(x => x.Note)
-                      .HasMaxLength(500);
+                entity.Property(x => x.Note).HasMaxLength(500);
 
                 entity.HasOne(x => x.Student)
                       .WithMany(s => s.Payments)
@@ -45,7 +42,50 @@ namespace Attendance.Data.Conext
 
                 entity.HasIndex(x => x.StudentId);
                 entity.HasIndex(x => x.PaidAt);
+
+                entity.Property(x => x.RowVersion)
+                      .IsRowVersion()
+                      .IsConcurrencyToken();
             });
+
+            modelBuilder.Entity<Student>(entity =>
+            {
+                entity.Property(e => e.PaymentStatus)
+                      .HasConversion<byte>()
+                      .HasColumnType("tinyint")
+                      .HasDefaultValue(PaymentStatus.Unpaid);
+
+                entity.Property(e => e.ApprovedSixMonthTuition)
+                      .HasColumnType("decimal(18,0)");
+
+                entity.Property(e => e.PaidAmountSoFar)
+                      .HasColumnType("decimal(18,0)");
+            });
+
+            //modelBuilder.Entity<StudentPayment>(entity =>
+            //{
+            //    entity.ToTable("StudentPayments");
+
+            //    entity.HasKey(x => x.Id);
+
+            //    entity.Property(x => x.Amount)
+            //          .HasColumnType("decimal(18,0)")
+            //          .IsRequired();
+
+            //    entity.Property(x => x.PaidAt)
+            //          .IsRequired();
+
+            //    entity.Property(x => x.Note)
+            //          .HasMaxLength(500);
+
+            //    entity.HasOne(x => x.Student)
+            //          .WithMany(s => s.Payments)
+            //          .HasForeignKey(x => x.StudentId)
+            //          .OnDelete(DeleteBehavior.Cascade);
+
+            //    entity.HasIndex(x => x.StudentId);
+            //    entity.HasIndex(x => x.PaidAt);
+            //});
 
             // ---------- AttendanceSession mapping ----------
             modelBuilder.Entity<AttendanceSession>(b =>

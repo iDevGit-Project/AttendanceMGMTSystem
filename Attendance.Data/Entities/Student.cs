@@ -108,18 +108,18 @@ namespace Attendance.Data.Entities
         public decimal? ApprovedSixMonthTuition { get; set; }
         // مبلغ خام در دیتابیس (مثلاً: 1000000)
 
+        // مجموع پرداختی‌ها تا این لحظه
         [Display(Name = "مبلغ پرداخت‌شده تا کنون")]
         [Column(TypeName = "decimal(18,0)")]
         public decimal? PaidAmountSoFar { get; set; }
-        // مجموع پرداختی‌ها تا این لحظه
+
+        [Display(Name = "وضعیت پرداختی شهریه")]
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 
         // ========== NEW FIELDS ==========
         [Display(Name = "نام کارگروه")]
         [StringLength(200)]
         public string? WorkgroupName { get; set; }
-
-        [Display(Name = "وضعیت پرداختی شهریه")]
-        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 
         [Display(Name = "فرم تعهدنامه")]
         public FormStatus ConsentForm { get; set; } = FormStatus.Incomplete;
@@ -160,6 +160,8 @@ namespace Attendance.Data.Entities
         public string? DeletedBy { get; set; }
 
         public ICollection<AttendanceTable>? Attendances { get; set; }
+
+        // فیلد مربوط به ریز پرداخت ها
         public ICollection<StudentPayment> Payments { get; set; } = new List<StudentPayment>();
 
         // Concurrency (اختیاری ولی توصیه میشه)
