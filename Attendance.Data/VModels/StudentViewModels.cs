@@ -377,6 +377,15 @@ namespace Attendance.Data.VModels
                 _ => "-"
             };
 
+            public string PaymentStatusCssClass =>
+        PaymentStatus switch
+        {
+            PaymentStatus.Paid => "mt-0 block w-full rounded border border-teal-100 px-3 py-2 text-center text-sm font-bold text-teal-700 bg-teal-100",
+            PaymentStatus.InProgress => "mt-0 block w-full rounded border border-amber-100 px-3 py-2 text-center text-sm font-bold text-amber-700 bg-amber-100",
+            PaymentStatus.Unpaid => "mt-0 block w-full rounded border border-rose-100 px-3 py-2 text-center text-sm font-bold text-rose-700 bg-rose-100",
+            _ => "mt-0 block w-full rounded border border-slate-100 text-center text-sm font-bold text-slate-700 bg-slate-100"
+        };
+
         public decimal RemainingAmount
         {
             get

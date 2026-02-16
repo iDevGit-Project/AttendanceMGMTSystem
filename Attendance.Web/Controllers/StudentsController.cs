@@ -39,14 +39,115 @@ namespace Attendance.Web.Controllers
             _hub = hub;
         }
 
+        //public async Task<IActionResult> Index(int page = 1, int pageSize = 5, string? search = null)
+        //{
+        //    if (page < 1) page = 1;
+        //    var allowedPageSizes = new[] { 5, 10, 25, 50 };
+        //    if (!allowedPageSizes.Contains(pageSize)) pageSize = 5;
+
+        //    // پایه query (برای لیست واقعی که نمایش می‌دهی)
+        //    var query = _db.Students.AsQueryable();
+
+        //    if (!string.IsNullOrWhiteSpace(search))
+        //    {
+        //        var q = search.Trim();
+        //        query = query.Where(s =>
+        //            s.FirstName.Contains(q) ||
+        //            s.LastName.Contains(q) ||
+        //            (s.NationalCode ?? "").Contains(q)
+        //        );
+        //    }
+
+        //    // ===== آمار واقعی از کل دیتابیس (نادیده گرفتن فیلترهای سراسری) =====
+        //    var totalStudents = await _db.Students.IgnoreQueryFilters().CountAsync();
+        //    var inactiveStudents = await _db.Students.IgnoreQueryFilters().CountAsync(s => !s.IsActive);
+        //    // ActiveStudents را ست نکن؛ در ViewModel محاسبه می‌شود.
+
+        //    // صفحه‌بندی برای نمایش لیست (با احترام به search)
+        //    var totalPages = (int)Math.Ceiling(totalStudents / (double)pageSize);
+        //    if (totalPages == 0) totalPages = 1;
+        //    if (page > totalPages) page = totalPages;
+
+        //    var pageEntities = await query
+        //        .Include(s => s.Class)
+        //        .OrderBy(s => s.LastName)
+        //        .Skip((page - 1) * pageSize)
+        //        .Take(pageSize)
+        //        .AsNoTracking()
+        //        .ToListAsync();
+
+        //    var students = pageEntities.Select(s => new StudentListItemViewModel
+        //    {
+        //        Id = s.Id,
+        //        Photo = s.PhotoPath ?? "/uploads/students/default.png",
+        //        FirstName = s.FirstName,
+        //        LastName = s.LastName,
+        //        NationalCode = s.NationalCode,
+        //        Grade = s.Grade,
+        //        SchoolName = s.SchoolName,
+        //        CoachName = s.CoachName,
+        //        IsActive = s.IsActive,
+        //        InactiveReason = s.InactiveReason,
+        //        ClassId = s.ClassId,
+        //        ClassName = s.Class != null ? s.Class.Name : "",
+        //        PaymentStatus = s.PaymentStatus,
+        //        EntryDateShamsi = PersianDateConverter.ToShamsiString(s.EntryDate),
+        //        BirthDateShamsi = PersianDateConverter.ToShamsiString(s.BirthDate),
+        //        WorkgroupName = s.WorkgroupName,
+        //        ConsentForm = s.ConsentForm,
+        //        StudentInterviewForm = s.StudentInterviewForm,
+        //        ParentInterviewForm = s.ParentInterviewForm,
+        //        TalentTest = s.TalentTest,
+        //        PsychologyForm = s.PsychologyForm,
+        //        IQTest = s.IQTest,
+        //        WarkTest = s.WarkTest,
+
+        //        // === new fields (جدید اضافه‌شده) ===
+        //        HomeAddress = s.HomeAddress,
+        //        StudentPhone = s.StudentPhone,
+        //        FatherPhone = s.FatherPhone,
+        //        MotherPhone = s.MotherPhone,
+        //        IsParentInEitaa = s.IsParentInEitaa,
+        //        FatherJob = s.FatherJob,
+        //        MotherJob = s.MotherJob,
+        //        PaidAmountSoFar = s.PaidAmountSoFar,
+        //        OwnershipStatus = s.OwnershipStatus,
+        //        LastAverageScore = s.LastAverageScore,
+        //        LastAverageDescription = s.LastAverageDescription,
+        //        ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
+
+        //    }).ToList();
+
+        //    var vm = new StudentsIndexViewModel
+        //    {
+        //        Students = students,
+        //        TotalStudents = totalStudents,
+        //        InactiveStudents = inactiveStudents,
+        //        Page = page,
+        //        PageSize = pageSize,
+        //        TotalPages = totalPages,
+        //        Search = search
+        //    };
+
+        //    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+        //    {
+        //        return PartialView("Index", vm);
+        //    }
+
+        //    return View(vm);
+        //}
+
         public async Task<IActionResult> Index(int page = 1, int pageSize = 5, string? search = null)
         {
             if (page < 1) page = 1;
             var allowedPageSizes = new[] { 5, 10, 25, 50 };
             if (!allowedPageSizes.Contains(pageSize)) pageSize = 5;
 
-            // پایه query (برای لیست واقعی که نمایش می‌دهی)
-            var query = _db.Students.AsQueryable();
+            // پایه query (لیست واقعی)
+            var query = _db.Students
+                .Include(s => s.Class)
+                .AsNoTracking()
+                .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -58,22 +159,23 @@ namespace Attendance.Web.Controllers
                 );
             }
 
-            // ===== آمار واقعی از کل دیتابیس (نادیده گرفتن فیلترهای سراسری) =====
+            // ================== آمار ==================
+            // آمار کل از کل دیتابیس (نه search)
             var totalStudents = await _db.Students.IgnoreQueryFilters().CountAsync();
             var inactiveStudents = await _db.Students.IgnoreQueryFilters().CountAsync(s => !s.IsActive);
-            // ActiveStudents را ست نکن؛ در ViewModel محاسبه می‌شود.
 
-            // صفحه‌بندی برای نمایش لیست (با احترام به search)
-            var totalPages = (int)Math.Ceiling(totalStudents / (double)pageSize);
+            // ================== Pagination صحیح ==================
+            var filteredCount = await query.CountAsync(); // تعداد بعد از search
+
+            var totalPages = (int)Math.Ceiling(filteredCount / (double)pageSize);
             if (totalPages == 0) totalPages = 1;
             if (page > totalPages) page = totalPages;
 
             var pageEntities = await query
-                .Include(s => s.Class)
                 .OrderBy(s => s.LastName)
+                .ThenBy(s => s.FirstName)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .AsNoTracking()
                 .ToListAsync();
 
             var students = pageEntities.Select(s => new StudentListItemViewModel
@@ -89,10 +191,16 @@ namespace Attendance.Web.Controllers
                 IsActive = s.IsActive,
                 InactiveReason = s.InactiveReason,
                 ClassId = s.ClassId,
-                ClassName = s.Class != null ? s.Class.Name : "",
+                ClassName = s.Class?.Name ?? "",
+
+                // ✅ Cache-based payment (سریع برای لیست)
                 PaymentStatus = s.PaymentStatus,
+                PaidAmountSoFar = s.PaidAmountSoFar,
+                ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
+
                 EntryDateShamsi = PersianDateConverter.ToShamsiString(s.EntryDate),
                 BirthDateShamsi = PersianDateConverter.ToShamsiString(s.BirthDate),
+
                 WorkgroupName = s.WorkgroupName,
                 ConsentForm = s.ConsentForm,
                 StudentInterviewForm = s.StudentInterviewForm,
@@ -102,7 +210,6 @@ namespace Attendance.Web.Controllers
                 IQTest = s.IQTest,
                 WarkTest = s.WarkTest,
 
-                // === new fields (جدید اضافه‌شده) ===
                 HomeAddress = s.HomeAddress,
                 StudentPhone = s.StudentPhone,
                 FatherPhone = s.FatherPhone,
@@ -110,12 +217,9 @@ namespace Attendance.Web.Controllers
                 IsParentInEitaa = s.IsParentInEitaa,
                 FatherJob = s.FatherJob,
                 MotherJob = s.MotherJob,
-                PaidAmountSoFar = s.PaidAmountSoFar,
                 OwnershipStatus = s.OwnershipStatus,
                 LastAverageScore = s.LastAverageScore,
                 LastAverageDescription = s.LastAverageDescription,
-                ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
-
             }).ToList();
 
             var vm = new StudentsIndexViewModel
@@ -130,9 +234,7 @@ namespace Attendance.Web.Controllers
             };
 
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-            {
                 return PartialView("Index", vm);
-            }
 
             return View(vm);
         }
@@ -213,47 +315,55 @@ namespace Attendance.Web.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var s = await _db.Students
+                .IgnoreQueryFilters()
                 .Include(x => x.Class)
                 .AsNoTracking()
-                .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (s == null) return NotFound();
 
-            // ✅ جمع پرداخت‌ها از جدول StudentPayment (منبع حقیقت)
-            var paidSum = await _db.StudentPayments
+            // ریز پرداخت‌ها (برای نمایش در Details)
+            var payments = await _db.StudentPayments
                 .AsNoTracking()
                 .Where(p => p.StudentId == s.Id)
-                .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+                .OrderByDescending(p => p.PaidAt)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Amount,
+                    p.PaidAt,
+                    p.Note
+                })
+                .ToListAsync();
 
-            // ✅ شهریه مصوب
+            // جمع پرداخت‌ها (منبع حقیقت)
+            var paidSum = payments.Sum(x => (decimal)x.Amount);
+
             var approved = s.ApprovedSixMonthTuition ?? 0m;
 
-            // ✅ محاسبه وضعیت پرداخت بر اساس approved و paidSum
-            // اگر شهریه مصوب نداریم، وضعیت را Unpaid نگه می‌داریم (یا اگر دوست داری "ثبت نشده" نمایش بدی در View کنترل می‌کنی)
             PaymentStatus finalStatus;
             decimal? finalPaidAmountSoFar;
 
             if (approved <= 0)
             {
                 finalStatus = PaymentStatus.Unpaid;
-                // اگر پرداختی ثبت شده باشد، برای نمایش نگه می‌داریم
                 finalPaidAmountSoFar = paidSum > 0 ? paidSum : null;
             }
             else
             {
-                // جلوگیری از پرداخت بیشتر از مصوبه در نمایش
                 var clampedPaid = paidSum > approved ? approved : paidSum;
-
                 finalPaidAmountSoFar = clampedPaid > 0 ? clampedPaid : null;
 
-                if (clampedPaid <= 0)
-                    finalStatus = PaymentStatus.Unpaid;
-                else if (clampedPaid >= approved)
-                    finalStatus = PaymentStatus.Paid;
-                else
-                    finalStatus = PaymentStatus.InProgress;
+                if (clampedPaid <= 0) finalStatus = PaymentStatus.Unpaid;
+                else if (clampedPaid >= approved) finalStatus = PaymentStatus.Paid;
+                else finalStatus = PaymentStatus.InProgress;
             }
+
+            // مانده
+            var remaining = approved > 0 ? Math.Max(approved - paidSum, 0) : 0;
+
+            ViewBag.Payments = payments;
+            ViewBag.RemainingAmount = remaining;
 
             var vm = new StudentListItemViewModel
             {
@@ -271,14 +381,13 @@ namespace Attendance.Web.Controllers
                 ClassId = s.ClassId,
                 ClassName = s.Class?.Name,
 
-                // فرم‌ها (بدون cast اضافی هم میشه؛ ولی نگه داشتم تا با ساختار شما یکی باشه)
-                ConsentForm = (Student.FormStatus)s.ConsentForm,
-                StudentInterviewForm = (Student.FormStatus)s.StudentInterviewForm,
-                ParentInterviewForm = (Student.FormStatus)s.ParentInterviewForm,
-                TalentTest = (Student.FormStatus)s.TalentTest,
-                PsychologyForm = (Student.FormStatus)s.PsychologyForm,
-                IQTest = (Student.FormStatus)s.IQTest,
-                WarkTest = (Student.FormStatus)s.WarkTest,
+                ConsentForm = s.ConsentForm,
+                StudentInterviewForm = s.StudentInterviewForm,
+                ParentInterviewForm = s.ParentInterviewForm,
+                TalentTest = s.TalentTest,
+                PsychologyForm = s.PsychologyForm,
+                IQTest = s.IQTest,
+                WarkTest = s.WarkTest,
 
                 StudentPhone = s.StudentPhone,
                 FatherPhone = s.FatherPhone,
@@ -292,7 +401,6 @@ namespace Attendance.Web.Controllers
                 LastAverageScore = s.LastAverageScore,
                 LastAverageDescription = s.LastAverageDescription,
 
-                // ✅ این دو تا از محاسبه میاد (نه از ستون PaidAmountSoFar جدول Students)
                 ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
                 PaidAmountSoFar = finalPaidAmountSoFar,
                 PaymentStatus = finalStatus,
@@ -319,11 +427,30 @@ namespace Attendance.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Data.VModels.StudentCreateViewModel model, IFormFile? Photo)
         {
+            // ✅ کمک: جمع‌آوری خطاهای ModelState برای نمایش
+            string CollectModelErrors()
+            {
+                var errors = ModelState
+                    .Where(kvp => kvp.Value?.Errors?.Count > 0)
+                    .SelectMany(kvp => kvp.Value!.Errors.Select(e =>
+                        $"{kvp.Key}: {e.ErrorMessage}"))
+                    .ToList();
+
+                return errors.Count == 0 ? "" : string.Join(" | ", errors);
+            }
+
             // 1) Validate model
             if (!ModelState.IsValid)
             {
-                TempData["NotifyJson"] = JsonSerializer.Serialize(
-                    new { type = "error", message = "اطلاعات وارد شده معتبر نیست. لطفاً کلیه مقادیر را بررسی کنید." });
+                var details = CollectModelErrors();
+
+                TempData["NotifyJson"] = JsonSerializer.Serialize(new
+                {
+                    type = "error",
+                    message = string.IsNullOrWhiteSpace(details)
+                        ? "اطلاعات وارد شده معتبر نیست. لطفاً کلیه مقادیر را بررسی کنید."
+                        : $"فرم نامعتبر است: {details}"
+                });
 
                 ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
                 return View(model);
@@ -369,7 +496,13 @@ namespace Attendance.Web.Controllers
 
             if (!ModelState.IsValid)
             {
-                TempData["NotifyJson"] = JsonSerializer.Serialize(new { type = "error", message = "فرم شامل خطا است." });
+                var details = CollectModelErrors();
+
+                TempData["NotifyJson"] = JsonSerializer.Serialize(new
+                {
+                    type = "error",
+                    message = string.IsNullOrWhiteSpace(details) ? "فرم شامل خطا است." : $"فرم شامل خطا است: {details}"
+                });
 
                 ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
                 return View(model);
@@ -390,7 +523,13 @@ namespace Attendance.Web.Controllers
 
             if (!ModelState.IsValid)
             {
-                TempData["NotifyJson"] = JsonSerializer.Serialize(new { type = "error", message = "فرم شامل خطا است." });
+                var details = CollectModelErrors();
+
+                TempData["NotifyJson"] = JsonSerializer.Serialize(new
+                {
+                    type = "error",
+                    message = string.IsNullOrWhiteSpace(details) ? "فرم شامل خطا است." : $"فرم شامل خطا است: {details}"
+                });
 
                 ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
                 return View(model);
@@ -467,16 +606,11 @@ namespace Attendance.Web.Controllers
 
                     ClassId = model.ClassId,
                     IsActive = model.IsActive,
-
-                    // 🔴 نکته مهم:
-                    // PaymentStatus و PaidAmountSoFar را اینجا مقداردهی نمی‌کنیم،
-                    // چون منطق پرداخت باید از StudentPayments محاسبه شود.
                 };
 
                 _db.Students.Add(student);
-                await _db.SaveChangesAsync(); // student.Id now exists
+                await _db.SaveChangesAsync();
 
-                // optional initial payment -> StudentPayments
                 if (model.InitialPaymentAmount.HasValue && model.InitialPaymentAmount.Value > 0)
                 {
                     var payment = new StudentPayment
@@ -498,18 +632,26 @@ namespace Attendance.Web.Controllers
 
                 return RedirectToAction(nameof(Index));
             }
-            catch
+            catch (Exception ex)
             {
                 await tx.RollbackAsync();
-                TempData["NotifyJson"] = JsonSerializer.Serialize(
-                    new { type = "error", message = "خطا در ثبت اطلاعات. لطفاً دوباره تلاش کنید." });
+
+                // ✅ مهم: متن خطا + inner exception برای پیدا کردن علت اصلی
+                var msg = ex.Message;
+                if (ex.InnerException != null)
+                    msg += " | INNER: " + ex.InnerException.Message;
+
+                TempData["NotifyJson"] = JsonSerializer.Serialize(new
+                {
+                    type = "error",
+                    message = "خطا در ثبت اطلاعات: " + msg
+                });
 
                 ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
                 return View(model);
             }
         }
 
-        // ---------------- Edit (GET) ----------------
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
@@ -525,27 +667,21 @@ namespace Attendance.Web.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // ✅ پرداختی تا کنون از جدول پرداخت‌ها
-            var paidSum = await _db.Set<StudentPayment>()
+            var paidSum = await _db.StudentPayments
                 .AsNoTracking()
                 .Where(p => p.StudentId == id)
                 .SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
-            // ✅ وضعیت پرداخت محاسبه‌ای
             var approved = s.ApprovedSixMonthTuition ?? 0m;
 
-            PaymentStatus status;
-            if (approved <= 0)
-                status = PaymentStatus.Unpaid;
-            else if (paidSum <= 0)
-                status = PaymentStatus.Unpaid;
-            else if (paidSum >= approved)
-                status = PaymentStatus.Paid;
-            else
-                status = PaymentStatus.InProgress;
+            var status =
+                approved <= 0 ? PaymentStatus.Unpaid :
+                paidSum <= 0 ? PaymentStatus.Unpaid :
+                paidSum >= approved ? PaymentStatus.Paid :
+                PaymentStatus.InProgress;
 
-            // تبدیل تاریخ‌ها به اجزای شمسی (طبق روش خودت)
-            int? birthYear = null, birthMonth = null, birthDay = null;
+            // تاریخ‌ها -> اجزای شمسی
+            (int? by, int? bm, int? bd) = (null, null, null);
             if (s.BirthDate.HasValue)
             {
                 var sh = PersianDateConverter.ToShamsiString(s.BirthDate);
@@ -553,16 +689,14 @@ namespace Attendance.Web.Controllers
                 {
                     var parts = sh.Split('/');
                     if (parts.Length >= 3 &&
-                        int.TryParse(parts[0], out var by) &&
-                        int.TryParse(parts[1], out var bm) &&
-                        int.TryParse(parts[2], out var bd))
-                    {
-                        birthYear = by; birthMonth = bm; birthDay = bd;
-                    }
+                        int.TryParse(parts[0], out var _by) &&
+                        int.TryParse(parts[1], out var _bm) &&
+                        int.TryParse(parts[2], out var _bd))
+                        (by, bm, bd) = (_by, _bm, _bd);
                 }
             }
 
-            int? entryYear = null, entryMonth = null, entryDay = null;
+            (int? ey, int? em, int? ed) = (null, null, null);
             if (s.EntryDate.HasValue)
             {
                 var sh = PersianDateConverter.ToShamsiString(s.EntryDate);
@@ -570,12 +704,10 @@ namespace Attendance.Web.Controllers
                 {
                     var parts = sh.Split('/');
                     if (parts.Length >= 3 &&
-                        int.TryParse(parts[0], out var ey) &&
-                        int.TryParse(parts[1], out var em) &&
-                        int.TryParse(parts[2], out var ed))
-                    {
-                        entryYear = ey; entryMonth = em; entryDay = ed;
-                    }
+                        int.TryParse(parts[0], out var _ey) &&
+                        int.TryParse(parts[1], out var _em) &&
+                        int.TryParse(parts[2], out var _ed))
+                        (ey, em, ed) = (_ey, _em, _ed);
                 }
             }
 
@@ -610,24 +742,23 @@ namespace Attendance.Web.Controllers
                 MotherJob = s.MotherJob,
                 FatherPhone = s.FatherPhone,
                 MotherPhone = s.MotherPhone,
-                OwnershipStatus = s.OwnershipStatus, // اگر nullable هست ok
+                OwnershipStatus = s.OwnershipStatus,
                 LastAverageScore = s.LastAverageScore,
                 LastAverageDescription = s.LastAverageDescription,
                 IsParentInEitaa = s.IsParentInEitaa,
 
                 RowVersion = s.RowVersion != null ? Convert.ToBase64String(s.RowVersion) : null,
 
-                // ✅ شهریه و پرداخت (محاسبه‌ای)
                 ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
                 PaidAmountSoFar = paidSum,
                 PaymentStatus = status,
 
-                BirthYear = birthYear,
-                BirthMonth = birthMonth,
-                BirthDay = birthDay,
-                EntryYear = entryYear,
-                EntryMonth = entryMonth,
-                EntryDay = entryDay,
+                BirthYear = by,
+                BirthMonth = bm,
+                BirthDay = bd,
+                EntryYear = ey,
+                EntryMonth = em,
+                EntryDay = ed
             };
 
             ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
@@ -638,12 +769,33 @@ namespace Attendance.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(StudentEditViewModel model)
         {
-            if (!ModelState.IsValid)
+            // یک تابع کمکی برای وقتی می‌خوای View را برگردانی و همه چیز درست باشد
+            async Task<IActionResult> ReturnWithModelAsync(string errorMessage = "")
             {
-                TempData["ErrorMessage"] = "فرم معتبر نیست. لطفاً مقادیر را بررسی کنید.";
+                if (!string.IsNullOrWhiteSpace(errorMessage))
+                    TempData["ErrorMessage"] = errorMessage;
+
+                // محاسبه‌های پرداخت را دوباره پر کن (برای درست بودن View)
+                var paidSum = await _db.StudentPayments
+                    .AsNoTracking()
+                    .Where(p => p.StudentId == model.Id)
+                    .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+                var approved = model.ApprovedSixMonthTuition ?? 0m;
+
+                model.PaidAmountSoFar = paidSum;
+                model.PaymentStatus =
+                    approved <= 0 ? PaymentStatus.Unpaid :
+                    paidSum <= 0 ? PaymentStatus.Unpaid :
+                    paidSum >= approved ? PaymentStatus.Paid :
+                    PaymentStatus.InProgress;
+
                 ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
                 return View("Edit", model);
             }
+
+            if (!ModelState.IsValid)
+                return await ReturnWithModelAsync("فرم معتبر نیست. لطفاً مقادیر را بررسی کنید.");
 
             var item = await _db.Students
                 .IgnoreQueryFilters()
@@ -662,7 +814,33 @@ namespace Attendance.Web.Controllers
                 _db.Entry(item).Property("RowVersion").OriginalValue = original;
             }
 
-            // 📷 Photo
+            // ✅ Validate dates safely
+            DateTime? birthDate = null;
+            DateTime? entryDate = null;
+
+            if (model.BirthYear.HasValue || model.BirthMonth.HasValue || model.BirthDay.HasValue)
+            {
+                var sh = $"{model.BirthYear}/{model.BirthMonth}/{model.BirthDay}";
+                if (!PersianDateConverter.TryParseShamsiToDate(sh, out var bd))
+                {
+                    ModelState.AddModelError(nameof(model.BirthDateShamsi), "تاریخ تولد نامعتبر است.");
+                    return await ReturnWithModelAsync();
+                }
+                birthDate = bd;
+            }
+
+            if (model.EntryYear.HasValue || model.EntryMonth.HasValue || model.EntryDay.HasValue)
+            {
+                var sh = $"{model.EntryYear}/{model.EntryMonth}/{model.EntryDay}";
+                if (!PersianDateConverter.TryParseShamsiToDate(sh, out var ed))
+                {
+                    ModelState.AddModelError(nameof(model.EntryDateShamsi), "تاریخ ورود نامعتبر است.");
+                    return await ReturnWithModelAsync();
+                }
+                entryDate = ed;
+            }
+
+            // ✅ Photo
             if (model.Photo != null && model.Photo.Length > 0)
             {
                 var ext = Path.GetExtension(model.Photo.FileName).ToLowerInvariant();
@@ -670,8 +848,7 @@ namespace Attendance.Web.Controllers
                 if (!allowed.Contains(ext))
                 {
                     ModelState.AddModelError("", "فرمت تصویر مجاز نیست.");
-                    ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
-                    return View("Edit", model);
+                    return await ReturnWithModelAsync();
                 }
 
                 var uploads = Path.Combine(_env.WebRootPath!, "uploads", "students");
@@ -686,14 +863,14 @@ namespace Attendance.Web.Controllers
                 item.PhotoPath = $"/uploads/students/{fileName}";
             }
 
-            // 🧾 Map basic fields
+            // ✅ Map basic fields
             item.FirstName = model.FirstName;
             item.LastName = model.LastName;
             item.FatherName = model.FatherName;
             item.SchoolName = model.SchoolName;
             item.Grade = model.Grade;
             item.CoachName = model.CoachName;
-            item.NationalCode = model.NationalCode;
+            item.NationalCode = (model.NationalCode ?? "").Trim();
             item.ClassId = model.ClassId;
 
             item.HomeAddress = model.HomeAddress;
@@ -706,7 +883,6 @@ namespace Attendance.Web.Controllers
             item.LastAverageScore = model.LastAverageScore;
             item.LastAverageDescription = model.LastAverageDescription;
 
-            // OwnershipStatus: چون در VM nullable است
             item.OwnershipStatus = model.OwnershipStatus ?? OwnershipStatus.Owner;
 
             item.InactiveReason = model.InactiveReason;
@@ -722,81 +898,123 @@ namespace Attendance.Web.Controllers
 
             item.IsActive = model.IsActive;
 
-            // 📅 Dates
-            item.BirthDate = model.BirthYear.HasValue
-                ? PersianDateConverter.ParseShamsiToDate($"{model.BirthYear}/{model.BirthMonth}/{model.BirthDay}")
-                : null;
+            item.BirthDate = birthDate;
+            item.EntryDate = entryDate;
 
-            item.EntryDate = model.EntryYear.HasValue
-                ? PersianDateConverter.ParseShamsiToDate($"{model.EntryYear}/{model.EntryMonth}/{model.EntryDay}")
-                : null;
-
-            // ===== Tuition / Payment (SOURCE OF TRUTH = StudentPayments) =====
+            // ✅ Tuition
             item.ApprovedSixMonthTuition = model.ApprovedSixMonthTuition;
+            var approved = item.ApprovedSixMonthTuition ?? 0m;
 
-            var approved = item.ApprovedSixMonthTuition ?? 0;
-
-            // اگر شهریه خالی/صفر است، اجازه ثبت پرداخت نده
-            if (model.NewPaymentAmount.HasValue && model.NewPaymentAmount.Value > 0 && approved <= 0)
+            if (approved < 0)
             {
-                ModelState.AddModelError("", "ابتدا باید مبلغ شهریه مصوب شش‌ماهه را مشخص کنید.");
-                ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
-                return View("Edit", model);
+                ModelState.AddModelError(nameof(model.ApprovedSixMonthTuition), "شهریه نمی‌تواند منفی باشد.");
+                return await ReturnWithModelAsync();
             }
 
-            // جمع پرداخت‌های قبلی
+            // ✅ NationalCode unique among active students (because of filtered unique index)
+            if (item.IsActive && !string.IsNullOrWhiteSpace(item.NationalCode))
+            {
+                var existsActiveSame = await _db.Students
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .AnyAsync(x => x.Id != item.Id && x.IsActive && x.NationalCode == item.NationalCode);
+
+                if (existsActiveSame)
+                {
+                    ModelState.AddModelError(nameof(model.NationalCode), "کد ملی وارد شده برای یک دانش‌آموز فعال دیگر ثبت شده است.");
+                    return await ReturnWithModelAsync();
+                }
+            }
+
+            // ===== Payment: SOURCE OF TRUTH = StudentPayments =====
             var paidSoFar = await _db.StudentPayments
                 .Where(p => p.StudentId == item.Id)
-                .SumAsync(p => (decimal?)p.Amount) ?? 0;
+                .SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
-            // اگر پرداخت جدید وارد شده => ثبت در جدول StudentPayments
+            // اگر پرداخت جدید وارد شده
             if (model.NewPaymentAmount.HasValue && model.NewPaymentAmount.Value > 0)
             {
+                if (approved <= 0)
+                {
+                    ModelState.AddModelError("", "ابتدا باید مبلغ شهریه مصوب شش‌ماهه را مشخص کنید.");
+                    return await ReturnWithModelAsync();
+                }
+
                 var newPay = model.NewPaymentAmount.Value;
+
+                if (newPay <= 0)
+                {
+                    ModelState.AddModelError(nameof(model.NewPaymentAmount), "مبلغ پرداخت جدید نامعتبر است.");
+                    return await ReturnWithModelAsync();
+                }
 
                 var remaining = approved - paidSoFar;
                 if (remaining <= 0)
                 {
                     ModelState.AddModelError("", "این دانش‌آموز قبلاً تسویه کرده است.");
-                    ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
-                    return View("Edit", model);
+                    return await ReturnWithModelAsync();
                 }
 
                 if (newPay > remaining)
                 {
-                    ModelState.AddModelError("", "مبلغ واردشده بیشتر از مانده شهریه است.");
-                    ViewBag.Classes = new SelectList(await _db.Classes.AsNoTracking().ToListAsync(), "Id", "Name");
-                    return View("Edit", model);
+                    ModelState.AddModelError(nameof(model.NewPaymentAmount), "مبلغ واردشده بیشتر از مانده شهریه است.");
+                    return await ReturnWithModelAsync();
                 }
 
-                _db.StudentPayments.Add(new StudentPayment
+                // ✅ transaction برای اطمینان
+                await using var tx = await _db.Database.BeginTransactionAsync();
+                try
                 {
-                    StudentId = item.Id,
-                    Amount = newPay,
-                    PaidAt = DateTime.Now,
-                    Note = "پرداخت ثبت‌شده از صفحه ویرایش"
-                });
+                    _db.StudentPayments.Add(new StudentPayment
+                    {
+                        StudentId = item.Id,
+                        Amount = newPay,
+                        PaidAt = DateTime.Now, // اگر می‌خوای استانداردتر: DateTime.UtcNow
+                        Note = "پرداخت ثبت‌شده از صفحه ویرایش"
+                    });
 
-                // چون پرداخت جدید ثبت شد، paidSoFar را آپدیت کن (بدون یک Query دوباره)
-                paidSoFar += newPay;
-            }
+                    // paidSoFar را در حافظه آپدیت کن
+                    paidSoFar += newPay;
 
-            // همگام سازی Student از روی تاریخچه پرداخت
-            item.PaidAmountSoFar = approved > 0 ? paidSoFar : null;
+                    // sync روی Student (اگر این دو فیلد را نگه می‌داری)
+                    item.PaidAmountSoFar = approved > 0 ? paidSoFar : null;
 
-            if (approved <= 0)
-                item.PaymentStatus = PaymentStatus.Unpaid;
-            else if (paidSoFar <= 0)
-                item.PaymentStatus = PaymentStatus.Unpaid;
-            else if (paidSoFar >= approved)
-            {
-                item.PaidAmountSoFar = approved; // clamp
-                item.PaymentStatus = PaymentStatus.Paid;
+                    if (approved <= 0 || paidSoFar <= 0) item.PaymentStatus = PaymentStatus.Unpaid;
+                    else if (paidSoFar >= approved) { item.PaidAmountSoFar = approved; item.PaymentStatus = PaymentStatus.Paid; }
+                    else item.PaymentStatus = PaymentStatus.InProgress;
+
+                    await _db.SaveChangesAsync();
+                    await tx.CommitAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await tx.RollbackAsync();
+                    return await ReturnWithModelAsync("این رکورد توسط کاربر دیگری تغییر کرده است. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.");
+                }
+                catch
+                {
+                    await tx.RollbackAsync();
+                    return await ReturnWithModelAsync("خطا در ثبت پرداخت. لطفاً دوباره تلاش کنید.");
+                }
             }
             else
-                item.PaymentStatus = PaymentStatus.InProgress;
+            {
+                // اگر پرداخت جدید نداریم، فقط sync وضعیت از روی پرداخت‌های موجود
+                item.PaidAmountSoFar = approved > 0 ? paidSoFar : null;
 
-            await _db.SaveChangesAsync();
+                if (approved <= 0 || paidSoFar <= 0) item.PaymentStatus = PaymentStatus.Unpaid;
+                else if (paidSoFar >= approved) { item.PaidAmountSoFar = approved; item.PaymentStatus = PaymentStatus.Paid; }
+                else item.PaymentStatus = PaymentStatus.InProgress;
+
+                try
+                {
+                    await _db.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    return await ReturnWithModelAsync("این رکورد توسط کاربر دیگری تغییر کرده است. لطفاً صفحه را رفرش کنید و دوباره تلاش کنید.");
+                }
+            }
 
             TempData["SuccessMessage"] = "اطلاعات دانش‌آموز با موفقیت ویرایش شد.";
             return RedirectToAction(nameof(Index));
@@ -1114,6 +1332,82 @@ namespace Attendance.Web.Controllers
             });
         }
 
+        [HttpGet]
+        public async Task<IActionResult> ReportDataByStudentId(int id)
+        {
+            var s = await _db.Students
+                .IgnoreQueryFilters()
+                .Include(x => x.Class)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (s == null)
+                return Json(new { ok = false, message = "دانش‌آموز یافت نشد." });
+
+            // ✅ منبع حقیقت پرداخت
+            var paidSum = await _db.StudentPayments
+                .AsNoTracking()
+                .Where(p => p.StudentId == id)
+                .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+            var approved = s.ApprovedSixMonthTuition ?? 0m;
+
+            // محاسبه وضعیت
+            string paymentStatusText;
+            if (approved <= 0 || paidSum <= 0) paymentStatusText = "پرداخت نشده";
+            else if (paidSum >= approved) paymentStatusText = "پرداخت شده";
+            else paymentStatusText = "در حال پرداخت";
+
+            var clampedPaid = (approved > 0 && paidSum > approved) ? approved : paidSum;
+
+            return Json(new
+            {
+                ok = true,
+                payload = new
+                {
+                    student = new
+                    {
+                        fullName = (s.FirstName + " " + s.LastName).Trim(),
+                        status = s.IsActive ? "فعال" : "غیرفعال",
+                        birthDateShamsi = PersianDateConverter.ToShamsiString(s.BirthDate),
+                        entryDateShamsi = PersianDateConverter.ToShamsiString(s.EntryDate),
+                        grade = s.Grade,
+                        schoolName = s.SchoolName,
+                        coachName = s.CoachName,
+                        nationalCode = s.NationalCode,
+                        inactiveReason = s.InactiveReason,
+
+                        // ✅ پرداخت محاسبه‌ای
+                        paymentStatusText = paymentStatusText,
+                        approvedSixMonthTuition = approved > 0 ? approved : (decimal?)null,
+                        paidAmountSoFar = clampedPaid > 0 ? clampedPaid : (decimal?)null,
+
+                        ownershipStatusText = s.OwnershipStatus == OwnershipStatus.Owner ? "مالک" : "مستأجر",
+                        studentPhone = s.StudentPhone,
+                        fatherPhone = s.FatherPhone,
+                        motherPhone = s.MotherPhone,
+                        fatherJob = s.FatherJob,
+                        motherJob = s.MotherJob,
+                        lastAverageScore = s.LastAverageScore,
+                        lastAverageDescription = s.LastAverageDescription,
+                        homeAddress = s.HomeAddress,
+                        isParentInEitaaText = s.IsParentInEitaa ? "عضو هستند" : "عضو نیستند",
+                        photo = string.IsNullOrWhiteSpace(s.PhotoPath) ? "/uploads/students/default.png" : s.PhotoPath
+                    },
+                    forms = new[]
+                    {
+                new { label = "فرم تعهدنامه", value = (s.ConsentForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") },
+                new { label = "فرم مصاحبه دانش‌آموز", value = (s.StudentInterviewForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") },
+                new { label = "فرم مصاحبه والدین", value = (s.ParentInterviewForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") },
+                new { label = "آزمون استعدادیابی", value = (s.TalentTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") },
+                new { label = "فرم روانشناسی", value = (s.PsychologyForm == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") },
+                new { label = "آزمون هوش", value = (s.IQTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") },
+                new { label = "آزمون وارک", value = (s.WarkTest == Student.FormStatus.Complete ? "تکمیل شده" : "تکمیل نشده") }
+            }
+                }
+            });
+        }
+
         // ---------------- لیست/جستجو برای انتخاب دانش‌آموز داخل Swal ----------------
         [HttpGet]
         public async Task<IActionResult> StudentsLookup(string? q)
@@ -1140,5 +1434,26 @@ namespace Attendance.Web.Controllers
 
             return Ok(new { ok = true, items });
         }
+
+        // ---------------- متد مربوط به محاسبه پرداختی ها و هزینه های دانش آموز ----------------
+        private async Task SyncStudentPaymentFieldsAsync(Student student)
+        {
+            var approved = student.ApprovedSixMonthTuition ?? 0m;
+
+            var paidSum = await _db.StudentPayments
+                .Where(p => p.StudentId == student.Id)
+                .SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+            // clamp
+            var clampedPaid = approved > 0 ? Math.Min(paidSum, approved) : 0m;
+
+            student.PaidAmountSoFar = approved > 0 ? clampedPaid : null;
+
+            if (approved <= 0m) student.PaymentStatus = PaymentStatus.Unpaid;
+            else if (paidSum <= 0m) student.PaymentStatus = PaymentStatus.Unpaid;
+            else if (paidSum >= approved) student.PaymentStatus = PaymentStatus.Paid;
+            else student.PaymentStatus = PaymentStatus.InProgress;
+        }
+
     }
 }

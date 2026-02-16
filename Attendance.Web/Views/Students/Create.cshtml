@@ -1315,12 +1315,16 @@
                             شهریه مصوب شش‌ماهه (تومان)
                         </label>
 
-                        <input asp-for="ApprovedSixMonthTuition"
-                               id="ApprovedSixMonthTuition"
-                               type="text"
+                        <!-- ✅ ورودی نمایشی -->
+                        <input type="text"
+                               id="ApprovedSixMonthTuitionDisplay"
                                inputmode="numeric"
                                class="mt-1 block w-full rounded border px-3 py-3 text-left"
                                placeholder="مثلاً 1,500,000" />
+
+                        <!-- ✅ مقدار واقعی bindable (عدد خام بدون کاما) -->
+                        <input type="hidden" asp-for="ApprovedSixMonthTuition" id="ApprovedSixMonthTuition" />
+
                         <span asp-validation-for="ApprovedSixMonthTuition" class="text-rose-600 text-md mt-1 block"></span>
                     </div>
 
@@ -1760,14 +1764,34 @@
             }
 
             // ===== Three-digit formatting for tuition input =====
-            const tuitionInput = document.getElementById('ApprovedSixMonthTuition');
-            if (tuitionInput) {
-                tuitionInput.addEventListener('input', function () {
-                    const cursor = this.selectionStart;
-                    this.value = formatNumber(this.value);
-                    this.setSelectionRange(cursor, cursor);
-                });
-            }
+        const tuitionDisplay = document.getElementById('ApprovedSixMonthTuitionDisplay');
+        const tuitionHidden = document.getElementById('ApprovedSixMonthTuition');
+
+        function faToEn(input) {
+            const fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+            const en = ['0','1','2','3','4','5','6','7','8','9'];
+            for (let i = 0; i < 10; i++) input = input.replace(new RegExp(fa[i], 'g'), en[i]);
+            return input;
+        }
+
+        if (tuitionDisplay && tuitionHidden) {
+            tuitionDisplay.addEventListener('input', function () {
+                const cursor = this.selectionStart;
+
+                // 1) اعداد فارسی → انگلیسی
+                let val = faToEn(this.value);
+
+                // 2) فقط عدد
+                val = val.replace(/[^\d]/g, '');
+
+                // 3) مقدار خام برای ارسال
+                tuitionHidden.value = val;
+
+                // 4) نمایش با کاما
+                this.value = val ? val.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : '';
+                this.setSelectionRange(cursor, cursor);
+            });
+        }
 
             // ✅ InitialPaymentAmount logic (جایگزین PaidAmountSoFar / PaymentStatus)
             const initialPaymentHidden = document.getElementById('InitialPaymentAmount');
