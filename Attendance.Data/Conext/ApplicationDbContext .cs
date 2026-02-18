@@ -1,12 +1,13 @@
 ﻿                using Attendance.Data.Entities;
 using Attendance.Data.Entities.Attendance.Data.Entities;
+using Attendance.Data.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
 namespace Attendance.Data.Conext
 {
-    public class ApplicationDbContext : IdentityDbContext
+    public class ApplicationDbContext : IdentityDbContext<AppUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
@@ -20,6 +21,12 @@ namespace Attendance.Data.Conext
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // ---------- گذاری جهت بالابردن کلیه جستجوها و گزارشات Index عملیات  ----------
+            modelBuilder.Entity<StudentPayment>().HasIndex(x => x.StudentId);
+            modelBuilder.Entity<Student>().HasIndex(x => x.NationalCode);
+            modelBuilder.Entity<Student>().HasIndex(x => x.LastName);
+
 
             // ---------- عملیات محاسبه جدول پرداختی ها ----------
             modelBuilder.Entity<StudentPayment>(entity =>
@@ -61,31 +68,6 @@ namespace Attendance.Data.Conext
                 entity.Property(e => e.PaidAmountSoFar)
                       .HasColumnType("decimal(18,0)");
             });
-
-            //modelBuilder.Entity<StudentPayment>(entity =>
-            //{
-            //    entity.ToTable("StudentPayments");
-
-            //    entity.HasKey(x => x.Id);
-
-            //    entity.Property(x => x.Amount)
-            //          .HasColumnType("decimal(18,0)")
-            //          .IsRequired();
-
-            //    entity.Property(x => x.PaidAt)
-            //          .IsRequired();
-
-            //    entity.Property(x => x.Note)
-            //          .HasMaxLength(500);
-
-            //    entity.HasOne(x => x.Student)
-            //          .WithMany(s => s.Payments)
-            //          .HasForeignKey(x => x.StudentId)
-            //          .OnDelete(DeleteBehavior.Cascade);
-
-            //    entity.HasIndex(x => x.StudentId);
-            //    entity.HasIndex(x => x.PaidAt);
-            //});
 
             // ---------- AttendanceSession mapping ----------
             modelBuilder.Entity<AttendanceSession>(b =>

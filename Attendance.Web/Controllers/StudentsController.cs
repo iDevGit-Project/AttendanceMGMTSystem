@@ -39,113 +39,14 @@ namespace Attendance.Web.Controllers
             _hub = hub;
         }
 
-        //public async Task<IActionResult> Index(int page = 1, int pageSize = 5, string? search = null)
-        //{
-        //    if (page < 1) page = 1;
-        //    var allowedPageSizes = new[] { 5, 10, 25, 50 };
-        //    if (!allowedPageSizes.Contains(pageSize)) pageSize = 5;
-
-        //    // پایه query (برای لیست واقعی که نمایش می‌دهی)
-        //    var query = _db.Students.AsQueryable();
-
-        //    if (!string.IsNullOrWhiteSpace(search))
-        //    {
-        //        var q = search.Trim();
-        //        query = query.Where(s =>
-        //            s.FirstName.Contains(q) ||
-        //            s.LastName.Contains(q) ||
-        //            (s.NationalCode ?? "").Contains(q)
-        //        );
-        //    }
-
-        //    // ===== آمار واقعی از کل دیتابیس (نادیده گرفتن فیلترهای سراسری) =====
-        //    var totalStudents = await _db.Students.IgnoreQueryFilters().CountAsync();
-        //    var inactiveStudents = await _db.Students.IgnoreQueryFilters().CountAsync(s => !s.IsActive);
-        //    // ActiveStudents را ست نکن؛ در ViewModel محاسبه می‌شود.
-
-        //    // صفحه‌بندی برای نمایش لیست (با احترام به search)
-        //    var totalPages = (int)Math.Ceiling(totalStudents / (double)pageSize);
-        //    if (totalPages == 0) totalPages = 1;
-        //    if (page > totalPages) page = totalPages;
-
-        //    var pageEntities = await query
-        //        .Include(s => s.Class)
-        //        .OrderBy(s => s.LastName)
-        //        .Skip((page - 1) * pageSize)
-        //        .Take(pageSize)
-        //        .AsNoTracking()
-        //        .ToListAsync();
-
-        //    var students = pageEntities.Select(s => new StudentListItemViewModel
-        //    {
-        //        Id = s.Id,
-        //        Photo = s.PhotoPath ?? "/uploads/students/default.png",
-        //        FirstName = s.FirstName,
-        //        LastName = s.LastName,
-        //        NationalCode = s.NationalCode,
-        //        Grade = s.Grade,
-        //        SchoolName = s.SchoolName,
-        //        CoachName = s.CoachName,
-        //        IsActive = s.IsActive,
-        //        InactiveReason = s.InactiveReason,
-        //        ClassId = s.ClassId,
-        //        ClassName = s.Class != null ? s.Class.Name : "",
-        //        PaymentStatus = s.PaymentStatus,
-        //        EntryDateShamsi = PersianDateConverter.ToShamsiString(s.EntryDate),
-        //        BirthDateShamsi = PersianDateConverter.ToShamsiString(s.BirthDate),
-        //        WorkgroupName = s.WorkgroupName,
-        //        ConsentForm = s.ConsentForm,
-        //        StudentInterviewForm = s.StudentInterviewForm,
-        //        ParentInterviewForm = s.ParentInterviewForm,
-        //        TalentTest = s.TalentTest,
-        //        PsychologyForm = s.PsychologyForm,
-        //        IQTest = s.IQTest,
-        //        WarkTest = s.WarkTest,
-
-        //        // === new fields (جدید اضافه‌شده) ===
-        //        HomeAddress = s.HomeAddress,
-        //        StudentPhone = s.StudentPhone,
-        //        FatherPhone = s.FatherPhone,
-        //        MotherPhone = s.MotherPhone,
-        //        IsParentInEitaa = s.IsParentInEitaa,
-        //        FatherJob = s.FatherJob,
-        //        MotherJob = s.MotherJob,
-        //        PaidAmountSoFar = s.PaidAmountSoFar,
-        //        OwnershipStatus = s.OwnershipStatus,
-        //        LastAverageScore = s.LastAverageScore,
-        //        LastAverageDescription = s.LastAverageDescription,
-        //        ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
-
-        //    }).ToList();
-
-        //    var vm = new StudentsIndexViewModel
-        //    {
-        //        Students = students,
-        //        TotalStudents = totalStudents,
-        //        InactiveStudents = inactiveStudents,
-        //        Page = page,
-        //        PageSize = pageSize,
-        //        TotalPages = totalPages,
-        //        Search = search
-        //    };
-
-        //    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
-        //    {
-        //        return PartialView("Index", vm);
-        //    }
-
-        //    return View(vm);
-        //}
-
         public async Task<IActionResult> Index(int page = 1, int pageSize = 5, string? search = null)
         {
             if (page < 1) page = 1;
             var allowedPageSizes = new[] { 5, 10, 25, 50 };
             if (!allowedPageSizes.Contains(pageSize)) pageSize = 5;
 
-            // پایه query (لیست واقعی)
+            // ===== Query پایه =====
             var query = _db.Students
-                .Include(s => s.Class)
                 .AsNoTracking()
                 .AsQueryable();
 
@@ -159,67 +60,142 @@ namespace Attendance.Web.Controllers
                 );
             }
 
-            // ================== آمار ==================
-            // آمار کل از کل دیتابیس (نه search)
+            // ===== آمار کل سیستم (IgnoreQueryFilters) =====
             var totalStudents = await _db.Students.IgnoreQueryFilters().CountAsync();
             var inactiveStudents = await _db.Students.IgnoreQueryFilters().CountAsync(s => !s.IsActive);
 
-            // ================== Pagination صحیح ==================
-            var filteredCount = await query.CountAsync(); // تعداد بعد از search
+            // ===== تعداد آیتم‌های همین لیست (با search) =====
+            var totalCountForList = await query.CountAsync();
 
-            var totalPages = (int)Math.Ceiling(filteredCount / (double)pageSize);
+            var totalPages = (int)Math.Ceiling(totalCountForList / (double)pageSize);
             if (totalPages == 0) totalPages = 1;
             if (page > totalPages) page = totalPages;
 
-            var pageEntities = await query
+            // ===== صفحه فعلی: فقط فیلدهای لازم =====
+            var pageItems = await query
                 .OrderBy(s => s.LastName)
-                .ThenBy(s => s.FirstName)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.PhotoPath,
+                    s.FirstName,
+                    s.LastName,
+                    s.NationalCode,
+                    s.Grade,
+                    s.SchoolName,
+                    s.CoachName,
+                    s.IsActive,
+                    s.InactiveReason,
+                    s.EntryDate,
+                    s.BirthDate,
+                    s.WorkgroupName,
+                    s.ConsentForm,
+                    s.StudentInterviewForm,
+                    s.ParentInterviewForm,
+                    s.TalentTest,
+                    s.PsychologyForm,
+                    s.IQTest,
+                    s.WarkTest,
+
+                    s.HomeAddress,
+                    s.StudentPhone,
+                    s.FatherPhone,
+                    s.MotherPhone,
+                    s.IsParentInEitaa,
+                    s.FatherJob,
+                    s.MotherJob,
+                    s.OwnershipStatus,
+                    s.LastAverageScore,
+                    s.LastAverageDescription,
+
+                    s.ApprovedSixMonthTuition,
+
+                    // اگر Navigation Class دارید:
+                    ClassName = s.Class != null ? s.Class.Name : "",
+                    s.ClassId,
+                })
                 .ToListAsync();
 
-            var students = pageEntities.Select(s => new StudentListItemViewModel
+            // ===== فقط StudentId های همین صفحه =====
+            var ids = pageItems.Select(x => x.Id).ToList();
+
+            // ===== Aggregate پرداخت‌ها برای همین صفحه (یک Query) =====
+            var paidMap = await _db.StudentPayments
+                .AsNoTracking()
+                .Where(p => ids.Contains(p.StudentId))
+                .GroupBy(p => p.StudentId)
+                .Select(g => new
+                {
+                    StudentId = g.Key,
+                    PaidSum = g.Sum(x => (decimal?)x.Amount) ?? 0m
+                })
+                .ToDictionaryAsync(x => x.StudentId, x => x.PaidSum);
+
+            // ===== ساخت VM + محاسبه وضعیت پرداخت در حافظه =====
+            var students = pageItems.Select(s =>
             {
-                Id = s.Id,
-                Photo = s.PhotoPath ?? "/uploads/students/default.png",
-                FirstName = s.FirstName,
-                LastName = s.LastName,
-                NationalCode = s.NationalCode,
-                Grade = s.Grade,
-                SchoolName = s.SchoolName,
-                CoachName = s.CoachName,
-                IsActive = s.IsActive,
-                InactiveReason = s.InactiveReason,
-                ClassId = s.ClassId,
-                ClassName = s.Class?.Name ?? "",
+                var approved = s.ApprovedSixMonthTuition ?? 0m;
+                paidMap.TryGetValue(s.Id, out var paidSum);
 
-                // ✅ Cache-based payment (سریع برای لیست)
-                PaymentStatus = s.PaymentStatus,
-                PaidAmountSoFar = s.PaidAmountSoFar,
-                ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
+                // clamp برای نمایش
+                var clampedPaid = (approved > 0 && paidSum > approved) ? approved : paidSum;
+                decimal? paidSoFarNullable = clampedPaid > 0 ? clampedPaid : null;
 
-                EntryDateShamsi = PersianDateConverter.ToShamsiString(s.EntryDate),
-                BirthDateShamsi = PersianDateConverter.ToShamsiString(s.BirthDate),
+                PaymentStatus status;
+                if (approved <= 0)
+                    status = PaymentStatus.Unpaid;
+                else if (clampedPaid <= 0)
+                    status = PaymentStatus.Unpaid;
+                else if (clampedPaid >= approved)
+                    status = PaymentStatus.Paid;
+                else
+                    status = PaymentStatus.InProgress;
 
-                WorkgroupName = s.WorkgroupName,
-                ConsentForm = s.ConsentForm,
-                StudentInterviewForm = s.StudentInterviewForm,
-                ParentInterviewForm = s.ParentInterviewForm,
-                TalentTest = s.TalentTest,
-                PsychologyForm = s.PsychologyForm,
-                IQTest = s.IQTest,
-                WarkTest = s.WarkTest,
+                return new StudentListItemViewModel
+                {
+                    Id = s.Id,
+                    Photo = s.PhotoPath ?? "/uploads/students/default.png",
+                    FirstName = s.FirstName,
+                    LastName = s.LastName,
+                    NationalCode = s.NationalCode,
+                    Grade = s.Grade,
+                    SchoolName = s.SchoolName,
+                    CoachName = s.CoachName,
+                    IsActive = s.IsActive,
+                    InactiveReason = s.InactiveReason,
+                    ClassId = s.ClassId,
+                    ClassName = s.ClassName,
 
-                HomeAddress = s.HomeAddress,
-                StudentPhone = s.StudentPhone,
-                FatherPhone = s.FatherPhone,
-                MotherPhone = s.MotherPhone,
-                IsParentInEitaa = s.IsParentInEitaa,
-                FatherJob = s.FatherJob,
-                MotherJob = s.MotherJob,
-                OwnershipStatus = s.OwnershipStatus,
-                LastAverageScore = s.LastAverageScore,
-                LastAverageDescription = s.LastAverageDescription,
+                    EntryDateShamsi = PersianDateConverter.ToShamsiString(s.EntryDate),
+                    BirthDateShamsi = PersianDateConverter.ToShamsiString(s.BirthDate),
+                    WorkgroupName = s.WorkgroupName,
+
+                    ConsentForm = s.ConsentForm,
+                    StudentInterviewForm = s.StudentInterviewForm,
+                    ParentInterviewForm = s.ParentInterviewForm,
+                    TalentTest = s.TalentTest,
+                    PsychologyForm = s.PsychologyForm,
+                    IQTest = s.IQTest,
+                    WarkTest = s.WarkTest,
+
+                    HomeAddress = s.HomeAddress,
+                    StudentPhone = s.StudentPhone,
+                    FatherPhone = s.FatherPhone,
+                    MotherPhone = s.MotherPhone,
+                    IsParentInEitaa = s.IsParentInEitaa,
+                    FatherJob = s.FatherJob,
+                    MotherJob = s.MotherJob,
+                    OwnershipStatus = s.OwnershipStatus,
+                    LastAverageScore = s.LastAverageScore,
+                    LastAverageDescription = s.LastAverageDescription,
+
+                    // ✅ منبع حقیقت: StudentPayments
+                    ApprovedSixMonthTuition = s.ApprovedSixMonthTuition,
+                    PaidAmountSoFar = paidSoFarNullable,
+                    PaymentStatus = status
+                };
             }).ToList();
 
             var vm = new StudentsIndexViewModel

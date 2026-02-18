@@ -1,36 +1,92 @@
 ﻿using Attendance.Data.Conext;
+using Attendance.Data.Identity;
 using Attendance.Web.Hubs;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
-using Microsoft.Data.SqlClient;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 
-
 var builder = WebApplication.CreateBuilder(args);
-// ---------- DbContext & Identity ----------
+
+// ==============================
+// DbContext
+// ==============================
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Memory cache
-builder.Services.AddMemoryCache();
+// ==============================
+// Identity (ONLY ONCE) - AppUser
+// ==============================
+builder.Services
+    .AddIdentity<AppUser, IdentityRole>(options =>
+    {
+        // Password policy
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredLength = 6;
 
-builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
-{
-    options.Password.RequireDigit = false;
-    options.Password.RequireUppercase = false;
-    // تنظیمات دیگر رمز عبور و حساب کاربری را این‌جا قرار دهید
-})
+        // Lockout policy
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+
+        // چون فعلاً احراز هویت بر اساس ایمیل نداریم
+        options.User.RequireUniqueEmail = false;
+    })
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddDefaultTokenProviders()
-    .AddDefaultUI();
+    .AddDefaultTokenProviders();
 
-// ---------- MVC/Razor + runtime compilation (برای توسعه) ----------
+// اگر از صفحات آماده Identity UI استفاده می‌کنی (Login/Register آماده):
+// این خط را نگه دار. اگر خودت صفحه Login داری و UI پیش‌فرض نمی‌خواهی، می‌تونی حذفش کنی.
+builder.Services.AddRazorPages();
+
+// Cookie settings (Security)
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+
+    options.Cookie.Name = "Attendance.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+
+    options.SlidingExpiration = true;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
+});
+
+// هستیم HSTS در زمانی که بخواهیم بر روی دامنه واقعی پروژه اجرا شود، نیازمند اجرای سرویس امنیتی 
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+    options.Preload = true;
+});
+
+// ==============================
+// MVC
+// ==============================
 builder.Services.AddControllersWithViews();
 
-// ---------- Localization (فارسی/RTL) ----------
+// ==============================
+// Localization (fa-IR)
+// ==============================
 builder.Services.AddLocalization();
 var supportedCultures = new[] { new CultureInfo("fa-IR") };
+
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
     options.DefaultRequestCulture = new RequestCulture("fa-IR");
@@ -38,15 +94,34 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     options.SupportedUICultures = supportedCultures;
 });
 
-// ---------- All Register Services ----------
+// ==============================
+// Other services
+// ==============================
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<Attendance.Web.Services.FileService>();
+
+// SignalR
 builder.Services.AddSignalR();
 
-// اگر cross-origin داری (مثلاً client روی پورت متفاوت)، اضافه کن:
+// HTTPS Port اجباری کردن کاربر به بازشدن سایت با
+builder.Services.AddHttpsRedirection(options =>
+{
+    options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
+    options.HttpsPort = 443;
+});
+
+// ها در برنامه Post Method امن کردن کلیه عملیات 
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+
+// CORS (اگر واقعاً cross-origin داری)
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowLocal",
-        policy => policy
+    options.AddPolicy("AllowLocal", policy =>
+        policy
             .WithOrigins("https://localhost:7063", "https://localhost:44357")
             .AllowAnyHeader()
             .AllowAnyMethod()
@@ -55,34 +130,92 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// ==============================
+// Pipeline
+// ==============================
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+//  .نکنیم HTTPS برای زمانی که میخواهیم کاربر را اجبار به بازکردن پورت 
+//app.UseHttpsRedirection();
+
 app.UseStaticFiles();
 
-// ---------- Localization middleware ----------
-var requestLocalizationOptions = app.Services.GetService<Microsoft.Extensions.Options.IOptions<RequestLocalizationOptions>>()?.Value;
-if (requestLocalizationOptions != null)
+// ===== Security Headers + CSP (single middleware) =====
+app.Use(async (context, next) =>
 {
-    app.UseRequestLocalization(requestLocalizationOptions);
+    // جلوگیری از MIME sniffing
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+    // جلوگیری از Clickjacking
+    // فقط SAMEORIGIN یا DENY معتبر است
+    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+
+    // محدود کردن ارسال referrer
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+
+    // Permissions Policy (نام قبلی Feature-Policy)
+    context.Response.Headers["Permissions-Policy"] =
+        "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
+
+    // ---- CSP ----
+    if (app.Environment.IsDevelopment())
+    {
+        // Dev: برای inline scriptها و ابزارهای توسعه (hot reload / browser refresh) آزادتر
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self'; " +
+            "base-uri 'self'; " +
+            "object-src 'none'; " +
+            "frame-ancestors 'self'; " +
+            "img-src 'self' data: blob:; " +
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+            "connect-src 'self' https: wss: ws: http:;";
+    }
+    else
+    {
+        // Prod: سخت‌گیرانه‌تر (بدون unsafe-inline در script)
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self'; " +
+            "base-uri 'self'; " +
+            "object-src 'none'; " +
+            "frame-ancestors 'self'; " +
+            "img-src 'self' data: blob:; " +
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+            "script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+            "connect-src 'self' https: wss:;";
+    }
+
+    await next();
+});
+
+// Localization middleware
+var locOptions = app.Services
+    .GetService<Microsoft.Extensions.Options.IOptions<RequestLocalizationOptions>>()?.Value;
+
+if (locOptions != null)
+{
+    app.UseRequestLocalization(locOptions);
 }
 
-// ---------- Routing / CORS / Auth ----------
 app.UseRouting();
+
+// CORS باید بین UseRouting و UseAuthentication/Authorization باشد
 app.UseCors("AllowLocal");
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-// ** Map Hub **
+// SignalR Hub
 app.MapHub<StudentsHub>("/hubs/studentHub");
 
-// Map controller routes (single place)
+// اگر RazorPages (Identity UI) را فعال نگه داشتی:
+app.MapRazorPages();
+
+// MVC routes
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
