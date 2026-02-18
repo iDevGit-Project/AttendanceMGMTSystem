@@ -15,8 +15,6 @@ namespace Attendance.Data.VModels.Accounts
         [Required(ErrorMessage = "رمز عبور الزامی است.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
-
         public bool RememberMe { get; set; }
     }
-
 }

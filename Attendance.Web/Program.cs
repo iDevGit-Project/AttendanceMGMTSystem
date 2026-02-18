@@ -1,9 +1,13 @@
 ﻿using Attendance.Data.Conext;
 using Attendance.Data.Identity;
 using Attendance.Web.Hubs;
+using Attendance.Web.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 
@@ -15,11 +19,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // اگر هاستت مشخصه، بهتره KnownProxies / KnownNetworks تعریف کنی
+    // فعلاً برای شروع می‌تونیم Clear کنیم تا جلو IP قفل نشه:
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+builder.Services.AddHttpContextAccessor();
+
 // ==============================
 // Identity (ONLY ONCE) - AppUser
 // ==============================
-builder.Services
-    .AddIdentity<AppUser, IdentityRole>(options =>
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
     {
         // Password policy
         options.Password.RequireDigit = true;
@@ -113,7 +128,31 @@ builder.Services.AddHttpsRedirection(options =>
 // ها در برنامه Post Method امن کردن کلیه عملیات 
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    var policy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+    options.Filters.Add(new AuthorizeFilter(policy));
+});
+
+//builder.Services.AddControllersWithViews(options =>
+//{
+//    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+//});
+
+// رجیستر کردن سرویس های پیامکی + تست دیباگ پنل پیامکی
+builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavenegar"));
+builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto;
+
+    // اگر پروکسی/لودبالانسر داری و IPهاش رو نمی‌دونی،
+    // این دو خط باعث میشه بلاک نشه (در اکثر هاست‌ها لازم میشه)
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
 });
 
 
@@ -205,8 +244,24 @@ app.UseRouting();
 
 // CORS باید بین UseRouting و UseAuthentication/Authorization باشد
 app.UseCors("AllowLocal");
-
+app.UseForwardedHeaders();
 app.UseAuthentication();
+
+//  ساخت حسابهای کاربری به ظور پیش فرض در پایگاه داده بر اساس: 
+await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
+
+app.MapGet("/", async (HttpContext ctx) =>
+{
+    if (ctx.User?.Identity?.IsAuthenticated == true)
+    {
+        ctx.Response.Redirect("/Home/Index");
+    }
+    else
+    {
+        ctx.Response.Redirect("/Account/Login");
+    }
+    await Task.CompletedTask;
+});
 app.UseAuthorization();
 
 // SignalR Hub

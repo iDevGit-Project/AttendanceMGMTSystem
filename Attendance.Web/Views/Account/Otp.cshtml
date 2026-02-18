@@ -1,0 +1,60 @@
+﻿@using Attendance.Data.VModels.Accounts
+@model OtpRequestViewModel
+@{
+    ViewData["Title"] = "ورود با کد پیامکی";
+    var returnUrl = (string?)ViewBag.ReturnUrl;
+}
+<!-- کارت و هدر -->
+<div class="bg-white rounded-lg border p-6 space-y-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800 mb-3">ورود به سیستم از طریق پنل پیامک</h2>
+            <p class="text-md text-slate-500">لطفاً جهت ورود به سیستم، شماره موبایل خود را وارد نمایید.</p>
+        </div>
+    </div>
+    @* فقط پیام (بدون redirect) *@
+    @if (TempData["NotifyType"] != null)
+    {
+        <div id="loginNotify"
+             data-type="@TempData["NotifyType"]"
+             data-message="@TempData["NotifyMessage"]">
+        </div>
+    }
+
+
+    <div asp-validation-summary="ModelOnly" class="text-rose-700 text-sm"></div>
+    @if (TempData["SuccessMessage"] is string s && !string.IsNullOrWhiteSpace(s))
+    {
+        <div class="bg-emerald-50 text-emerald-800 text-sm font-bold p-3 rounded">@s</div>
+    }
+    @if (TempData["ErrorMessage"] is string e && !string.IsNullOrWhiteSpace(e))
+    {
+        <div class="bg-rose-50 text-rose-800 text-sm font-bold p-3 rounded">@e</div>
+    }
+
+    <div asp-validation-summary="ModelOnly" class="text-rose-700 text-sm"></div>
+
+    <form asp-action="Otp" method="post" class="space-y-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+        <div>
+            <input asp-for="PhoneNumber" class="mt-1 w-full rounded border px-3 py-2 text-sm" placeholder="شماره موبایل خود را وارد نمایید." />
+            <span asp-validation-for="PhoneNumber" class="text-rose-600 text-sm"></span>
+        </div>
+        <div class="flex items-center justify-center gap-4 mt-6">
+            <div class="flex items-center aligap-3">
+                <button type="submit" class="inline-block px-4 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition">
+                    ارسال کد تایید
+                </button>
+            </div>
+            <div>
+                <a asp-action="Login" asp-route-returnUrl="@returnUrl" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">انصراف و بازگشت</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section OTPStudentsScripts {
+    <partial name="_ValidationScriptsPartial" />
+}

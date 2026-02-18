@@ -1,0 +1,48 @@
+﻿@using Attendance.Data.VModels.Accounts
+@model OtpVerifyViewModel
+@{
+    ViewData["Title"] = "تایید کد پیامکی";
+}
+
+<div class="max-w-md mx-auto bg-white border rounded-lg p-6 space-y-4">
+    <div class="text-center">
+        <h1 class="text-xl font-extrabold text-slate-800">تایید کد</h1>
+        <p class="text-sm text-slate-500 mt-1">کد ارسال‌شده را وارد کنید</p>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="text-rose-700 text-sm"></div>
+
+    <form asp-action="OtpVerify" method="post" class="space-y-4">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" asp-for="PhoneNumber" />
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div>
+            <label asp-for="Code" class="block text-sm font-bold text-slate-700">کد تایید</label>
+            <input asp-for="Code" inputmode="numeric"
+                   class="mt-1 w-full rounded border px-3 py-2 text-center text-sm tracking-widest"
+                   placeholder="مثلاً 123456" />
+            <span asp-validation-for="Code" class="text-rose-600 text-sm"></span>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-slate-700">
+            <input asp-for="RememberMe" type="checkbox" class="h-4 w-4" />
+            مرا به خاطر بسپار
+        </label>
+
+        <button type="submit"
+                class="w-full bg-teal-600 text-white font-bold py-2 rounded hover:bg-teal-700 transition">
+            ورود
+        </button>
+
+        <a asp-action="Otp" asp-route-returnUrl="@Model.ReturnUrl"
+           class="block text-center text-sm font-bold text-slate-700 hover:text-slate-900">
+            ارسال مجدد کد
+        </a>
+    </form>
+</div>
+
+@section OTPVerifyCodeStudentsScripts {
+    <partial name="_ValidationScriptsPartial" />
+}

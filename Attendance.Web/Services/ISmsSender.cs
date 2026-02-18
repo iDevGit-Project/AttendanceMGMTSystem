@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Attendance.Data.Services
+namespace Attendance.Web.Services
 {
     public interface ISmsSender
     {

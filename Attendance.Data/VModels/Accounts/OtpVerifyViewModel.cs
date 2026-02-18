@@ -10,13 +10,14 @@ namespace Attendance.Data.VModels.Accounts
     public class OtpVerifyViewModel
     {
         [Required]
-        public string Username { get; set; } = "";
+        public string PhoneNumber { get; set; } = "";
 
         [Required(ErrorMessage = "کد تایید الزامی است.")]
-        [StringLength(6, MinimumLength = 4, ErrorMessage = "کد تایید نامعتبر است.")]
+        [Display(Name = "کد تایید")]
+        [StringLength(8, MinimumLength = 4, ErrorMessage = "کد تایید نامعتبر است.")]
         public string Code { get; set; } = "";
-
         public bool RememberMe { get; set; }
         public string? ReturnUrl { get; set; }
     }
+
 }
