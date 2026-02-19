@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
+using PayamakCore;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -140,10 +141,12 @@ builder.Services.AddControllersWithViews(options =>
 //});
 
 // رجیستر کردن سرویس های پیامکی + تست دیباگ پنل پیامکی
-builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavenegar"));
-builder.Services.AddHttpClient(nameof(KavenegarSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
-builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
+builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Melipayamak"));
+builder.Services.AddHttpClient(nameof(MelipayamakSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
+builder.Services.AddScoped<ISmsSender, MelipayamakSmsSender>();
 
+// رجیستر کردن سرویس ملی پیامک
+builder.Services.AddPayamakService();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
