@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.Text.RegularExpressions;
 
 namespace Attendance.Web.Controllers
@@ -50,6 +51,140 @@ namespace Attendance.Web.Controllers
             return await _userManager.IsInRoleAsync(user, "Developer")
                 || await _userManager.IsInRoleAsync(user, "Admin");
         }
+
+        // =========================
+        // AJAX: Request OTP by Phone
+        // URL: POST /Account/OtpRequestAjax
+        // =========================
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OtpRequestAjax([FromForm] string phoneNumber, [FromForm] string? returnUrl = null)
+        {
+            // پیام عمومی ضد user-enumeration (همیشه همین پیام را به کاربر بده)
+            const string publicMessage = "اگر شماره صحیح باشد، کد تایید ارسال می‌شود.";
+
+            try
+            {
+                // 1) نرمال‌سازی شماره
+                var phone = NormalizeIranMobile(phoneNumber);
+
+                // اگر کاربر شماره خالی/نامعتبر زد، باز هم پیام عمومی بده (نذار بفهمه چی غلطه)
+                if (string.IsNullOrWhiteSpace(phone) || phone.Length < 10)
+                    return Ok(new { ok = true, message = publicMessage });
+
+                // 2) Rate Limit ساده (پیشنهادی)
+                // هر شماره هر 60 ثانیه فقط یک درخواست
+                // (برای کامل شدن این بخش باید IMemoryCache در DI داشته باشی: builder.Services.AddMemoryCache();)
+                var cache = HttpContext.RequestServices.GetService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
+                if (cache != null)
+                {
+                    var key = $"otp:req:{phone}";
+                    if (cache.TryGetValue(key, out _))
+                        return Ok(new { ok = true, message = publicMessage });
+
+                    cache.Set(key, true, TimeSpan.FromSeconds(60));
+                }
+
+                // 3) پیدا کردن کاربر با همین شماره
+                // نکته مهم: PhoneNumber را در DB نرمال ذخیره کن (همان NormalizeIranMobile)
+                var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone);
+
+                // nextUrl را حتی در حالت عمومی هم برگردانیم
+                // (تا کاربر بعد از ارسال پیامک وارد صفحه تایید شود)
+                var safeReturnUrl = (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) ? returnUrl : Url.Content("~/");
+                var nextUrl = Url.Action("OtpVerify", "Account", new { phoneNumber = phone, returnUrl = safeReturnUrl });
+
+                // 4) اگر کاربر نبود => پیام عمومی
+                if (user == null)
+                    return Ok(new { ok = true, message = publicMessage, nextUrl });
+
+                // 5) فقط Developer/Admin مجازند
+                var isDev = await _userManager.IsInRoleAsync(user, "Developer");
+                var isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
+                if (!isDev && !isAdmin)
+                    return Ok(new { ok = true, message = publicMessage, nextUrl });
+
+                // 6) تولید OTP (TwoFactorToken)
+                // اگر می‌خواهی خطاهای عجیب نگیری، بهتر است این را همیشه داشته باشی:
+                // builder.Services.AddIdentity<AppUser, IdentityRole>().AddDefaultTokenProviders();
+                var code = await _userManager.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultPhoneProvider);
+
+                // 7) ارسال SMS (در سرویس شما token می‌فرستیم)
+                await _sms.SendAsync(phone, code);
+
+                // 8) خروجی موفق
+                // نکته: برای جلوگیری از user-enumeration می‌توانی message را همان publicMessage نگه داری.
+                // ولی چون خودت می‌خواهی UI مرحله‌ای و شفاف باشد، "کد ارسال شد" را برمی‌گردانیم.
+                return Ok(new
+                {
+                    ok = true,
+                    message = "کد تایید ارسال شد.",
+                    nextUrl
+                });
+            }
+            catch (Exception ex)
+            {
+                // برای SWAL
+                // در Production بهتره detail را ندهی (امنیتی). می‌تونی فقط در Development برگردانی.
+                var isDevEnv = HttpContext.RequestServices.GetService<IWebHostEnvironment>()?.IsDevelopment() == true;
+
+                return StatusCode(500, new
+                {
+                    ok = false,
+                    message = "خطای سرور",
+                    detail = isDevEnv ? ex.Message : null
+                });
+            }
+        }
+
+
+        // =========================
+        // AJAX: Verify OTP by Phone
+        // URL: POST /Account/OtpVerifyAjax
+        // =========================
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OtpVerifyAjax([FromForm] string phoneNumber, [FromForm] string code, [FromForm] bool rememberMe, [FromForm] string? returnUrl)
+        {
+            try
+            {
+                var phone = NormalizeIranMobile(phoneNumber);
+                var cleanCode = NormalizeOtpCode(code);
+
+                var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone);
+
+                // پیام عمومی
+                if (user == null)
+                    return Ok(new { ok = false, message = "کد تایید نامعتبر است." });
+
+                var allowed =
+                    await _userManager.IsInRoleAsync(user, "Developer") ||
+                    await _userManager.IsInRoleAsync(user, "Admin");
+
+                if (!allowed)
+                    return Ok(new { ok = false, message = "کد تایید نامعتبر است." });
+
+                var valid = await _userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultPhoneProvider, cleanCode);
+
+                if (!valid)
+                    return Ok(new { ok = false, message = "کد تایید نامعتبر است." });
+
+                await _signInManager.SignInAsync(user, isPersistent: rememberMe);
+
+                var redirect = (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    ? returnUrl
+                    : Url.Content("~/");
+
+                return Ok(new { ok = true, message = "ورود با موفقیت انجام شد.", redirect });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { ok = false, message = "خطای سرور", detail = ex.Message });
+            }
+        }
+
 
         // -------- OTP: Step 1 (Request) --------
         [HttpGet]
@@ -114,6 +249,175 @@ namespace Attendance.Web.Controllers
             TempData["SuccessMessage"] = genericMsg;
             return RedirectToAction(nameof(OtpVerify), new { phoneNumber = phone, returnUrl, rememberMe = model.RememberMe });
         }
+
+        // =========================
+        // OTP by PHONE: Step 1 (Request)
+        // =========================
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult OtpByPhone(string? returnUrl = null)
+        {
+            ViewBag.ReturnUrl = returnUrl;
+            return View(new OtpRequestByPhoneViewModel());
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OtpByPhone(OtpRequestByPhoneViewModel model, string? returnUrl = null)
+        {
+            ViewBag.ReturnUrl = returnUrl;
+
+            if (!ModelState.IsValid)
+            {
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "شماره موبایل معتبر نیست.";
+                TempData["NotifyRedirect"] = "";
+                return View(model);
+            }
+
+            var phone = NormalizeIranMobile(model.PhoneNumber);
+
+            // پیدا کردن کاربر با موبایل (بدون لو دادن نتیجه)
+            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone);
+
+            // پیام عمومی ضد Enumeration
+            TempData["NotifyType"] = "success";
+            TempData["NotifyMessage"] = "اگر شماره صحیح باشد، کد تایید ارسال می‌شود.";
+            TempData["NotifyRedirect"] = "";
+
+            // همیشه به مرحله Verify برو (حتی اگر user=null) تا اطلاعات لو نره
+            if (user == null)
+            {
+                return RedirectToAction(nameof(OtpVerifyByPhone), new { phoneNumber = phone, returnUrl });
+            }
+
+            // فقط Developer/Admin مجازند
+            var isAllowed =
+                await _userManager.IsInRoleAsync(user, "Developer") ||
+                await _userManager.IsInRoleAsync(user, "Admin");
+
+            if (!isAllowed)
+            {
+                // باز هم پیام عمومی
+                return RedirectToAction(nameof(OtpVerifyByPhone), new { phoneNumber = phone, returnUrl });
+            }
+
+            // اگر شماره تایید نشده، (اختیاری) می‌تونی اجازه ندی؛
+            // ولی چون OTP هدفش تایید شماره است، ما اجازه میدیم ارسال انجام شود.
+            // اگر خواستی سخت‌گیرانه کنی: if(!user.PhoneNumberConfirmed) ...
+
+            // تولید توکن OTP با Provider تلفن
+            var code = await _userManager.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultPhoneProvider);
+
+            // ارسال پیامک: در Lookup فقط token می‌فرستی (سرویس شما messageOrToken می‌گیره)
+            await _sms.SendAsync(phone, code);
+
+            // به صفحه ورود کد هدایت کن
+            return RedirectToAction(nameof(OtpVerifyByPhone), new { phoneNumber = phone, returnUrl });
+        }
+
+        // =========================
+        // OTP by PHONE: Step 2 (Verify)
+        // =========================
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult OtpVerifyByPhone(string phoneNumber, string? returnUrl = null)
+        {
+            return View(new OtpVerifyByPhoneViewModel
+            {
+                PhoneNumber = NormalizeIranMobile(phoneNumber),
+                ReturnUrl = returnUrl
+            });
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OtpVerifyByPhone(OtpVerifyByPhoneViewModel model)
+        {
+            model.PhoneNumber = NormalizeIranMobile(model.PhoneNumber);
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == model.PhoneNumber);
+
+            // پیام عمومی
+            if (user == null)
+            {
+                ModelState.AddModelError("", "کد تایید نامعتبر است.");
+                return View(model);
+            }
+
+            // فقط Developer/Admin مجازند
+            var isAllowed =
+                await _userManager.IsInRoleAsync(user, "Developer") ||
+                await _userManager.IsInRoleAsync(user, "Admin");
+
+            if (!isAllowed)
+            {
+                ModelState.AddModelError("", "کد تایید نامعتبر است.");
+                return View(model);
+            }
+
+            var code = NormalizeOtpCode(model.Code);
+
+            var isValid = await _userManager.VerifyTwoFactorTokenAsync(
+                user, TokenOptions.DefaultPhoneProvider, code);
+
+            if (!isValid)
+            {
+                ModelState.AddModelError("", "کد تایید نامعتبر است.");
+                return View(model);
+            }
+
+            // ورود نهایی
+            await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+
+            // پیام موفق + ریدایرکت امن
+            var safeReturn = (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+                ? model.ReturnUrl
+                : Url.Content("~/");
+
+            TempData["NotifyType"] = "success";
+            TempData["NotifyMessage"] = "ورود با موفقیت انجام شد. در حال انتقال...";
+            TempData["NotifyRedirect"] = safeReturn;
+
+            // اینجا View را برگردان تا SWAL اجرا شود (مثل Login)
+            return View(model);
+        }
+
+        // =========================
+        // Helpers
+        // =========================
+        private static string NormalizeIranMobile(string input)
+        {
+            var s = (input ?? "").Trim();
+            s = ConvertFaDigitsToEn(s);
+            s = Regex.Replace(s, @"\D", "");
+
+            if (s.StartsWith("0098")) s = "0" + s.Substring(4);
+            else if (s.StartsWith("98")) s = "0" + s.Substring(2);
+
+            return s;
+        }
+
+        private static string NormalizeOtpCode(string input)
+        {
+            var s = (input ?? "").Trim();
+            s = ConvertFaDigitsToEn(s);
+            s = Regex.Replace(s, @"\D", ""); // فقط رقم
+            return s;
+        }
+
+        private static string ConvertFaDigitsToEn(string s)
+        {
+            return (s ?? "")
+                .Replace("۰", "0").Replace("۱", "1").Replace("۲", "2").Replace("۳", "3").Replace("۴", "4")
+                .Replace("۵", "5").Replace("۶", "6").Replace("۷", "7").Replace("۸", "8").Replace("۹", "9");
+        }
+
 
         // -------- OTP: Step 2 (Verify) --------
         [HttpGet]

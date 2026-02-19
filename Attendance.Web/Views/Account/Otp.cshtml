@@ -1,6 +1,40 @@
 ﻿@using Attendance.Data.VModels.Accounts
 @model OtpRequestViewModel
 @{
+    ViewData["Title"] = "ورود پیامکی";
+    var returnUrl = (string?)ViewBag.ReturnUrl;
+}
+
+<div class="max-w-md mx-auto bg-white border rounded-lg p-6 space-y-4">
+    <div class="text-center">
+        <h1 class="text-xl font-extrabold text-slate-800">ورود با کد پیامکی</h1>
+        <p class="text-sm text-slate-500 mt-1">شماره موبایل را وارد کنید</p>
+    </div>
+
+    <form id="otpForm" class="space-y-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+        <div>
+            <label class="block text-sm font-bold text-slate-700">شماره موبایل</label>
+            <input name="phoneNumber" class="mt-1 w-full rounded border px-3 py-2 text-sm" placeholder="مثلاً 0912xxxxxxx" />
+        </div>
+
+        <button type="submit"
+                class="w-full bg-teal-600 text-white font-bold py-2 rounded hover:bg-teal-700 transition">
+            ارسال کد
+        </button>
+    </form>
+</div>
+
+@section OTPStudentsScripts {
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script src="~/js/auth/otp.request.swal.js" asp-append-version="true"></script>
+}
+
+@* @using Attendance.Data.VModels.Accounts
+@model OtpRequestViewModel
+@{
     ViewData["Title"] = "ورود با کد پیامکی";
     var returnUrl = (string?)ViewBag.ReturnUrl;
 }
@@ -12,7 +46,6 @@
             <p class="text-md text-slate-500">لطفاً جهت ورود به سیستم، شماره موبایل خود را وارد نمایید.</p>
         </div>
     </div>
-    @* فقط پیام (بدون redirect) *@
     @if (TempData["NotifyType"] != null)
     {
         <div id="loginNotify"
@@ -58,3 +91,5 @@
 @section OTPStudentsScripts {
     <partial name="_ValidationScriptsPartial" />
 }
+ *@
+ 
