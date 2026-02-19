@@ -141,7 +141,9 @@ builder.Services.AddControllersWithViews(options =>
 
 // رجیستر کردن سرویس های پیامکی + تست دیباگ پنل پیامکی
 builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavenegar"));
+builder.Services.AddHttpClient(nameof(KavenegarSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(5));
 builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
+
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
