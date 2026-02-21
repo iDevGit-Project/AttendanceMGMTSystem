@@ -458,6 +458,7 @@ namespace Attendance.Web.Controllers
             }
 
             await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+            TempData["NotifyMessage"] = "ورود با موفقیت انجام شد.";
 
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 return Redirect(model.ReturnUrl);

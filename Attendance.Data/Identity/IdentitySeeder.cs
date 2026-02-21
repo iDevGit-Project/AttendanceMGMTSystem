@@ -14,9 +14,11 @@ namespace Attendance.Data.Identity
         public static async Task SeedAsync(IServiceProvider sp, IConfiguration config)
         {
             using var scope = sp.CreateScope();
+
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
 
+            // Roles
             string[] roles = ["Developer", "Admin", "User"];
             foreach (var r in roles)
             {
@@ -24,36 +26,55 @@ namespace Attendance.Data.Identity
                     await roleManager.CreateAsync(new IdentityRole(r));
             }
 
-            // -------------------------------- Developer --------------------------------
+            // ---------------- Developer ----------------
             var devUser = config["Seed:Developer:UserName"] ?? "nextlab";
-            var devPass = config["Seed:Developer:Password"] ?? "a@Dmin3690";
-            var devPhone = config["Seed:Developer:PhoneNumber"];
+            var devPass = config["Seed:Developer:Password"] ?? "IT@Dmin3690";
+            var devPhoneRaw = config["Seed:Developer:PhoneNumber"] ?? "09171279764";
 
-            var developer = await userManager.FindByNameAsync(devUser);
-            if (developer == null)
+            var devPhone = NormalizeIranMobileOrNull(devPhoneRaw);
+
+            var dev = await userManager.FindByNameAsync(devUser);
+            if (dev == null)
             {
-                developer = new AppUser
+                dev = new AppUser
                 {
                     UserName = devUser,
                     PhoneNumber = devPhone,
-                    PhoneNumberConfirmed = string.IsNullOrWhiteSpace(devPhone) ? true : false
+                    PhoneNumberConfirmed = false
                 };
 
-                var createRes = await userManager.CreateAsync(developer, devPass);
+                var createRes = await userManager.CreateAsync(dev, devPass);
                 if (!createRes.Succeeded)
                 {
                     var err = string.Join(" | ", createRes.Errors.Select(e => e.Description));
                     throw new Exception("Seed Developer failed: " + err);
                 }
             }
+            else
+            {
+                // اگر قبلاً ساخته شده ولی PhoneNumber خالی بوده، الان ست کن
+                if (!string.IsNullOrWhiteSpace(devPhone) && string.IsNullOrWhiteSpace(dev.PhoneNumber))
+                {
+                    dev.PhoneNumber = devPhone;
+                    dev.PhoneNumberConfirmed = false;
+                    var upd = await userManager.UpdateAsync(dev);
+                    if (!upd.Succeeded)
+                    {
+                        var err = string.Join(" | ", upd.Errors.Select(e => e.Description));
+                        throw new Exception("Update Developer phone failed: " + err);
+                    }
+                }
+            }
 
-            if (!await userManager.IsInRoleAsync(developer, "Developer"))
-                await userManager.AddToRoleAsync(developer, "Developer");
+            if (!await userManager.IsInRoleAsync(dev, "Developer"))
+                await userManager.AddToRoleAsync(dev, "Developer");
 
-            // -------------------------------- Admin --------------------------------
+            // ---------------- Admin ----------------
             var adminUser = config["Seed:Admin:UserName"] ?? "admin";
-            var adminPass = config["Seed:Admin:Password"] ?? "admin5805";
-            var adminPhone = config["Seed:Admin:PhoneNumber"];
+            var adminPass = config["Seed:Admin:Password"] ?? "mohammad1376#";
+            var adminPhoneRaw = config["Seed:Admin:PhoneNumber"] ?? "09175307710"; // حتماً ست کن
+
+            var adminPhone = NormalizeIranMobileOrNull(adminPhoneRaw);
 
             var admin = await userManager.FindByNameAsync(adminUser);
             if (admin == null)
@@ -62,20 +83,52 @@ namespace Attendance.Data.Identity
                 {
                     UserName = adminUser,
                     PhoneNumber = adminPhone,
-                    PhoneNumberConfirmed = string.IsNullOrWhiteSpace(adminPhone) ? true : false
+                    PhoneNumberConfirmed = false
                 };
 
                 var createRes = await userManager.CreateAsync(admin, adminPass);
                 if (!createRes.Succeeded)
                 {
                     var err = string.Join(" | ", createRes.Errors.Select(e => e.Description));
-                    throw new Exception("Seed Administrator failed: " + err);
+                    throw new Exception("Seed Admin failed: " + err);
+                }
+            }
+            else
+            {
+                if (!string.IsNullOrWhiteSpace(adminPhone) && string.IsNullOrWhiteSpace(admin.PhoneNumber))
+                {
+                    admin.PhoneNumber = adminPhone;
+                    admin.PhoneNumberConfirmed = false;
+                    var upd = await userManager.UpdateAsync(admin);
+                    if (!upd.Succeeded)
+                    {
+                        var err = string.Join(" | ", upd.Errors.Select(e => e.Description));
+                        throw new Exception("Update Admin phone failed: " + err);
+                    }
                 }
             }
 
-            // ✅ اینجا مهم بود: نقش Admin باید به خود admin داده شود
             if (!await userManager.IsInRoleAsync(admin, "Admin"))
                 await userManager.AddToRoleAsync(admin, "Admin");
+        }
+
+        private static string? NormalizeIranMobileOrNull(string? input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return null;
+
+            var s = input.Trim()
+                .Replace("۰", "0").Replace("۱", "1").Replace("۲", "2").Replace("۳", "3").Replace("۴", "4")
+                .Replace("۵", "5").Replace("۶", "6").Replace("۷", "7").Replace("۸", "8").Replace("۹", "9");
+
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\D", "");
+
+            if (s.StartsWith("0098")) s = "0" + s.Substring(4);
+            else if (s.StartsWith("98")) s = "0" + s.Substring(2);
+
+            // انتظار: 09xxxxxxxxx
+            if (s.Length == 11 && s.StartsWith("09")) return s;
+
+            return null; // اگر فرمت غلط بود، ست نکن
         }
     }
 }

@@ -13,9 +13,9 @@
         if (type === "success") {
             Swal.fire({
                 icon,
-                title: "ورود موفق",
+                title: "خوش آمدید...",
                 text: message,
-                timer: 1400,
+                timer: 1800,
                 timerProgressBar: true,
                 showConfirmButton: false,
                 allowOutsideClick: false,
@@ -34,10 +34,15 @@
             title: "خطا",
             text: message || "عملیات ورود ناموفق بود.",
             confirmButtonText: "متوجه شدم",
+            allowOutsideClick: false,
+            animation: true,
+            allowEscapeKey: true,
+            showCancelButton: false,
             buttonsStyling: false,
+            confirmButtonText: 'قبول و بازگشت',
             customClass: {
-                confirmButton: "inline-block w-full px-3 py-2 bg-rose-600 text-sm text-white rounded hover:bg-rose-700 transition mt-3"
-            }
+                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
+            },
         });
     });
 })();

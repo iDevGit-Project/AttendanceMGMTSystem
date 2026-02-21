@@ -140,13 +140,17 @@ builder.Services.AddControllersWithViews(options =>
 //    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 //});
 
-// رجیستر کردن سرویس های پیامکی + تست دیباگ پنل پیامکی
-builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Melipayamak"));
-builder.Services.AddHttpClient(nameof(MelipayamakSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
-builder.Services.AddScoped<ISmsSender, MelipayamakSmsSender>();
+// رجیستر کردن سرویس های پیامکی کاوه نگار
+builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavenegar"));
+builder.Services.AddHttpClient(nameof(KavenegarSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
+builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
 
-// رجیستر کردن سرویس ملی پیامک
-builder.Services.AddPayamakService();
+// رجیستر کردن سرویس های پیامکی ملی پیامک
+//builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Melipayamak"));
+//builder.Services.AddHttpClient(nameof(MelipayamakSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
+//builder.Services.AddScoped<ISmsSender, MelipayamakSmsSender>();
+//builder.Services.AddPayamakService();
+
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
