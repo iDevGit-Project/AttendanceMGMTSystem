@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/output.css" asp-append-version="true" />
 </head>
-<body class ="bg-svg-grid bg-slate-50 min-h-screen text-gray-800 min-h-screen flex flex-col">
+<body class="bg-svg-grid bg-slate-50 min-h-screen text-gray-800 min-h-screen flex flex-col">
     <!-- نوار بالا -->
     <header class="w-full h-16 bg-white border-b px-6 flex items-center justify-between">
         <!-- فقط موبایل -->
@@ -56,7 +56,7 @@
                                 var ipText = (ip?.IsIPv4MappedToIPv6 ?? false) ? ip.MapToIPv4().ToString()
                                 : ip?.ToString() ?? "—";
                             }
-                        <span dir="ltr">@ipText</span>
+                            <span dir="ltr">@ipText</span>
                         </span>
                     </span>
 
@@ -216,8 +216,8 @@
         <div class="bg-slate-800 rounded-lg shadow-2xl px-6 py-4 transform scale-95 transition-all duration-300">
             <div class="flex items-center gap-3">
                 <svg class="w-6 h-6 animate-spin text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10"  stroke="currentColor" stroke-width="3"></circle>
-                    <path class="opacity-75" fill="currentColor"  d="M4 12a8 8 0 018-8v8z"></path>
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
                 </svg>
                 <div>
                     <div class="text-md text-center text-slate-50"> سیستم در حال اجرای درخواست شما.</div>
@@ -225,11 +225,18 @@
                 </div>
             </div>
         </div>
+        @if (TempData["NotifyType"] != null)
+        {
+            <div id="globalNotify"
+                 data-type="@TempData["NotifyType"]"
+                 data-message="@TempData["NotifyMessage"]">
+            </div>
+        }
     </div>
 
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="~/js/auth/logout.swal.js"></script>
-
+    <script src="~/js/auth/global.swal.js" asp-append-version="true"></script>
     <script>
         (function () {
 

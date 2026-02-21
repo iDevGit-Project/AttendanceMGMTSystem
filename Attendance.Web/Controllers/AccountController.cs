@@ -476,61 +476,204 @@ namespace Attendance.Web.Controllers
         }
 
         [HttpPost]
-        [AllowAnonymous] // ✅ خیلی مهم اگر FallbackPolicy/Authorize دارید
+        [AllowAnonymous]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
-            // ✅ فقط لوکال قبول کن
-            returnUrl = (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
-                ? returnUrl
-                : Url.Content("~/");
+            returnUrl ??= Url.Content("~/");
+
+            model.Username = (model.Username ?? "").Trim();
+            model.Password = (model.Password ?? "").Trim();
 
             if (!ModelState.IsValid)
             {
                 TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = "فرم معتبر نیست. لطفاً ورودی‌ها را بررسی کنید.";
-                ViewBag.ReturnUrl = returnUrl;
+                TempData["NotifyMessage"] = "فرم معتبر نیست.";
+                TempData["NotifyRedirect"] = "";
                 return View(model);
             }
 
-            // اگر کاربر قبلاً لاگین بوده، خروج
-            await _signInManager.SignOutAsync();
+            const string invalidMsg = "نام کاربری یا رمز عبور اشتباه است.";
 
-            var result = await _signInManager.PasswordSignInAsync(
-                model.Username,
-                model.Password,
-                model.RememberMe,
-                lockoutOnFailure: true);
-
-            if (result.Succeeded)
-            {
-                TempData["NotifyType"] = "success";
-                TempData["NotifyMessage"] = "ورود با موفقیت انجام شد.";
-                // ✅ Redirect سمت سرور (نه JS)
-                return Redirect(returnUrl);
-            }
-
-            if (result.RequiresTwoFactor)
-            {
-                // اگر روزی 2FA داخلی Identity را فعال کردی
-                TempData["NotifyType"] = "info";
-                TempData["NotifyMessage"] = "این حساب نیاز به تایید دومرحله‌ای دارد. لطفاً از ورود پیامکی استفاده کنید.";
-                return RedirectToAction(nameof(Otp), new { returnUrl });
-            }
-
-            if (result.IsLockedOut)
+            var user = await _userManager.FindByNameAsync(model.Username);
+            if (user == null)
             {
                 TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = "حساب شما موقتاً قفل شده است. کمی بعد دوباره تلاش کنید.";
-                ViewBag.ReturnUrl = returnUrl;
+                TempData["NotifyMessage"] = invalidMsg;
+                TempData["NotifyRedirect"] = "";
+                TempData.Remove("RemainingAttempts"); // برای لو نرفتن
                 return View(model);
             }
 
-            TempData["NotifyType"] = "error";
-            TempData["NotifyMessage"] = "نام کاربری یا رمز عبور اشتباه است.";
-            ViewBag.ReturnUrl = returnUrl;
+            var isDeveloper = await _userManager.IsInRoleAsync(user, "Developer");
+
+            var check = await _signInManager.CheckPasswordSignInAsync(
+                user,
+                model.Password,
+                lockoutOnFailure: !isDeveloper
+            );
+
+            if (check.Succeeded)
+            {
+                await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+
+                await _userManager.ResetAccessFailedCountAsync(user);
+                TempData.Remove("RemainingAttempts");
+
+                // ✅ برای Swal همین صفحه Login
+                TempData["NotifyType"] = "success";
+                TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
+                TempData["NotifyRedirect"] = returnUrl;
+
+                // (اختیاری) اگر جای دیگری هم استفاده می‌کنی
+                TempData["LoginSuccess"] = true;
+
+                // ✅ مهم: View را برگردان تا Swal اجرا شود، سپس Redirect در JS انجام می‌شود
+                return LocalRedirect(returnUrl);
+            }
+
+            if (check.IsLockedOut)
+            {
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "حساب شما به مدت ۱۰ دقیقه قفل شد.";
+                TempData["NotifyRedirect"] = "";
+                TempData["RemainingAttempts"] = 0;
+                return View(model);
+            }
+
+            if (check.IsNotAllowed)
+            {
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "اجازه ورود برای این حساب صادر نشده است.";
+                TempData["NotifyRedirect"] = "";
+                TempData.Remove("RemainingAttempts");
+                return View(model);
+            }
+
+            // Failed password
+            if (!isDeveloper)
+            {
+                var failed = await _userManager.GetAccessFailedCountAsync(user);
+                var max = 5; // همان Program.cs
+                var remaining = Math.Max(0, max - failed);
+
+                TempData["RemainingAttempts"] = remaining;
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.";
+                TempData["NotifyRedirect"] = "";
+            }
+            else
+            {
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = invalidMsg;
+                TempData["NotifyRedirect"] = "";
+                TempData.Remove("RemainingAttempts");
+            }
+
             return View(model);
         }
+
+        //[HttpPost]
+        //[AllowAnonymous]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
+        //{
+        //    returnUrl ??= Url.Content("~/");
+
+        //    // ✅ Trim ورودی‌ها (خیلی مهم)
+        //    model.Username = (model.Username ?? "").Trim();
+        //    model.Password = (model.Password ?? "").Trim();
+
+        //    if (!ModelState.IsValid)
+        //    {
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = "فرم معتبر نیست.";
+        //        return View(model);
+        //    }
+
+        //    // پیام عمومی ضد user-enumeration
+        //    const string invalidMsg = "نام کاربری یا رمز عبور اشتباه است.";
+
+        //    // پیدا کردن کاربر
+        //    var user = await _userManager.FindByNameAsync(model.Username);
+        //    if (user == null)
+        //    {
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = invalidMsg;
+
+        //        // اینجا RemainingAttempts نمی‌ذاریم چون کاربر وجودش معلوم نشه
+        //        TempData.Remove("RemainingAttempts");
+
+        //        return View(model);
+        //    }
+
+        //    // آیا Developer است؟
+        //    var isDeveloper = await _userManager.IsInRoleAsync(user, "Developer");
+
+        //    // ✅ چک پسورد + اعمال lockout فقط برای غیر Developer
+        //    var check = await _signInManager.CheckPasswordSignInAsync(
+        //        user,
+        //        model.Password,
+        //        lockoutOnFailure: !isDeveloper
+        //    );
+
+        //    // ---------------- SUCCESS ----------------
+        //    if (check.Succeeded)
+        //    {
+        //        // ورود نهایی
+        //        await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+
+        //        // موفقیت برای SWAL در Layout/Home
+        //        TempData["LoginSuccess"] = true;
+
+        //        // پاک کردن تلاش‌ها
+        //        TempData.Remove("RemainingAttempts");
+
+        //        // ریست شمارنده خطا (برای غیر Developer هم خوبه)
+        //        await _userManager.ResetAccessFailedCountAsync(user);
+
+        //        return LocalRedirect(returnUrl);
+        //    }
+
+        //    // ---------------- LOCKED ----------------
+        //    if (check.IsLockedOut)
+        //    {
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = "حساب شما به مدت ۱۰ دقیقه قفل شد.";
+        //        TempData["RemainingAttempts"] = 0;
+        //        return View(model);
+        //    }
+
+        //    // ---------------- NOT ALLOWED (مثلا تایید نشده/TwoFactor و...) ----------------
+        //    // اگر TwoFactor فعال کردی، اینجا ممکنه True بشه
+        //    if (check.IsNotAllowed)
+        //    {
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = "اجازه ورود برای این حساب صادر نشده است.";
+        //        TempData.Remove("RemainingAttempts");
+        //        return View(model);
+        //    }
+
+        //    // ---------------- FAILED PASSWORD ----------------
+        //    if (!isDeveloper)
+        //    {
+        //        var failed = await _userManager.GetAccessFailedCountAsync(user);
+        //        var max = 5; // همان مقدار Program.cs
+        //        var remaining = Math.Max(0, max - failed);
+
+        //        TempData["RemainingAttempts"] = remaining;
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.";
+        //    }
+        //    else
+        //    {
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = invalidMsg;
+        //        TempData.Remove("RemainingAttempts");
+        //    }
+
+        //    return View(model);
+        //}
 
         [HttpPost]
         [ValidateAntiForgeryToken]

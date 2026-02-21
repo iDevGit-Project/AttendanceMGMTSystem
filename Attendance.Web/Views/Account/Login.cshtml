@@ -4,8 +4,10 @@
     ViewData["Title"] = "ورود به سامانه مدیریت دانش آموزان";
     var returnUrl = (string?)ViewBag.ReturnUrl ?? Url.Content("~/");
 }
+
 <!-- کارت و هدر -->
 <div class="bg-white rounded-lg border p-6 space-y-4">
+
     <div class="flex items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-800 mb-3">ورود به سیستم مدیریت دانش آموزان</h2>
@@ -13,51 +15,96 @@
         </div>
     </div>
 
-    @* فقط پیام (بدون redirect) *@
-    @if (TempData["NotifyType"] != null)
-    {
-        <div id="loginNotify"
-             data-type="@TempData["NotifyType"]"
-             data-message="@TempData["NotifyMessage"]">
+    <div class="flex items-center justify-center gap-4">
+        <div>
+            @* ✅ نوار تعداد تلاش‌های باقی مانده *@
+            @if (TempData["RemainingAttempts"] != null)
+            {
+                var remain = Convert.ToInt32(TempData["RemainingAttempts"]);
+                var total = 5; // فعلاً ثابت (همان مقدار Program.cs)
+                if (remain < 0) remain = 0;
+                if (remain > total) remain = total;
+
+                var percent = total <= 0 ? 0 : (int)Math.Round(remain * 100.0 / total);
+                var widthStyle = $"width:{percent}%;";
+
+                <div class="bg-rose-100/50 border border-rose-100 text-rose-900 rounded-lg text-md leading-7 p-4">
+                    <div class="p-3">
+                        <span class="text-rose-700">تعداد تلاش باقی‌مانده:</span>
+                        <span class="font-bold text-rose-900">@remain از @total</span>
+
+                        <div class="w-full bg-rose-200 rounded-full h-2 overflow-hidden mt-2">
+                            <div class="bg-rose-600 h-2 transition-all duration-500" style="@widthStyle"></div>
+                        </div>
+
+                        @if (remain <= 2)
+                        {
+                            <div class="mt-2 text-rose-700 font-bold text-md">
+                                هشدار: در صورت اشتباه مجدد حساب شما قفل خواهد شد.
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
         </div>
-    }
+        @* ✅ پیام‌ها برای Swal (همیشه باید رندر شود، حتی اگر RemainingAttempts نداشتیم) *@
+        @if (TempData["NotifyType"] != null)
+        {
+            <div id="loginNotify"
+                 data-type="@TempData["NotifyType"]"
+                 data-message="@TempData["NotifyMessage"]"
+                 data-redirect="@(TempData["NotifyRedirect"] ?? "")">
+            </div>
+        }
+    </div>
 
-
-    <div asp-validation-summary="ModelOnly" class="text-rose-700 text-sm"></div>
+    <div asp-validation-summary="ModelOnly" class="text-rose-700 text-md"></div>
 
     <form asp-action="Login" asp-controller="Account" method="post" class="space-y-4" autocomplete="off">
         @Html.AntiForgeryToken()
         <input type="hidden" name="returnUrl" value="@returnUrl" />
 
         <div>
-            <input asp-for="Username" class="mt-1 w-full rounded border px-3 py-2 text-sm" placeholder="نام کاربری خود را وارد نمایید."/>
-            <span asp-validation-for="Username" class="text-rose-600 text-sm"></span>
+            <input asp-for="Username"
+                   class="mt-1 w-full rounded border px-3 py-2 text-md text-left"
+                   placeholder="UserName" />
+            <span asp-validation-for="Username" class="text-rose-600 text-md"></span>
         </div>
 
         <div>
-            <input asp-for="Password" type="password" class="mt-1 w-full rounded border px-3 py-2 text-sm" placeholder="رمز عبور خود را  وارد نمایید." />
-            <span asp-validation-for="Password" class="text-rose-600 text-sm"></span>
+            <input asp-for="Password"
+                   type="password"
+                   class="mt-1 w-full rounded border px-3 py-2 text-md text-left"
+                   placeholder="Password" />
+            <span asp-validation-for="Password" class="text-rose-600 text-md"></span>
         </div>
 
         <div class="flex items-center justify-between">
-            <label class="flex items-center gap-2 text-sm text-slate-700">
+            <label class="flex items-center gap-2 text-md text-slate-700">
                 <input asp-for="RememberMe" type="checkbox" class="h-4 w-4" />
                 مرا به خاطر بسپار
             </label>
         </div>
+
         <div class="flex items-center justify-center gap-4 mt-6">
-            <div class="flex items-center aligap-3">
-                <button type="submit" class="inline-block px-4 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition">
+            <div>
+                <button type="submit"
+                        class="inline-block px-4 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition">
                     ورود به سیستم
                 </button>
             </div>
+
             <div>
-                <a asp-action="Otp" asp-controller="Account" asp-route-returnUrl="@returnUrl" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">ورود با شماره موبایل</a>
+                <a asp-action="Otp"
+                   asp-controller="Account"
+                   asp-route-returnUrl="@returnUrl"
+                   class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition">
+                    ورود با شماره موبایل
+                </a>
             </div>
         </div>
     </form>
 </div>
-
 
 @section LoginStudentsScripts {
     <partial name="_ValidationScriptsPartial" />
