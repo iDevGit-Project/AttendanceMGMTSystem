@@ -14,7 +14,7 @@
             icon: "success",
             title: "سامانه مدیریت دانش آموزان",
             text: message || "با موفقیت وارد شدید.",
-            timer: 1900,
+            timer: 1300,
             timerProgressBar: true,
             showConfirmButton: false,
             allowOutsideClick: false,

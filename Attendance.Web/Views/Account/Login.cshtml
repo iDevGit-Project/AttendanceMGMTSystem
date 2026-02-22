@@ -56,6 +56,7 @@
                  data-redirect="@(TempData["NotifyRedirect"] ?? "")">
             </div>
         }
+   
     </div>
 
     <div asp-validation-summary="ModelOnly" class="text-rose-700 text-md"></div>
@@ -107,7 +108,9 @@
 </div>
 
 @section LoginStudentsScripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
     <script src="~/js/auth/login.swal.js" asp-append-version="true"></script>
 }

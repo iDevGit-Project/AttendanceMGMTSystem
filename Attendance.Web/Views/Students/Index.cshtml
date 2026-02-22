@@ -21,8 +21,7 @@
             <a asp-action="Archive" id="archiveArchiveBtn" class="inline-block font-bold px-3 py-2 rounded transition-all duration-300
           @(archiveHasInactive
                                                                                          ? "bg-rose-500 text-white shadow-lg archive-on animate-archive-pulse"
-                                                                                         : "bg-rose-100/70 text-rose-800 hover:bg-rose-200")">
-                آرشیو دانش آموزان (غیرفعال)
+                                                                                         : "bg-rose-100/70 text-rose-800 hover:bg-rose-200")">آرشیو دانش آموزان (غیرفعال)
             </a>
 
             <a asp-action="Create"
@@ -162,7 +161,7 @@
                     قبلی
                 </a>
 
-                <span class="px-3 py-1 font-bold rounded-md bg-blue-800 text-md gap-2 text-slate-100">
+                <span class="px-3 py-2 font-bold rounded-md bg-blue-800 text-md gap-2 text-slate-100">
                     @Model.Page
                 </span>
 
@@ -290,10 +289,10 @@
                 if (statusEl) {
                     if (ds.isactive === 'true' || ds.isactive === true) {
                         statusEl.textContent = 'فعال';
-                        statusEl.className = 'inline-block px-3 py-1 rounded text-md font-semibold text-teal-800 bg-teal-100';
+                        statusEl.className = 'inline-block px-3 py-2 rounded text-md font-semibold text-teal-800 bg-teal-100';
                     } else {
                         statusEl.textContent = 'غیرفعال';
-                        statusEl.className = 'inline-block px-3 py-1 rounded text-md font-semibold text-rose-800 bg-rose-100';
+                        statusEl.className = 'inline-block px-3 py-2 rounded text-md font-semibold text-rose-800 bg-rose-100';
                     }
                 }
 
@@ -319,7 +318,7 @@
                         if (raw === undefined) return; // skip if not provided
                         const txt = (raw === '1' || raw === 'True' || raw === 'true' || raw === 1) ? 'تکمیل شده' : 'تکمیل نشده';
                         const chip = document.createElement('div');
-                        chip.className = 'px-3 py-1 bg-slate-100 rounded text-md';
+                        chip.className = 'px-3 py-2 bg-slate-100 rounded text-md';
                         chip.textContent = `${p.label}: ${txt}`;
                         formsWrap.appendChild(chip);
                     });
@@ -391,14 +390,16 @@
                             title,
                             text: message, // use text (not html) to avoid entity/HTML rendering
                             confirmButtonText: 'قبول و بازگشت',
+                            reverseButtons: false,
                             buttonsStyling: false,
                             customClass: {
+                                actions: "flex gap-2 justify-center mt-5",
                                 confirmButton:
                                     type === 'success'
-                                        ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
+                                        ? "px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
                                         : type === 'error'
-                                            ? "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
-                                            : "inline-block w-full justify-between gap-4 px-3 py-2 bg-pink-600 text-md text-slate-100 rounded hover:bg-pink-700 transition mt-3"
+                                            ? "px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                                            : "px-3 py-2 bg-pink-600 text-md text-slate-100 rounded hover:bg-pink-700 transition mt-3"
                             }
                         });
                         return;
@@ -422,9 +423,11 @@
                         title: 'عملیات با موفقیت انجام شد.',
                         text: success,
                         confirmButtonText: 'تأیید و بازگشت',
+                        reverseButtons: false,
                         buttonsStyling: false,
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
+                            actions: "flex gap-2 justify-center mt-5",
+                            confirmButton: "px-3 py-2 bg-green-600 text-md text-slate-100 rounded hover:bg-green-700 transition mt-3"
                         }
                     });
                 } else if (error && error !== "") {
@@ -433,9 +436,11 @@
                         title: 'متأسفم... عملیات با خطا مواجه شد.',
                         text: error,
                         confirmButtonText: 'قبول و بازگشت',
+                        reverseButtons: false,
                         buttonsStyling: false,
                         customClass: {
-                            confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                            actions: "flex gap-2 justify-center mt-5",
+                            confirmButton: "px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3"
                         }
                     });
                 }
@@ -463,7 +468,7 @@
 
             // مرحله ۱: درخواست دلیل غیرفعال‌سازی
             Swal.fire({
-                title: 'دلیل غیرفعال‌سازی',
+                title: 'عملیات غیرفعال‌سازی',
                 html: `دلیل غیرفعال کردن دانش آموز: (<strong class="text-rose-800">${escapeHtml(studentName)}</strong>) را وارد کنید:`,
                 input: 'text',
                 inputPlaceholder: 'مثلاً انتقال به مدرسه دیگر',
@@ -472,21 +477,21 @@
                     style: 'text-align:right',
                 },
                 allowOutsideClick: false,
-                animation: true,
                 allowEscapeKey: true,
                 showCancelButton: true,
+                reverseButtons: false,
                 buttonsStyling: false,
                 confirmButtonText: 'تأیید و ادامه',
                 cancelButtonText: 'انصراف',
                 customClass: {
-                    cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
+                    actions: "flex gap-2 justify-center mt-5",
+                    cancelButton: "px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                    confirmButton: "px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
                 },
-                reverseButtons: false,
                 preConfirm: (value) => {
                     if (!value || !value.trim()) {
                         // showValidationMessage accepts plain string or HTML; we supply safe text-styled HTML block
-                        Swal.showValidationMessage(`<div class="text-rose-800 text-md font-bold px-3 py-1 rounded">لطفاً دلیل غیرفعالسازی اطلاعات این دانش آموز را وارد نمایید.</div>`);
+                        Swal.showValidationMessage(`<div class="text-rose-800 text-md font-bold px-3 py-2 rounded">لطفاً دلیل غیرفعالسازی اطلاعات این دانش آموز را وارد نمایید.</div>`);
                     }
                     return value ? value.trim() : '';
                 }
@@ -507,13 +512,15 @@
                     text: `دانش‌آموز ${escapeHtml(studentName)} غیرفعال خواهد شد.`,
                     icon: 'warning',
                     showCancelButton: true,
+                    reverseButtons: false,
+                    buttonsStyling: false,
                     confirmButtonText: 'بله، غیرفعال شود',
                     cancelButtonText: 'خیر، انصراف',
                     customClass: {
-                        cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                        confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3",
+                        actions: "flex gap-2 justify-center mt-5",
+                        cancelButton: "px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                        confirmButton: "px-3 py-2 bg-rose-600 text-md text-slate-100 rounded hover:bg-rose-700 transition mt-3",
                     },
-                    reverseButtons: true
                 }).then(confirmResult => {
                     if (confirmResult.isConfirmed) {
                         // مرحله ۳: نمایش لودینگ هنگام ارسال

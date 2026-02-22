@@ -17,7 +17,7 @@
             <form method="get" asp-action="ListPaged" class="flex items-center gap-2">
                 <input type="text" name="search" value="@Model.Search" placeholder="جستجو..." class="border rounded px-2 py-1 text-sm" />
                 <input type="hidden" name="pageSize" value="@Model.PageSize" />
-                <button type="submit" class="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">جستجو</button>
+                <button type="submit" class="px-3 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">جستجو</button>
             </form>
         </div>
     </div>
@@ -68,16 +68,16 @@
                 <input type="hidden" name="search" value="@Model.Search" />
                 <input type="hidden" name="pageSize" value="@Model.PageSize" />
                 <input type="hidden" name="page" value="@(Model.Page - 1)" />
-                <button type="submit" class="px-3 py-1 rounded border hover:bg-slate-100" @(Model.Page <= 1 ? "disabled" : "")>قبلی</button>
+                <button type="submit" class="px-3 py-2 rounded border hover:bg-slate-100" @(Model.Page <= 1 ? "disabled" : "")>قبلی</button>
             </form>
 
-            <div class="px-3 py-1 border rounded text-sm">صفحه @Model.Page از @Model.TotalPages</div>
+            <div class="px-3 py-2 border rounded text-sm">صفحه @Model.Page از @Model.TotalPages</div>
 
             <form method="get" asp-action="ListPaged" class="inline">
                 <input type="hidden" name="search" value="@Model.Search" />
                 <input type="hidden" name="pageSize" value="@Model.PageSize" />
                 <input type="hidden" name="page" value="@(Model.Page + 1)" />
-                <button type="submit" class="px-3 py-1 rounded border hover:bg-slate-100" @(Model.Page >= Model.TotalPages ? "disabled" : "")>بعدی</button>
+                <button type="submit" class="px-3 py-2 rounded border hover:bg-slate-100" @(Model.Page >= Model.TotalPages ? "disabled" : "")>بعدی</button>
             </form>
         </div>
     </div>

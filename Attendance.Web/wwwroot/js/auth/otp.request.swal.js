@@ -92,16 +92,11 @@
                     icon: 'success',
                     title: 'عملیات موفق',
                     text: data.message || 'کد تایید برای شما ارسال شد.',
-                    timer: 1200,
+                    timer: 1800,
                     allowOutsideClick: false,
                     animation: true,
                     allowEscapeKey: true,
                     showCancelButton: false,
-                    buttonsStyling: false,
-                    confirmButtonText: 'قبول و ادامه',
-                    customClass: {
-                        confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
-                    },
                 }).then(() => {
                     const nextUrl = data.nextUrl || data.nextURL || '';
                     if (nextUrl) {

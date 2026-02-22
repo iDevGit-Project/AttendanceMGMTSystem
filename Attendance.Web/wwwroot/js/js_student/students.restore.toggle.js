@@ -227,7 +227,7 @@
             }
 
             // build activate button html
-            const activateHtml = `<button type="button" class="open-activate-button inline-block bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1 rounded text-sm font-bold transition" data-id="${student.id}" title="فعالسازی">فعال‌سازی</button>`;
+            const activateHtml = `<button type="button" class="open-activate-button inline-block bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded text-sm font-bold transition" data-id="${student.id}" title="فعالسازی">فعال‌سازی</button>`;
 
             if (detailsBtn) {
                 const parentTd = detailsBtn.closest('td') || actionsCell;

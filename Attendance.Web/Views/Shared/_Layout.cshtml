@@ -42,32 +42,21 @@
                             var userName = User?.Identity?.Name ?? "—";
                         }
 
-                        <span class="px-2 py-1 rounded bg-blue-100 text-slate-800">
+                        <span class="px-3 py-2 rounded bg-blue-100 text-blue-800 font-bold">
                             @roleLabel
                         </span>
                     </span>
 
                     <span class="text-slate-500">|</span>
-                    <span class="font-bold text-slate-700">
-                        IP:
-                        <span class="px-2 py-1 rounded bg-slate-100 text-slate-800" dir="ltr">
-                            @{
-                                var ip = Context?.Connection?.RemoteIpAddress;
-                                var ipText = (ip?.IsIPv4MappedToIPv6 ?? false) ? ip.MapToIPv4().ToString()
-                                : ip?.ToString() ?? "—";
-                            }
-                            <span dir="ltr">@ipText</span>
-                        </span>
-                    </span>
+
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <form id="logoutForm" asp-controller="Account" asp-action="Logout" method="post" class="inline">
                             @Html.AntiForgeryToken()
 
-                            <button type="button" onclick="confirmLogout()" class="px-3 py-2 rounded bg-rose-100 text-rose-800 font-bold hover:bg-rose-200 transition">
-                                خروج
-                            </button>
+                            <a onclick="confirmLogout()" class="px-3 py-2 rounded bg-rose-100 text-rose-800 font-bold hover:bg-rose-200 transition">خروج از سیستم</a>
+
                         </form>
                     }
                 </div>
@@ -308,7 +297,10 @@
     @await RenderSectionAsync("CreateWizardSesstionScripts", required: false)
     @await RenderSectionAsync("SessionDetailsScripts", required: false)
     @await RenderSectionAsync("AttendanceReportByDateStudentsScripts", required: false)
-    <script src="~/js/js_Animated/loader.js"></script>
+    <script src="~/js/js_Animated/loader.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
     <script>
         // lightweight, jittered pulse using requestAnimationFrame (optional)
         (function(){
@@ -368,6 +360,27 @@
 
         });
     </script>
+    <style>
+        /* از بین بردن خط مشکی اطراف دکمه ها */
+        .swal2-confirm,
+        .swal2-cancel,
+        .swal2-deny {
+            outline: none !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
 
+            .swal2-confirm:focus,
+            .swal2-cancel:focus,
+            .swal2-deny:focus {
+                outline: none !important;
+                box-shadow: none !important;
+            }
+
+        /* جلوگیری از focus ring در بعضی مرورگرها */
+        .swal2-styled:focus {
+            box-shadow: none !important;
+        }
+    </style>
 </body>
 </html>

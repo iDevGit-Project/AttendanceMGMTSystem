@@ -42,16 +42,16 @@
         @switch (Model.PaymentStatus)
         {
             case PaymentStatus.Paid:
-                <span class="inline-block px-3 py-1 font-bold text-emerald-700 text-teal-800 bg-teal-100/50 rounded">پرداخت شده</span>
+                <span class="inline-block px-3 py-2 font-bold text-emerald-700 text-teal-800 bg-teal-100/50 rounded">پرداخت شده</span>
                 break;
             case PaymentStatus.Unpaid:
                 <span class="inline-block px-2 py-1 font-semibold text-md text-rose-800 bg-rose-100/50 rounded">پرداخت نشده</span>
                 break;
             case PaymentStatus.InProgress:
-                <span class="inline-block px-3 py-1 font-bold text-amber-500 bg-amber-100/50 rounded">در حال پرداخت</span>
+                <span class="inline-block px-3 py-2 font-bold text-amber-500 bg-amber-100/50 rounded">در حال پرداخت</span>
                 break;
             default:
-                <span class="inline-block px-3 py-1 font-bold text-slate-700 bg-slate-100/50 rounded">ثبت نشده</span>
+                <span class="inline-block px-3 py-2 font-bold text-slate-700 bg-slate-100/50 rounded">ثبت نشده</span>
                 break;
         }
     </td>
@@ -60,7 +60,7 @@
     <td class="px-2 py-1 text-md text-center">
         @if (Model.IsActive)
         {
-            <span class="inline-block px-3 py-1 font-bold text-green-600 bg-green-100/50 rounded">فعال</span>
+            <span class="inline-block px-3 py-2 font-bold text-green-600 bg-green-100/50 rounded">فعال</span>
         }
         else
         {

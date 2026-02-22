@@ -267,8 +267,8 @@
             confirmButtonText: 'تأیید و ادامه',
             cancelButtonText: 'انصراف',
             customClass: {
-                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
+                cancelButton: "px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                confirmButton: "px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
             },
             allowOutsideClick: false,
             preConfirm: () => {
@@ -525,8 +525,8 @@
             confirmButtonText: 'تأیید و ادامه',
             cancelButtonText: 'انصراف',
             customClass: {
-                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
+                cancelButton: "px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                confirmButton: "px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
             },
             input: "radio",
             inputOptions: {
@@ -546,7 +546,7 @@
                 confirmButtonText: 'قبول و بازگشت',
                 buttonsStyling: false,
                 customClass: {
-                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                    confirmButton: "px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
                 }
             });
             return;
@@ -900,8 +900,8 @@
             confirmButtonText: 'تأیید و ادامه',
             cancelButtonText: 'انصراف',
             customClass: {
-                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
+                cancelButton: "px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                confirmButton: "px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
             },
             allowOutsideClick: false,
             preConfirm: () => {
@@ -1174,8 +1174,8 @@
             confirmButtonText: 'تأیید و ادامه',
             cancelButtonText: 'انصراف',
             customClass: {
-                cancelButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
-                confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
+                cancelButton: "px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
+                confirmButton: "px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
             },
             input: "radio",
             inputOptions: {
@@ -1195,7 +1195,7 @@
                 confirmButtonText: 'قبول و بازگشت',
                 buttonsStyling: false,
                 customClass: {
-                    confirmButton: "inline-block w-full justify-between gap-4 px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
+                    confirmButton: "px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
                 }
             });
             return;

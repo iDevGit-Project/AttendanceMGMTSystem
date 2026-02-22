@@ -20,7 +20,7 @@
 
     <form asp-action="Create" asp-controller="Students" method="post" enctype="multipart/form-data" class="space-y-6 bg-white">
         <div>
-            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فرم ثبت نام دانش آموز جدید</h2>
+            <h2 class="text-lg px-3 py-2 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فرم ثبت نام دانش آموز جدید</h2>
         </div>
 
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
@@ -108,7 +108,7 @@
         </div>
 
         <div>
-            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">
+            <h2 class="text-lg px-3 py-2 font-bold rounded-lg text-center text-slate-400 bg-slate-100">
                 اطلاعات تکمیلی دانش‌آموز
             </h2>
         </div>
@@ -186,7 +186,7 @@
 
         <!-- IsParentInEitaa -->
         <div>
-            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
+            <h2 class="text-lg px-3 py-2 font-bold rounded-lg text-center text-slate-400 bg-slate-100">وضعیت عضویت در شبکه های اجتماعی</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex flex-wrap items-center gap-2">
@@ -202,7 +202,7 @@
         </div>
 
         <div>
-            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ثبت فرم های دانش آموز</h2>
+            <h2 class="text-lg px-3 py-2 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ثبت فرم های دانش آموز</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex-1">
@@ -292,7 +292,7 @@
         </div>
 
         <div>
-            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فعالسازی دانش آموز در سیستم</h2>
+            <h2 class="text-lg px-3 py-2 font-bold rounded-lg text-center text-slate-400 bg-slate-100">فعالسازی دانش آموز در سیستم</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex flex-wrap items-center gap-6">
@@ -304,7 +304,7 @@
         </div>
 
         <div>
-            <h2 class="text-lg px-3 py-1 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ثبت تصویر دانش آموز</h2>
+            <h2 class="text-lg px-3 py-2 font-bold rounded-lg text-center text-slate-400 bg-slate-100">ثبت تصویر دانش آموز</h2>
         </div>
         <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
             <div class="flex flex-wrap items-center justify-center gap-6">
@@ -358,7 +358,9 @@
 
 
 @section CreateStudentsScripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script>
         /* ===== Image preview (with client-side validation) ===== */
