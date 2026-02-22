@@ -891,19 +891,22 @@
             html: `
               <input id="stSearch" class="swal2-input rounded" placeholder="نام و نام خانوادگی را وارد نمایید." />
               <div id="stList" style="max-height:260px; overflow:auto; text-align:right; margin-top:12px;"></div>
-              <div id="stHint" style="margin-top:12px; text-align:center; font-size:14px; color:#64748b;">
+              <div id="stHint" style="margin-top: 12px;text-align:center;font-weight: 800;font-size: 15px;color: #11736a;width: 100%;display:flex;border-radius: .3875em;justify-content:space-between;gap:10px;padding:10px;border:0;background:rgb(219 252 245);cursor:pointer;text-align:right;border-bottom:1px solid #f1f5f9;font-family:inherit;">
                 حداقل ۲ کاراکتر وارد کنید…
               </div>
             `,
             showCancelButton: true,
-            buttonsStyling: false,
+            allowOutsideClick: false,
             confirmButtonText: 'تأیید و ادامه',
             cancelButtonText: 'انصراف',
+            buttonsStyling: false,
+            reverseButtons: false,
+            buttonsStyling: false,
             customClass: {
+                actions: "flex gap-2 justify-center mt-5",
                 cancelButton: "px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
                 confirmButton: "px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
             },
-            allowOutsideClick: false,
             preConfirm: () => {
                 if (!selectedNc) {
                     Swal.showValidationMessage("کاربرگرامی: لطفاً اطلاعات ورودی را وارد نمایید.");
@@ -924,9 +927,9 @@
 
                     list.innerHTML = items.map(x => `
                       <button type="button" data-nc="${(x.nationalCode || "")}"
-                        style="width:100%; display:flex; justify-content:space-between; gap:10px; padding:10px; border:0; background:#fff; cursor:pointer; text-align:right; border-bottom:1px solid #f1f5f9; font-family:inherit;">
-                        <span style="font-weight:800; color:#0f172a;">${(x.fullName || "—")}</span>
-                        <span style="font-weight:700; color:#64748b;">${(x.nationalCode || "—")}</span>
+                        style="width:100%; display:flex; border-radius: .3875em; justify-content:space-between; gap:10px; padding:10px; border:0; background:rgb(219 252 245); cursor:pointer; text-align:right; border-bottom:1px solid #f1f5f9; font-family:inherit;">
+                        <span style="font-weight:800; color:#009b91;">${(x.fullName || "—")} </span>
+                        <span style="font-weight:700; color:#009b91;">${(x.nationalCode || "—")}</span>
                       </button>
                     `).join("");
 
@@ -1167,13 +1170,14 @@
             text: "نوع گزارش را انتخاب کنید:",
             icon: "info",
             allowOutsideClick: false,
-            animation: true,
             allowEscapeKey: true,
             showCancelButton: true,
+            reverseButtons: false,
             buttonsStyling: false,
             confirmButtonText: 'تأیید و ادامه',
             cancelButtonText: 'انصراف',
             customClass: {
+                actions: "flex gap-2 justify-center mt-5",
                 cancelButton: "px-3 py-2 bg-slate-100 font-bold text-sm text-slate-800 rounded hover:bg-slate-200 transition mt-3",
                 confirmButton: "px-3 py-2 bg-teal-100/70 font-bold text-teal-800 text-sm rounded hover:bg-teal-200 transition mt-3",
             },
@@ -1194,7 +1198,9 @@
                 text: "گزارش فعلاً بر اساس کد ملیه...!",
                 confirmButtonText: 'قبول و بازگشت',
                 buttonsStyling: false,
+                reverseButtons: false,
                 customClass: {
+                    actions: "flex gap-2 justify-center mt-5",
                     confirmButton: "px-3 py-2 bg-rose-600 text-sm text-slate-100 rounded hover:bg-rose-700 transition mt-3"
                 }
             });

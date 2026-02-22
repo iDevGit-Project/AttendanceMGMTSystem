@@ -16,7 +16,7 @@
         reverseButtons: false,
         buttonsStyling: false,
         customClass: {
-            actions: "flex gap-2 justify-center",
+            actions: "flex gap-2 justify-center mt-5",
             confirmButton: "px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
             cancelButton: "px-3 py-2 bg-slate-100 font-bold text-md text-slate-800 rounded hover:bg-slate-200 transition mt-3"
         }
