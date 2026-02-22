@@ -222,11 +222,13 @@
             </div>
         }
     </div>
-
-    <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
-    <script src="~/js/auth/logout.swal.js"></script>
-    <script src="~/js/auth/global.swal.js" asp-append-version="true"></script>
-    <script>
+    @{
+        var cspNonce = Context.Items["CspNonce"] as string;
+    }
+    <script  nonce="@cspNonce" src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script  nonce="@cspNonce" src="~/js/auth/logout.swal.js"></script>
+    <script  nonce="@cspNonce" src="~/js/auth/global.swal.js" asp-append-version="true"></script>
+    <script >
         (function () {
 
             const loader = document.getElementById('global-loader');
@@ -297,10 +299,10 @@
     @await RenderSectionAsync("CreateWizardSesstionScripts", required: false)
     @await RenderSectionAsync("SessionDetailsScripts", required: false)
     @await RenderSectionAsync("AttendanceReportByDateStudentsScripts", required: false)
-    <script src="~/js/js_Animated/loader.js" asp-append-version="true"></script>
-    <script src="~/lib/jquery.min.js" asp-append-version="true"></script>
-    <script src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
-    <script src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
+    <script  nonce="@cspNonce" src="~/js/js_Animated/loader.js" asp-append-version="true"></script>
+    <script  nonce="@cspNonce" src="~/lib/jquery.min.js" asp-append-version="true"></script>
+    <script  nonce="@cspNonce" src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
+    <script  nonce="@cspNonce" src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
     <script>
         // lightweight, jittered pulse using requestAnimationFrame (optional)
         (function(){

@@ -193,52 +193,30 @@ if (!app.Environment.IsDevelopment())
 app.UseStaticFiles();
 
 // ===== Security Headers + CSP (single middleware) =====
+app.UseStaticFiles();
+
 app.Use(async (context, next) =>
 {
-    // جلوگیری از MIME sniffing
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-
-    // جلوگیری از Clickjacking
-    // فقط SAMEORIGIN یا DENY معتبر است
     context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
-
-    // محدود کردن ارسال referrer
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-
-    // Permissions Policy (نام قبلی Feature-Policy)
     context.Response.Headers["Permissions-Policy"] =
         "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
 
-    // ---- CSP ----
-    if (app.Environment.IsDevelopment())
-    {
-        // Dev: برای inline scriptها و ابزارهای توسعه (hot reload / browser refresh) آزادتر
-        context.Response.Headers["Content-Security-Policy"] =
-            "default-src 'self'; " +
-            "base-uri 'self'; " +
-            "object-src 'none'; " +
-            "frame-ancestors 'self'; " +
-            "img-src 'self' data: blob:; " +
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
-            "connect-src 'self' https: wss: ws: http:;";
-    }
-    else
-    {
-        // Prod: سخت‌گیرانه‌تر (بدون unsafe-inline در script)
-        context.Response.Headers["Content-Security-Policy"] =
-            "default-src 'self'; " +
-            "base-uri 'self'; " +
-            "object-src 'none'; " +
-            "frame-ancestors 'self'; " +
-            "img-src 'self' data: blob:; " +
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
-            "script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
-            "connect-src 'self' https: wss:;";
-    }
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "base-uri 'self'; " +
+        "object-src 'none'; " +
+        "frame-ancestors 'self'; " +
+        "img-src 'self' data: blob:; " +
+        "font-src 'self' data: https:; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval';" +
+        "connect-src 'self' https: wss:;";
 
     await next();
 });
+
 
 // Localization middleware
 var locOptions = app.Services
