@@ -1,6 +1,7 @@
 ﻿                using Attendance.Data.Entities;
 using Attendance.Data.Entities.Attendance.Data.Entities;
 using Attendance.Data.Identity;
+using Attendance.Data.Security;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -17,6 +18,10 @@ namespace Attendance.Data.Conext
         public DbSet<StudentPayment> StudentPayments { get; set; } = null!;
         public DbSet<AttendanceSession> AttendanceSessions { get; set; } = null!;
         public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
+        public DbSet<UserSession> UserSessions => Set<UserSession>();
+        public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
+        public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

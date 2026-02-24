@@ -145,12 +145,6 @@ builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavene
 builder.Services.AddHttpClient(nameof(KavenegarSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
 builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
 
-// رجیستر کردن سرویس های پیامکی ملی پیامک
-//builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Melipayamak"));
-//builder.Services.AddHttpClient(nameof(MelipayamakSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
-//builder.Services.AddScoped<ISmsSender, MelipayamakSmsSender>();
-//builder.Services.AddPayamakService();
-
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -164,6 +158,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(8);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
 
 // CORS (اگر واقعاً cross-origin داری)
 builder.Services.AddCors(options =>
@@ -228,11 +229,13 @@ if (locOptions != null)
 }
 
 app.UseRouting();
+app.UseSession();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // CORS باید بین UseRouting و UseAuthentication/Authorization باشد
 app.UseCors("AllowLocal");
 app.UseForwardedHeaders();
-app.UseAuthentication();
 
 //  ساخت حسابهای کاربری به ظور پیش فرض در پایگاه داده بر اساس: 
 await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
@@ -249,7 +252,6 @@ app.MapGet("/", async (HttpContext ctx) =>
     }
     await Task.CompletedTask;
 });
-app.UseAuthorization();
 
 // SignalR Hub
 app.MapHub<StudentsHub>("/hubs/studentHub");

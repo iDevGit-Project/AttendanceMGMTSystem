@@ -1,4 +1,5 @@
-﻿using Attendance.Data.Identity;
+﻿using Attendance.Data.Conext;
+using Attendance.Data.Identity;
 using Attendance.Data.VModels.Accounts;
 using Attendance.Web.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -14,13 +15,15 @@ namespace Attendance.Web.Controllers
     {
         private readonly SignInManager<AppUser> _signInManager;
         private readonly UserManager<AppUser> _userManager;
+        private readonly ApplicationDbContext _db;
         private readonly ISmsSender _sms;
 
-        public AccountController(SignInManager<AppUser> signInManager, UserManager<AppUser> userManager, ISmsSender sms)
+        public AccountController(SignInManager<AppUser> signInManager, UserManager<AppUser> userManager, ISmsSender sms, ApplicationDbContext db)
         {
             _signInManager = signInManager;
             _userManager = userManager;
             _sms = sms;
+            _db = db;
         }
 
         // --- Helpers ---
@@ -460,6 +463,10 @@ namespace Attendance.Web.Controllers
             await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
             TempData["NotifyMessage"] = "ورود با موفقیت انجام شد.";
 
+            await LogLoginAttemptAsync(user, "OTP", "Success");
+            var sessionId = await CreateSessionAsync(user, isOtp: true);
+            HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
+
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 return Redirect(model.ReturnUrl);
 
@@ -474,6 +481,7 @@ namespace Attendance.Web.Controllers
             ViewBag.ReturnUrl = returnUrl;
             return View(new LoginViewModel());
         }
+
 
         [HttpPost]
         [AllowAnonymous]
@@ -501,10 +509,11 @@ namespace Attendance.Web.Controllers
                 TempData["NotifyType"] = "error";
                 TempData["NotifyMessage"] = invalidMsg;
                 TempData["NotifyRedirect"] = "";
-                TempData.Remove("RemainingAttempts"); // برای لو نرفتن
+                TempData.Remove("RemainingAttempts");
                 return View(model);
             }
 
+            // ✅ نقش درست
             var isDeveloper = await _userManager.IsInRoleAsync(user, "Developer");
 
             var check = await _signInManager.CheckPasswordSignInAsync(
@@ -513,6 +522,7 @@ namespace Attendance.Web.Controllers
                 lockoutOnFailure: !isDeveloper
             );
 
+            // ---------------- SUCCESS ----------------
             if (check.Succeeded)
             {
                 await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
@@ -520,47 +530,59 @@ namespace Attendance.Web.Controllers
                 await _userManager.ResetAccessFailedCountAsync(user);
                 TempData.Remove("RemainingAttempts");
 
-                // ✅ برای Swal همین صفحه Login
                 TempData["NotifyType"] = "success";
                 TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
                 TempData["NotifyRedirect"] = returnUrl;
-
-                // (اختیاری) اگر جای دیگری هم استفاده می‌کنی
                 TempData["LoginSuccess"] = true;
 
-                // ✅ مهم: View را برگردان تا Swal اجرا شود، سپس Redirect در JS انجام می‌شود
-                return LocalRedirect(returnUrl);
+                await LogLoginAttemptAsync(user, "Password", "Success");
+                var sessionId = await CreateSessionAsync(user, isOtp: false);
+                HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
+
+                // ✅ برای اجرای SWAL در Login.cshtml
+                return View(model);
             }
 
+            // ---------------- LOCKED ----------------
             if (check.IsLockedOut)
             {
                 TempData["NotifyType"] = "error";
                 TempData["NotifyMessage"] = "حساب شما به مدت ۱۰ دقیقه قفل شد.";
                 TempData["NotifyRedirect"] = "";
                 TempData["RemainingAttempts"] = 0;
+
+                await LogLoginAttemptAsync(user, "Password", "Locked", remainingAttempts: 0);
+
                 return View(model);
             }
 
+            // ---------------- NOT ALLOWED ----------------
             if (check.IsNotAllowed)
             {
                 TempData["NotifyType"] = "error";
                 TempData["NotifyMessage"] = "اجازه ورود برای این حساب صادر نشده است.";
                 TempData["NotifyRedirect"] = "";
                 TempData.Remove("RemainingAttempts");
+
+                await LogLoginAttemptAsync(user, "Password", "NotAllowed");
+
                 return View(model);
             }
 
-            // Failed password
+            // ---------------- FAILED PASSWORD ----------------
             if (!isDeveloper)
             {
                 var failed = await _userManager.GetAccessFailedCountAsync(user);
-                var max = 5; // همان Program.cs
+                var max = 5;
                 var remaining = Math.Max(0, max - failed);
 
                 TempData["RemainingAttempts"] = remaining;
                 TempData["NotifyType"] = "error";
                 TempData["NotifyMessage"] = $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.";
                 TempData["NotifyRedirect"] = "";
+
+                // ✅ دقیقاً همینجا
+                await LogLoginAttemptAsync(user, "Password", "Failed", remainingAttempts: remaining);
             }
             else
             {
@@ -568,6 +590,9 @@ namespace Attendance.Web.Controllers
                 TempData["NotifyMessage"] = invalidMsg;
                 TempData["NotifyRedirect"] = "";
                 TempData.Remove("RemainingAttempts");
+
+                // (اختیاری) برای Developer هم لاگ failed بزنیم
+                await LogLoginAttemptAsync(user, "Password", "Failed");
             }
 
             return View(model);
@@ -580,7 +605,6 @@ namespace Attendance.Web.Controllers
         //{
         //    returnUrl ??= Url.Content("~/");
 
-        //    // ✅ Trim ورودی‌ها (خیلی مهم)
         //    model.Username = (model.Username ?? "").Trim();
         //    model.Password = (model.Password ?? "").Trim();
 
@@ -588,87 +612,92 @@ namespace Attendance.Web.Controllers
         //    {
         //        TempData["NotifyType"] = "error";
         //        TempData["NotifyMessage"] = "فرم معتبر نیست.";
+        //        TempData["NotifyRedirect"] = "";
+        //        await LogLoginAttemptAsync(user, "Password", "Failed", remainingAttempts: remaining);
         //        return View(model);
         //    }
 
-        //    // پیام عمومی ضد user-enumeration
         //    const string invalidMsg = "نام کاربری یا رمز عبور اشتباه است.";
 
-        //    // پیدا کردن کاربر
         //    var user = await _userManager.FindByNameAsync(model.Username);
         //    if (user == null)
         //    {
         //        TempData["NotifyType"] = "error";
         //        TempData["NotifyMessage"] = invalidMsg;
-
-        //        // اینجا RemainingAttempts نمی‌ذاریم چون کاربر وجودش معلوم نشه
-        //        TempData.Remove("RemainingAttempts");
-
+        //        TempData["NotifyRedirect"] = "";
+        //        TempData.Remove("RemainingAttempts"); // برای لو نرفتن
         //        return View(model);
         //    }
 
-        //    // آیا Developer است؟
         //    var isDeveloper = await _userManager.IsInRoleAsync(user, "Developer");
 
-        //    // ✅ چک پسورد + اعمال lockout فقط برای غیر Developer
         //    var check = await _signInManager.CheckPasswordSignInAsync(
         //        user,
         //        model.Password,
         //        lockoutOnFailure: !isDeveloper
         //    );
 
-        //    // ---------------- SUCCESS ----------------
         //    if (check.Succeeded)
         //    {
-        //        // ورود نهایی
         //        await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
 
-        //        // موفقیت برای SWAL در Layout/Home
-        //        TempData["LoginSuccess"] = true;
-
-        //        // پاک کردن تلاش‌ها
+        //        await _userManager.ResetAccessFailedCountAsync(user);
         //        TempData.Remove("RemainingAttempts");
 
-        //        // ریست شمارنده خطا (برای غیر Developer هم خوبه)
-        //        await _userManager.ResetAccessFailedCountAsync(user);
+        //        // ✅ برای Swal همین صفحه Login
+        //        TempData["NotifyType"] = "success";
+        //        TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
+        //        TempData["NotifyRedirect"] = returnUrl;
 
+        //        // (اختیاری) اگر جای دیگری هم استفاده می‌کنی
+        //        TempData["LoginSuccess"] = true;
+
+        //        await LogLoginAttemptAsync(user, "Password", "Success");
+        //        var sessionId = await CreateSessionAsync(user, isOtp: false);
+
+        //        // برای اینکه در Logout بفهمیم کدام Session را ببندیم:
+        //        HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
+
+        //        // ✅ مهم: View را برگردان تا Swal اجرا شود، سپس Redirect در JS انجام می‌شود
         //        return LocalRedirect(returnUrl);
         //    }
 
-        //    // ---------------- LOCKED ----------------
         //    if (check.IsLockedOut)
         //    {
         //        TempData["NotifyType"] = "error";
         //        TempData["NotifyMessage"] = "حساب شما به مدت ۱۰ دقیقه قفل شد.";
+        //        TempData["NotifyRedirect"] = "";
         //        TempData["RemainingAttempts"] = 0;
+        //        await LogLoginAttemptAsync(user, "Password", "Locked", remainingAttempts: 0);
         //        return View(model);
         //    }
 
-        //    // ---------------- NOT ALLOWED (مثلا تایید نشده/TwoFactor و...) ----------------
-        //    // اگر TwoFactor فعال کردی، اینجا ممکنه True بشه
         //    if (check.IsNotAllowed)
         //    {
         //        TempData["NotifyType"] = "error";
         //        TempData["NotifyMessage"] = "اجازه ورود برای این حساب صادر نشده است.";
+        //        TempData["NotifyRedirect"] = "";
         //        TempData.Remove("RemainingAttempts");
         //        return View(model);
         //    }
 
-        //    // ---------------- FAILED PASSWORD ----------------
+        //    // Failed password
         //    if (!isDeveloper)
         //    {
         //        var failed = await _userManager.GetAccessFailedCountAsync(user);
-        //        var max = 5; // همان مقدار Program.cs
+        //        var max = 5; // همان Program.cs
         //        var remaining = Math.Max(0, max - failed);
 
         //        TempData["RemainingAttempts"] = remaining;
         //        TempData["NotifyType"] = "error";
         //        TempData["NotifyMessage"] = $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.";
+        //        TempData["NotifyRedirect"] = "";
         //    }
         //    else
         //    {
         //        TempData["NotifyType"] = "error";
         //        TempData["NotifyMessage"] = invalidMsg;
+        //        TempData["NotifyRedirect"] = "";
         //        TempData.Remove("RemainingAttempts");
         //    }
 
@@ -679,13 +708,172 @@ namespace Attendance.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
-            await _signInManager.SignOutAsync();
-            Response.Cookies.Delete(".AspNetCore.Identity.Application");
-            return RedirectToAction(nameof(Login));
+            try
+            {
+                // 1) گرفتن SessionId ذخیره شده (که long است)
+                var sessionIdStr = HttpContext.Session.GetString("CurrentSessionId");
+
+                if (!string.IsNullOrWhiteSpace(sessionIdStr) && long.TryParse(sessionIdStr, out var sessionId))
+                {
+                    // 2) سشن را از دیتابیس پیدا کن
+                    var session = await _db.UserSessions.FirstOrDefaultAsync(x => x.Id == sessionId);
+
+                    // 3) اگر پیدا شد و هنوز خروج ثبت نشده بود، خروج را ثبت کن
+                    if (session != null && session.LogoutAtUtc == null)
+                    {
+                        session.LogoutAtUtc = DateTime.UtcNow;
+
+                        // اگر تابع تولید تاریخ شمسی داری همینجا استفاده کن.
+                        // در غیر این صورت همین خط زیر کافی است:
+                        session.LogoutAtShamsi = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss");
+
+                        await _db.SaveChangesAsync();
+                    }
+                }
+
+                // 4) پاک کردن CurrentSessionId از Session
+                HttpContext.Session.Remove("CurrentSessionId");
+
+                // 5) خروج از Identity
+                await _signInManager.SignOutAsync();
+
+                // 6) حذف کوکی Identity (اختیاری ولی خوب)
+                Response.Cookies.Delete(".AspNetCore.Identity.Application");
+
+                return RedirectToAction(nameof(Login));
+            }
+            catch
+            {
+                // در بدترین حالت هم کاربر را خارج کن
+                HttpContext.Session.Remove("CurrentSessionId");
+                await _signInManager.SignOutAsync();
+                Response.Cookies.Delete(".AspNetCore.Identity.Application");
+                return RedirectToAction(nameof(Login));
+            }
         }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Logout()
+        //{
+        //    try
+        //    {
+        //        // کاربر جاری
+        //        var user = await _userManager.GetUserAsync(User);
+
+        //        // SessionId فعلی
+        //        var sessionIdStr = HttpContext.Session.GetString("CurrentSessionId");
+
+        //        if (!string.IsNullOrEmpty(sessionIdStr) && Guid.TryParse(sessionIdStr, out var sessionId))
+        //        {
+        //            // بستن Session در دیتابیس
+        //            var session = await _db.UserSessions.FirstOrDefaultAsync(x => x.Id == sessionId);
+        //            if (session != null)
+        //            {
+        //                session.LogoutAt = DateTime.UtcNow;
+        //                await _db.SaveChangesAsync();
+        //            }
+        //        }
+
+        //        // ثبت لاگ خروج
+        //        if (user != null)
+        //        {
+        //            await LogLoginAttemptAsync(user, "Logout", "Success");
+        //        }
+
+        //        // پاک کردن Session
+        //        HttpContext.Session.Remove("CurrentSessionId");
+
+        //        // خروج از Identity
+        //        await _signInManager.SignOutAsync();
+
+        //        // حذف کوکی Identity
+        //        Response.Cookies.Delete(".AspNetCore.Identity.Application");
+
+        //        return RedirectToAction(nameof(Login));
+        //    }
+        //    catch
+        //    {
+        //        // fallback امن
+        //        await _signInManager.SignOutAsync();
+        //        return RedirectToAction(nameof(Login));
+        //    }
+        //}
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Logout()
+        //{
+        //    await _signInManager.SignOutAsync();
+        //    Response.Cookies.Delete(".AspNetCore.Identity.Application");
+        //    return RedirectToAction(nameof(Login));
+        //}
 
         [HttpGet]
         [AllowAnonymous]
         public IActionResult AccessDenied() => View();
+
+        private async Task LogLoginAttemptAsync(AppUser? user, string type, string result, int? remainingAttempts = null, bool suspected = false, string? reason = null)
+        {
+            var ip = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.GetClientIp(HttpContext);
+            var ua = Request.Headers.UserAgent.ToString();
+            var (os, browser) = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ParseUaBasic(ua);
+
+            var attempt = new Attendance.Data.Security.LoginAttempt
+            {
+                UserId = user?.Id,
+                UserName = user?.UserName,
+                Type = type,
+                Result = result,
+                Ip = ip,
+                UserAgent = ua,
+                Os = os,
+                Browser = browser,
+                AtUtc = DateTime.UtcNow,
+                AtShamsi = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ToShamsi(DateTime.UtcNow),
+                RemainingAttempts = remainingAttempts,
+                IsNetworkSuspected = suspected,
+                NetworkSuspectReason = reason
+            };
+
+            // چون AccountController DB را مستقیم ندارد، ساده‌ترین حالت:
+            // از DI یک ApplicationDbContext تزریق کن (بدون تغییر ساختار)
+            _db.LoginAttempts.Add(attempt);
+            await _db.SaveChangesAsync();
+        }
+
+        private async Task<long> CreateSessionAsync(AppUser user, bool isOtp, bool suspected = false, string? reason = null)
+        {
+            var ip = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.GetClientIp(HttpContext);
+            var ua = Request.Headers.UserAgent.ToString();
+            var (os, browser) = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ParseUaBasic(ua);
+
+            var role =
+                await _userManager.IsInRoleAsync(user, "Developer") ? "Developer" :
+                await _userManager.IsInRoleAsync(user, "Admin") ? "Admin" :
+                "User";
+
+            var session = new Attendance.Data.Security.UserSession
+            {
+                UserId = user.Id,
+                UserName = user.UserName ?? "",
+                RoleAtLogin = role,
+                Ip = ip,
+                UserAgent = ua,
+                Os = os,
+                Browser = browser,
+                LoginAtUtc = DateTime.UtcNow,
+                LoginAtShamsi = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ToShamsi(DateTime.UtcNow),
+                IsSuccessLogin = true,
+                IsOtpLogin = isOtp,
+                IsNetworkSuspected = suspected,
+                NetworkSuspectReason = reason
+            };
+
+            _db.UserSessions.Add(session);
+            await _db.SaveChangesAsync();
+            return session.Id;
+        }
+
     }
 }
