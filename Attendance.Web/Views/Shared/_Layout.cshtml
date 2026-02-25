@@ -200,6 +200,16 @@
     <footer class="bg-white border-t text-center py-4 text-xs text-slate-400">
         1404-2025 | کلیه حقوق سامانه محفوظ است. &copy;
     </footer>
+
+    <!-- نمایش پیام عمومی ورود به سیستم -->
+    @if (TempData["NotifyType"] != null)
+    {
+        <div id="globalNotify"
+             data-type="@TempData["NotifyType"]"
+             data-message="@TempData["NotifyMessage"]">
+        </div>
+    }
+
     <!-- Global Fullscreen Loader -->
     <div id="global-loader" class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-800/70 opacity-0 pointer-events-none transition-opacity duration-300 ease-out">
         <div class="bg-slate-800 rounded-lg shadow-2xl px-6 py-4 transform scale-95 transition-all duration-300">
@@ -214,13 +224,6 @@
                 </div>
             </div>
         </div>
-        @if (TempData["NotifyType"] != null)
-        {
-            <div id="globalNotify"
-                 data-type="@TempData["NotifyType"]"
-                 data-message="@TempData["NotifyMessage"]">
-            </div>
-        }
     </div>
     @{
         var cspNonce = Context.Items["CspNonce"] as string;
@@ -284,6 +287,27 @@
             const sidebar = document.getElementById("mobileSidebar");
             sidebar.classList.toggle("translate-x-full");
         }
+        <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+          const el = document.getElementById("globalNotify");
+          if (!el) return;
+
+          const type = (el.dataset.type || "info").toLowerCase();
+          const message = el.dataset.message || "";
+
+          const icon = type === "success" ? "success" : (type === "error" ? "error" : "info");
+
+          Swal.fire({
+            icon,
+            title: type === "success" ? "موفق" : "پیام",
+            text: message,
+            timer: type === "success" ? 1600 : undefined,
+            showConfirmButton: type !== "success",
+            allowOutsideClick: false
+          });
+        })();
+    </script>
     </script>
     @await RenderSectionAsync("LoginStudentsScripts", required: false)
     @await RenderSectionAsync("OTPStudentsScripts", required: false)
@@ -298,6 +322,7 @@
     @await RenderSectionAsync("DetailsStudentsScripts", required: false)
     @await RenderSectionAsync("CreateWizardSesstionScripts", required: false)
     @await RenderSectionAsync("SessionDetailsScripts", required: false)
+    @await RenderSectionAsync("SecurityDetailsScripts", required: false)
     @await RenderSectionAsync("AttendanceReportByDateStudentsScripts", required: false)
     <script  nonce="@cspNonce" src="~/js/js_Animated/loader.js" asp-append-version="true"></script>
     <script  nonce="@cspNonce" src="~/lib/jquery.min.js" asp-append-version="true"></script>

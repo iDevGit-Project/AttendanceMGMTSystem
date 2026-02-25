@@ -1,0 +1,148 @@
+﻿@model Attendance.Web.Controllers.SessionsListVm
+@{
+    ViewData["Title"] = "گزارش امنیتی - نشست‌ها";
+    var currentPage = Model.Page;
+    var pageSize = Model.PageSize;
+    var totalPages = Model.TotalPages;
+}
+
+<div class="bg-white border rounded-lg p-4 space-y-4">
+
+    <div class="flex items-center justify-between gap-3">
+        <div>
+            <h2 class="text-lg font-extrabold text-slate-800">لیست نشست‌های کاربران (Security Sessions)</h2>
+            <p class="text-sm text-slate-500 mt-1">فقط نقش Developer مجاز به مشاهده این صفحه است.</p>
+        </div>
+
+        <div class="text-sm text-slate-600 font-bold">
+            تعداد کل: <span class="px-2 py-1 rounded bg-slate-100">@Model.Total</span>
+        </div>
+    </div>
+
+    <div class="overflow-auto border rounded-lg">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-slate-700">
+            <tr class="text-right">
+                <th class="p-3 font-extrabold" hidden>#</th>
+                <th class="p-3 font-extrabold">نام کاربر</th>
+                <th class="p-3 font-extrabold">نام نقش</th>
+                <th class="p-3 font-extrabold">آدرس آی پی</th>
+                <th class="p-3 font-extrabold">سیستم/مرورگر</th>
+                <th class="p-3 font-extrabold">ورود (شمسی)</th>
+                <th class="p-3 font-extrabold">خروج (شمسی)</th>
+                <th class="p-3 font-extrabold">نتیجه</th>
+                <th class="p-3 font-extrabold">نوع ورود</th>
+                <th class="p-3 font-extrabold">شبکه</th>
+                <th class="p-3 font-extrabold">عملیات</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="11" class="p-4 text-center text-slate-500">اطلاعاتی وجود ندارد.</td>
+                </tr>
+            }
+            else
+            {
+                foreach (var s in Model.Items)
+                {
+                    var ok = s.IsSuccessLogin;
+                    var otp = s.IsOtpLogin;
+
+                    <tr class="border-t">
+                        <td class="p-3 font-bold text-slate-700" hidden>@s.Id</td>
+
+                        <td class="p-3">
+                            <div class="font-extrabold text-slate-800">@s.UserName</div>
+                        </td>
+
+                        <td class="p-3">
+                            <span class="px-2 py-1 rounded bg-blue-100 text-slate-800 font-bold">
+                                @(string.IsNullOrWhiteSpace(s.RoleAtLogin) ? "—" : s.RoleAtLogin)
+                            </span>
+                        </td>
+
+                        <td class="p-3 dir-ltr font-bold text-slate-700">@s.Ip</td>
+
+                        <td class="p-3">
+                            <div class="font-bold text-slate-700">@((s.Os ?? "—"))</div>
+                            <div class="text-xs text-slate-500">@((s.Browser ?? "—"))</div>
+                        </td>
+
+                        <td class="p-3 font-bold text-slate-700">@((s.LoginAtShamsi ?? "—"))</td>
+                        <td class="p-3 font-bold text-slate-700">@((s.LogoutAtShamsi ?? "—"))</td>
+
+                        <td class="p-3">
+                            @if (ok)
+                            {
+                                <span class="px-2 py-1 rounded bg-green-100 text-green-800 font-extrabold">موفق</span>
+                            }
+                            else
+                            {
+                                <span class="px-2 py-1 rounded bg-rose-100 text-rose-800 font-extrabold">ناموفق</span>
+                            }
+                        </td>
+
+                        <td class="p-3">
+                            @if (otp)
+                            {
+                                <span class="px-2 py-1 rounded bg-amber-100 text-amber-800 font-extrabold">OTP</span>
+                            }
+                            else
+                            {
+                                <span class="px-2 py-1 rounded bg-slate-100 text-slate-800 font-extrabold">Password</span>
+                            }
+                        </td>
+
+                        <td class="p-3">
+                            @if (s.IsNetworkSuspected)
+                            {
+                                <span class="px-2 py-1 rounded bg-rose-100 text-rose-800 font-extrabold">مشکوک</span>
+                                <div class="text-xs text-slate-500 mt-1">@s.NetworkSuspectReason</div>
+                            }
+                            else
+                            {
+                                <span class="px-2 py-1 rounded bg-slate-100 text-slate-800 font-bold">عادی</span>
+                            }
+                        </td>
+
+                        <td class="p-3">
+                            <button type="button"
+                                    class="px-3 py-2 rounded bg-teal-100/70 text-teal-900 font-extrabold hover:bg-teal-200 transition"
+                                    onclick="openSessionReport(@s.Id)">
+                                دریافت گزارش
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex items-center justify-between gap-3">
+        <div class="text-sm text-slate-600 font-bold">
+            صفحه <span class="px-2 py-1 rounded bg-slate-100">@currentPage</span> از
+            <span class="px-2 py-1 rounded bg-slate-100">@totalPages</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            @{
+                string qs(int p) => Url.Action("Sessions", "Security", new { page = p, pageSize = pageSize })!;
+            }
+
+            <a class="px-3 py-2 rounded bg-slate-100 font-bold text-slate-800 hover:bg-slate-200 transition @(currentPage <= 1 ? "pointer-events-none opacity-50" : "")"
+               href="@qs(currentPage - 1)">قبلی</a>
+
+            <a class="px-3 py-2 rounded bg-slate-100 font-bold text-slate-800 hover:bg-slate-200 transition @(currentPage >= totalPages ? "pointer-events-none opacity-50" : "")"
+               href="@qs(currentPage + 1)">بعدی</a>
+        </div>
+    </div>
+
+</div>
+
+@section SecurityDetailsScripts{
+    <script src="~/js/security/sessions.report.js" asp-append-version="true"></script>
+}

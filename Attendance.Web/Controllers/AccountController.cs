@@ -530,18 +530,41 @@ namespace Attendance.Web.Controllers
                 await _userManager.ResetAccessFailedCountAsync(user);
                 TempData.Remove("RemainingAttempts");
 
+                // پیام موفقیت (در صفحه مقصد نمایش داده می‌شود)
                 TempData["NotifyType"] = "success";
-                TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
-                TempData["NotifyRedirect"] = returnUrl;
-                TempData["LoginSuccess"] = true;
+                TempData["NotifyMessage"] = "با موفقیت وارد شدید.";
+                TempData["NotifyRedirect"] = ""; // لازم نیست
 
                 await LogLoginAttemptAsync(user, "Password", "Success");
                 var sessionId = await CreateSessionAsync(user, isOtp: false);
                 HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
 
-                // ✅ برای اجرای SWAL در Login.cshtml
-                return View(model);
+                // ✅ مهم: ریدایرکت واقعی
+                if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    return Redirect(returnUrl);
+
+                return RedirectToAction("Index", "Home");
             }
+
+            //if (check.Succeeded)
+            //{
+            //    await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+
+            //    await _userManager.ResetAccessFailedCountAsync(user);
+            //    TempData.Remove("RemainingAttempts");
+
+            //    TempData["NotifyType"] = "success";
+            //    TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
+            //    TempData["NotifyRedirect"] = returnUrl;
+            //    TempData["LoginSuccess"] = true;
+
+            //    await LogLoginAttemptAsync(user, "Password", "Success");
+            //    var sessionId = await CreateSessionAsync(user, isOtp: false);
+            //    HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
+
+            //    // ✅ برای اجرای SWAL در Login.cshtml
+            //    return View(model);
+            //}
 
             // ---------------- LOCKED ----------------
             if (check.IsLockedOut)

@@ -89,9 +89,9 @@ namespace Attendance.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId");
-
                     b.HasIndex("StudentId");
+
+                    b.HasIndex("SessionId", "StudentId");
 
                     b.ToTable("AttendanceRecords");
                 });
@@ -504,10 +504,12 @@ namespace Attendance.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Action")
+                        .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("AtShamsi")
+                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
@@ -515,22 +517,30 @@ namespace Attendance.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasColumnType("nvarchar(64)")
+                        .HasDefaultValue("Action");
 
                     b.Property<string>("Data")
                         .HasMaxLength(1024)
                         .HasColumnType("nvarchar(1024)");
 
                     b.Property<string>("Ip")
+                        .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("Method")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("GET");
 
                     b.Property<string>("Path")
+                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
@@ -539,11 +549,13 @@ namespace Attendance.Data.Migrations
                         .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("UserAgent")
+                        .IsRequired()
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
                     b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(64)
@@ -551,7 +563,21 @@ namespace Attendance.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AuditEvents");
+                    b.HasIndex("Action");
+
+                    b.HasIndex("AtUtc");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Action", "AtUtc");
+
+                    b.HasIndex("Category", "AtUtc");
+
+                    b.HasIndex("UserId", "AtUtc");
+
+                    b.ToTable("AuditEvents", (string)null);
                 });
 
             modelBuilder.Entity("Attendance.Data.Security.LoginAttempt", b =>
@@ -592,19 +618,26 @@ namespace Attendance.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Result")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("Failed");
 
                     b.Property<string>("Type")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("Password");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
                     b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(64)
@@ -612,7 +645,19 @@ namespace Attendance.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("LoginAttempts");
+                    b.HasIndex("AtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserName");
+
+                    b.HasIndex("Result", "AtUtc");
+
+                    b.HasIndex("Type", "AtUtc");
+
+                    b.HasIndex("UserId", "AtUtc");
+
+                    b.ToTable("LoginAttempts", (string)null);
                 });
 
             modelBuilder.Entity("Attendance.Data.Security.UserSession", b =>
@@ -672,13 +717,19 @@ namespace Attendance.Data.Migrations
 
                     b.Property<string>("UserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LoginAtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "LoginAtUtc");
 
                     b.ToTable("UserSessions");
                 });
@@ -879,6 +930,16 @@ namespace Attendance.Data.Migrations
                         .HasForeignKey("ClassId");
 
                     b.Navigation("Class");
+                });
+
+            modelBuilder.Entity("Attendance.Data.Security.LoginAttempt", b =>
+                {
+                    b.HasOne("Attendance.Data.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

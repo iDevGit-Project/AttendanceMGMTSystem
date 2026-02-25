@@ -16,6 +16,10 @@
         <a class="inline-block px-4 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Attendance" asp-action="CreateWizard">مدیریت حضور و غیاب</a>
         <a class="inline-block px-4 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Attendance" asp-action="AllSessions">مدیریت جلسات</a>
         <a class="inline-block px-4 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Attendance" asp-action="ArchivedSessions">آرشیو و بایگانی جلسات</a>
+        @if (User.IsInRole("Developer"))
+        {
+            <a class="inline-block px-4 py-2 bg-orange-600 text-slate-100 rounded hover:bg-orange-800 transition" asp-area="" asp-controller="Security" asp-action="Sessions">گزارشات امنیتی</a>
+        }       
     </div>
 
     <!-- هشدار نسخه آزمایشی -->
