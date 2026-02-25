@@ -1,0 +1,79 @@
+﻿@{
+    ViewData["Title"] = "گزارش Audit Events";
+}
+
+<div class="bg-white border rounded-lg p-6 space-y-4">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800">گزارش کامل رویدادهای سیستم (AuditEvents)</h2>
+            <p class="text-sm text-slate-500 mt-1">فقط نقش Developer به این بخش دسترسی دارد.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btnLoad"
+                    class="px-4 py-2 rounded bg-blue-600 text-white font-bold hover:bg-blue-700 transition">
+                دریافت گزارش
+            </button>
+
+            <button id="btnPrint"
+                    class="px-4 py-2 rounded bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition">
+                چاپ
+            </button>
+            <a asp-action="AuditEventsReport" asp-controller="Security" class="px-3 py-2 rounded bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition"> بازگشت</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="md:col-span-1">
+            <label class="block text-sm font-bold text-slate-700 mb-1">از تاریخ (UTC)</label>
+            <input id="fromUtc" type="datetime-local" class="w-full rounded border px-3 py-2 text-sm" />
+        </div>
+
+        <div class="md:col-span-1">
+            <label class="block text-sm font-bold text-slate-700 mb-1">تا تاریخ (UTC)</label>
+            <input id="toUtc" type="datetime-local" class="w-full rounded border px-3 py-2 text-sm" />
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-slate-700 mb-1">جستجو</label>
+            <input id="q" type="text" class="w-full rounded border px-3 py-2 text-sm"
+                   placeholder="UserName / Action / Path / IP ..." />
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between">
+        <div id="meta" class="text-sm text-slate-500"></div>
+
+        <div class="flex items-center gap-2">
+            <button id="prevPage" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 transition text-sm font-bold">قبلی</button>
+            <div class="text-sm font-bold text-slate-700">
+                صفحه: <span id="pageNo">1</span>
+            </div>
+            <button id="nextPage" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 transition text-sm font-bold">بعدی</button>
+        </div>
+    </div>
+
+    <div class="overflow-auto border rounded-lg">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-slate-700">
+                <tr>
+                    <th class="p-3 text-right whitespace-nowrap">ID</th>
+                    <th class="p-3 text-right whitespace-nowrap">تاریخ شمسی</th>
+                    <th class="p-3 text-right whitespace-nowrap">User</th>
+                    <th class="p-3 text-right whitespace-nowrap">Role</th>
+                    <th class="p-3 text-right whitespace-nowrap">Action</th>
+                    <th class="p-3 text-right whitespace-nowrap">Method</th>
+                    <th class="p-3 text-right whitespace-nowrap">Path</th>
+                    <th class="p-3 text-right whitespace-nowrap">IP</th>
+                    <th class="p-3 text-right whitespace-nowrap">جزئیات</th>
+                </tr>
+            </thead>
+            <tbody id="rows" class="divide-y"></tbody>
+        </table>
+    </div>
+</div>
+
+@section AuditEventsReportScripts {
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script src="~/js/security/audit.events.report.js" asp-append-version="true"></script>
+}

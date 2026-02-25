@@ -1,0 +1,87 @@
+﻿@using Attendance.Data.Security
+@model AuditEventsListVm
+@{
+    ViewData["Title"] = "گزارش Audit Events";
+    var totalPages = (int)Math.Ceiling((double)Model.Total / Model.PageSize);
+    if (totalPages < 1) totalPages = 1;
+}
+
+<div class="bg-white border rounded-lg p-4 space-y-4">
+
+    <div class="flex items-center justify-between gap-3">
+        <div>
+            <h2 class="text-lg font-extrabold text-slate-800">گزارش کلی عملیات (AuditEvents)</h2>
+            <p class="text-sm text-slate-500 mt-1">فقط نقش Developer دسترسی دارد.</p>
+        </div>
+
+        <a asp-action="AuditEventsReport" class="px-3 py-2 rounded bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition"> خروجی گزارش</a>
+    </div>
+
+    <form method="get" class="flex items-center gap-2">
+        <input name="q" value="@Model.Q" placeholder="جستجو: نام کاربر / اکشن / مسیر / IP"
+               class="w-full rounded border px-3 py-2 text-sm" />
+        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+        <button class="px-3 py-2 rounded bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition">
+            جستجو
+        </button>
+    </form>
+
+    <div class="overflow-auto border rounded-lg">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-slate-700">
+                <tr>
+                    <th class="p-3 text-right whitespace-nowrap">زمان</th>
+                    <th class="p-3 text-right whitespace-nowrap">کاربر</th>
+                    <th class="p-3 text-right whitespace-nowrap">نقش</th>
+                    <th class="p-3 text-right whitespace-nowrap">Action</th>
+                    <th class="p-3 text-right whitespace-nowrap">Method</th>
+                    <th class="p-3 text-right whitespace-nowrap">Path</th>
+                    <th class="p-3 text-right whitespace-nowrap">IP</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                @foreach (var x in Model.Items)
+                {
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 whitespace-nowrap">@x.AtShamsi</td>
+                        <td class="p-3 whitespace-nowrap">@((x.UserName ?? "—"))</td>
+                        <td class="p-3 whitespace-nowrap">@((x.Role ?? "—"))</td>
+                        <td class="p-3 whitespace-nowrap font-bold text-slate-800">@x.Action</td>
+                        <td class="p-3 whitespace-nowrap">@x.Method</td>
+                        <td class="p-3 whitespace-nowrap">@x.Path</td>
+                        <td class="p-3 whitespace-nowrap" dir="ltr">@x.Ip</td>
+                    </tr>
+                }
+                @if (!Model.Items.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="p-6 text-center text-slate-500">داده‌ای یافت نشد.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="flex items-center justify-between">
+        <div class="text-sm text-slate-600">
+            صفحه <span class="font-bold">@Model.Page</span> از <span class="font-bold">@totalPages</span>
+            — کل: <span class="font-bold">@Model.Total</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(totalPages, Model.Page + 2); p++)
+            {
+                var active = p == Model.Page;
+                <a asp-action="AuditEvents"
+                   asp-route-page="@p"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-q="@Model.Q"
+                   class="px-3 py-1.5 rounded text-sm font-bold transition
+                              @(active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200")">
+                    @p
+                </a>
+            }
+        </div>
+    </div>
+
+</div>

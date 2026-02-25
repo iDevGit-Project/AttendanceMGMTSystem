@@ -1,15 +1,14 @@
 ﻿using Attendance.Data.Conext;
 using Attendance.Data.Identity;
+using Attendance.Web.Filters;
 using Attendance.Web.Hubs;
 using Attendance.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
-using PayamakCore;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,45 +19,43 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// ==============================
+// Forwarded Headers (برای IP واقعی در هاست)
+// ==============================
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders =
         ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
-    // اگر هاستت مشخصه، بهتره KnownProxies / KnownNetworks تعریف کنی
-    // فعلاً برای شروع می‌تونیم Clear کنیم تا جلو IP قفل نشه:
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
 });
+
 builder.Services.AddHttpContextAccessor();
 
 // ==============================
 // Identity (ONLY ONCE) - AppUser
 // ==============================
 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
-    {
-        // Password policy
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = false;
-        options.Password.RequireNonAlphanumeric = false;
-        options.Password.RequiredLength = 6;
+{
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredLength = 6;
 
-        // Lockout policy
-        options.Lockout.MaxFailedAccessAttempts = 5;
-        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
 
-        // چون فعلاً احراز هویت بر اساس ایمیل نداریم
-        options.User.RequireUniqueEmail = false;
-    })
-    .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddDefaultTokenProviders();
+    options.User.RequireUniqueEmail = false;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddDefaultTokenProviders();
 
-// اگر از صفحات آماده Identity UI استفاده می‌کنی (Login/Register آماده):
-// این خط را نگه دار. اگر خودت صفحه Login داری و UI پیش‌فرض نمی‌خواهی، می‌تونی حذفش کنی.
 builder.Services.AddRazorPages();
 
-// Cookie settings (Security)
+// Cookie settings
+// تنیظیمات جدید برای دریافت کد های دریافتی از سرور و نمیش به صورت عدد
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
@@ -74,28 +71,71 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     options.Events.OnRedirectToLogin = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        // ✅ اگر درخواست API یا AJAX بود => به جای Redirect، کد وضعیت بده
+        var isApi = ctx.Request.Path.StartsWithSegments("/api");
+        var isAjax = string.Equals(ctx.Request.Headers["X-Requested-With"], "XMLHttpRequest",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (isApi || isAjax)
         {
-            ctx.Response.StatusCode = 401;
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
         }
+
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
+
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        // ✅ برای AJAX هم Redirect نکن
+        var isApi = ctx.Request.Path.StartsWithSegments("/api");
+        var isAjax = string.Equals(ctx.Request.Headers["X-Requested-With"], "XMLHttpRequest",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (isApi || isAjax)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
         ctx.Response.Redirect(ctx.RedirectUri);
         return Task.CompletedTask;
     };
 });
 
-// هستیم HSTS در زمانی که بخواهیم بر روی دامنه واقعی پروژه اجرا شود، نیازمند اجرای سرویس امنیتی 
+//builder.Services.ConfigureApplicationCookie(options =>
+//{
+//    options.LoginPath = "/Account/Login";
+//    options.AccessDeniedPath = "/Account/AccessDenied";
+
+//    options.Cookie.Name = "Attendance.Auth";
+//    options.Cookie.HttpOnly = true;
+//    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+//    options.Cookie.SameSite = SameSiteMode.Strict;
+
+//    options.SlidingExpiration = true;
+//    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+
+//    options.Events.OnRedirectToLogin = ctx =>
+//    {
+//        if (ctx.Request.Path.StartsWithSegments("/api"))
+//        {
+//            ctx.Response.StatusCode = 401;
+//            return Task.CompletedTask;
+//        }
+//        ctx.Response.Redirect(ctx.RedirectUri);
+//        return Task.CompletedTask;
+//    };
+//});
+
+// HSTS
 builder.Services.AddHsts(options =>
 {
     options.MaxAge = TimeSpan.FromDays(365);
     options.IncludeSubDomains = true;
     options.Preload = true;
 });
-
-// ==============================
-// MVC
-// ==============================
-builder.Services.AddControllersWithViews();
 
 // ==============================
 // Localization (fa-IR)
@@ -114,50 +154,20 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 // Other services
 // ==============================
 builder.Services.AddMemoryCache();
-builder.Services.AddScoped<Attendance.Web.Services.FileService>();
+builder.Services.AddScoped<FileService>();
 
-// SignalR
 builder.Services.AddSignalR();
 
-// HTTPS Port اجباری کردن کاربر به بازشدن سایت با
-builder.Services.AddHttpsRedirection(options =>
-{
-    options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
-    options.HttpsPort = 443;
-});
-
-// ها در برنامه Post Method امن کردن کلیه عملیات 
-builder.Services.AddControllersWithViews(options =>
-{
-    var policy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .Build();
-    options.Filters.Add(new AuthorizeFilter(policy));
-});
-
-//builder.Services.AddControllersWithViews(options =>
+// HTTPS redirection settings (اختیاری)
+//builder.Services.AddHttpsRedirection(options =>
 //{
-//    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+//    options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
+//    options.HttpsPort = 443;
 //});
 
-// رجیستر کردن سرویس های پیامکی کاوه نگار
-builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavenegar"));
-builder.Services.AddHttpClient(nameof(KavenegarSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
-builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
-
-
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor |
-        ForwardedHeaders.XForwardedProto;
-
-    // اگر پروکسی/لودبالانسر داری و IPهاش رو نمی‌دونی،
-    // این دو خط باعث میشه بلاک نشه (در اکثر هاست‌ها لازم میشه)
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
-});
-
+// ==============================
+// Session
+// ==============================
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromHours(8);
@@ -166,7 +176,36 @@ builder.Services.AddSession(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
-// CORS (اگر واقعاً cross-origin داری)
+// ==============================
+// SMS Service (Kavenegar)
+// ==============================
+builder.Services.Configure<SMSSettings>(builder.Configuration.GetSection("Kavenegar"));
+builder.Services.AddHttpClient(nameof(KavenegarSmsSender)).SetHandlerLifetime(TimeSpan.FromMinutes(2));
+builder.Services.AddScoped<ISmsSender, KavenegarSmsSender>();
+
+// ==============================
+// Audit Filter
+// ==============================
+builder.Services.AddScoped<AuditActionFilter>();
+
+// ==============================
+// MVC + Global Authorize + Register Audit Filter
+// ==============================
+builder.Services.AddControllersWithViews(options =>
+{
+    var policy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+
+    options.Filters.Add(new AuthorizeFilter(policy));
+
+    // ✅ این خط باعث میشه AuditActionFilter واقعاً اجرا بشه
+    options.Filters.AddService<AuditActionFilter>();
+});
+
+// ==============================
+// CORS (اگر واقعاً لازم داری)
+// ==============================
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowLocal", policy =>
@@ -188,14 +227,14 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-//  .نکنیم HTTPS برای زمانی که میخواهیم کاربر را اجبار به بازکردن پورت 
+// ✅ خیلی مهم: قبل از هر چیزی که IP می‌خونه
+app.UseForwardedHeaders();
+
 //app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 
-// ===== Security Headers + CSP (single middleware) =====
-app.UseStaticFiles();
-
+// Security Headers (بدون تکرار StaticFiles)
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -204,6 +243,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["Permissions-Policy"] =
         "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
 
+    // اگر CSP رو حذف کردی، این بخش رو هم پاک کن
     context.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; " +
         "base-uri 'self'; " +
@@ -212,12 +252,11 @@ app.Use(async (context, next) =>
         "img-src 'self' data: blob:; " +
         "font-src 'self' data: https:; " +
         "style-src 'self' 'unsafe-inline'; " +
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval';" +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
         "connect-src 'self' https: wss:;";
 
     await next();
 });
-
 
 // Localization middleware
 var locOptions = app.Services
@@ -229,37 +268,34 @@ if (locOptions != null)
 }
 
 app.UseRouting();
+
 app.UseSession();
+
+// ✅ CORS باید اینجا باشد
+app.UseCors("AllowLocal");
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-// CORS باید بین UseRouting و UseAuthentication/Authorization باشد
-app.UseCors("AllowLocal");
-app.UseForwardedHeaders();
-
-//  ساخت حسابهای کاربری به ظور پیش فرض در پایگاه داده بر اساس: 
+// Seed users/roles
 await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
 
+// صفحه پیشفرض
 app.MapGet("/", async (HttpContext ctx) =>
 {
     if (ctx.User?.Identity?.IsAuthenticated == true)
-    {
         ctx.Response.Redirect("/Home/Index");
-    }
     else
-    {
         ctx.Response.Redirect("/Account/Login");
-    }
+
     await Task.CompletedTask;
 });
 
 // SignalR Hub
 app.MapHub<StudentsHub>("/hubs/studentHub");
 
-// اگر RazorPages (Identity UI) را فعال نگه داشتی:
 app.MapRazorPages();
 
-// MVC routes
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

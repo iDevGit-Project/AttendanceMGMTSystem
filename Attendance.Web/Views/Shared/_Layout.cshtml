@@ -228,10 +228,10 @@
     @{
         var cspNonce = Context.Items["CspNonce"] as string;
     }
-    <script  nonce="@cspNonce" src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
-    <script  nonce="@cspNonce" src="~/js/auth/logout.swal.js"></script>
-    <script  nonce="@cspNonce" src="~/js/auth/global.swal.js" asp-append-version="true"></script>
-    <script >
+    <script nonce="@cspNonce" src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+    <script nonce="@cspNonce" src="~/js/auth/logout.swal.js"></script>
+    <script nonce="@cspNonce" src="~/js/auth/global.swal.js" asp-append-version="true"></script>
+    <script>
         (function () {
 
             const loader = document.getElementById('global-loader');
@@ -287,7 +287,8 @@
             const sidebar = document.getElementById("mobileSidebar");
             sidebar.classList.toggle("translate-x-full");
         }
-        <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+        <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true">
+    </script>
     <script>
         (function () {
           const el = document.getElementById("globalNotify");
@@ -308,7 +309,7 @@
           });
         })();
     </script>
-    </script>
+
     @await RenderSectionAsync("LoginStudentsScripts", required: false)
     @await RenderSectionAsync("OTPStudentsScripts", required: false)
     @await RenderSectionAsync("OTPVerifyCodeStudentsScripts", required: false)
@@ -323,11 +324,13 @@
     @await RenderSectionAsync("CreateWizardSesstionScripts", required: false)
     @await RenderSectionAsync("SessionDetailsScripts", required: false)
     @await RenderSectionAsync("SecurityDetailsScripts", required: false)
+    @await RenderSectionAsync("AuditEventsReportDataScripts", required: false)
+    @await RenderSectionAsync("AuditEventsReportScripts", required: false)
     @await RenderSectionAsync("AttendanceReportByDateStudentsScripts", required: false)
-    <script  nonce="@cspNonce" src="~/js/js_Animated/loader.js" asp-append-version="true"></script>
-    <script  nonce="@cspNonce" src="~/lib/jquery.min.js" asp-append-version="true"></script>
-    <script  nonce="@cspNonce" src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
-    <script  nonce="@cspNonce" src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
+    <script nonce="@cspNonce" src="~/js/js_Animated/loader.js" asp-append-version="true"></script>
+    <script nonce="@cspNonce" src="~/lib/jquery.min.js" asp-append-version="true"></script>
+    <script nonce="@cspNonce" src="~/lib/jquery.validate.min.js" asp-append-version="true"></script>
+    <script nonce="@cspNonce" src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
     <script>
         // lightweight, jittered pulse using requestAnimationFrame (optional)
         (function(){

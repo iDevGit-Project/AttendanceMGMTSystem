@@ -1,0 +1,35 @@
+﻿@{
+    ViewData["Title"] = "گزارش رویدادهای امنیتی (AuditEvents)";
+}
+
+<div class="bg-white border rounded-lg p-6 space-y-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-extrabold text-slate-800">گزارش رویدادهای امنیتی</h2>
+            <p class="text-sm text-slate-500 mt-1">نمایش و دریافت خروجی مشابه گزارش‌های سیستم (students.details.js)</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a asp-action="AuditEvents" asp-controller="Security"
+               class="px-3 py-2 rounded bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition">
+                بازگشت
+            </a>
+
+            <button id="btnAuditReport"
+                    class="px-4 py-2 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition">
+                دریافت گزارش
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-slate-50 border rounded-lg p-4 text-sm text-slate-700 leading-7">
+        <div class="font-bold text-slate-800 mb-2">نکته:</div>
+        <div>این گزارش فقط برای نقش <span class="font-bold">Developer</span> قابل استفاده است.</div>
+        <div>شامل: تاریخ شمسی، کاربر، نقش، اکشن، مسیر، IP، متد</div>
+    </div>
+</div>
+
+@section AuditEventsReportDataScripts {
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script src="~/js/Security/audit.report.js" asp-append-version="true"></script>
+}
