@@ -1,23 +1,21 @@
 ﻿@using Attendance.Data.VModels.Accounts
 @model OtpRequestViewModel
 @{
-    ViewData["Title"] = "ورود پیامکی";
+    ViewData["Title"] = "ورود با شماره موبایل به سیستم";
     var returnUrl = (string?)ViewBag.ReturnUrl;
 }
-
-<div class="max-w-md mx-auto bg-white border rounded-lg p-6 space-y-4">
-    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3 text-md leading-7 p-4 space-y-2">
-        <div class="text-center font-bold mb-1">کاربرگرامی: لطفاً توجه فرمایید...</div>
-        <div class="p-3 space-y-2">
-            به دلیل محدودیت خط/اپراتور، امکان دارد دریافت پیامک روی اینترنت اپراتورهای موبایل (همراه اول / ایرانسل / رایتل) به درستی انجام نشود.
-            لذا جهت ورود با شماره موبایل به سیستم از اینترنت شرکت های (وای‌فای/ADSL/TD-LTE غیر اپراتوری) استفاده کنید.
+<!-- کارت و هدر -->
+<div class="bg-white rounded-lg border p-6 space-y-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800 mb-3">ورود با شماره موبایل به سیستم</h2>
+            <p class="text-md text-slate-500">این قسمت فقط به مدیر سیستم و توسعه دهنده اختصاص دارد.</p>
         </div>
     </div>
-    <div class="text-center">
-        <h1 class="text-xl font-bold text-slate-800">ورود با شماره موبایل به سیستم</h1>
-    </div>
 
-    <form id="otpForm" class="space-y-4">
+    <hr class="border-slate-200">
+
+    <form id="otpForm" class="space-y-6 bg-white">
         @Html.AntiForgeryToken()
         <input type="hidden" name="returnUrl" value="@returnUrl" />
 
@@ -35,6 +33,7 @@
 
     </form>
 </div>
+
 
 @section OTPStudentsScripts {
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>

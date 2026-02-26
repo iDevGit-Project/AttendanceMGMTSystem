@@ -68,7 +68,20 @@
             const returnUrl = (fd.get('returnUrl') || fd.get('ReturnUrl') || '').toString().trim();
 
             if (!phone) {
-                Swal.fire({ icon: 'error', title: 'خطا', text: 'شماره موبایل خود را وارد کنید.' });
+                Swal.fire({
+                    icon: 'error',
+                    title: 'خطا',
+                    text: 'شماره موبایل خود را وارد کنید.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: true,
+                    reverseButtons: false,
+                    buttonsStyling: false,
+                    confirmButtonText: 'قبول و بازگشت',
+                    customClass: {
+                        actions: "flex gap-2 justify-center mt-5",
+                        confirmButton: "px-3 py-2 bg-rose-100/70 font-bold text-rose-800 text-md rounded hover:bg-rose-200 transition mt-3",
+                    },
+                });
                 return;
             }
 
