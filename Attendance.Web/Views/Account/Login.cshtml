@@ -11,7 +11,7 @@
     <div class="flex items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-800 mb-3">ورود به سیستم مدیریت دانش آموزان</h2>
-            <p class="text-md text-slate-500">لطفاً جهت ورود به سیستم، اطلاعات کاربری خود را وارد نمایید.</p>
+            <p class="text-md text-slate-500">لطفاً جهت ورود به سیستم، اطلاعات کاربری خود به <span class="font-bold text-rose-600">انگلیسی - English</span> را وارد نمایید.</p>
         </div>
     </div>
     <hr class="border-slate-200">
@@ -68,7 +68,7 @@
         <div>
             <input asp-for="Username"
                    class="mt-1 w-full rounded border px-3 py-2 text-md text-left"
-                   placeholder="UserName" />
+                   placeholder="Enter your user name" />
             <span asp-validation-for="Username" class="text-rose-600 text-md"></span>
         </div>
 
@@ -76,7 +76,7 @@
             <input asp-for="Password"
                    type="password"
                    class="mt-1 w-full rounded border px-3 py-2 text-md text-left"
-                   placeholder="Password" />
+                   placeholder="Enter your password" />
             <span asp-validation-for="Password" class="text-rose-600 text-md"></span>
         </div>
 

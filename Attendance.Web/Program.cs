@@ -234,7 +234,7 @@ app.UseForwardedHeaders();
 
 app.UseStaticFiles();
 
-// Security Headers (بدون تکرار StaticFiles)
+// ✅ Security Headers + CSP (Smart for Localhost + Strict for Host)
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -243,20 +243,63 @@ app.Use(async (context, next) =>
     context.Response.Headers["Permissions-Policy"] =
         "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
 
-    // اگر CSP رو حذف کردی، این بخش رو هم پاک کن
-    context.Response.Headers["Content-Security-Policy"] =
+    // تشخیص لوکال (هم localhost و هم 127.0.0.1 و هم ::1)
+    var host = context.Request.Host.Host?.ToLowerInvariant() ?? "";
+    var isLocalhost =
+        host == "localhost" ||
+        host == "127.0.0.1" ||
+        host == "::1";
+
+    // connect-src:
+    // - روی لوکال: اجازه http/ws برای BrowserLink/Dev tools
+    // - روی هاست: فقط https/wss
+    var connectSrc = isLocalhost
+        ? "connect-src 'self' https: http: wss: ws:;"
+        : "connect-src 'self' https: wss:;";
+
+    // اگر از CDN برای SweetAlert/SignalR/CDNJS/JSDelivr استفاده می‌کنی:
+    // (اگر هیچ CDN نداری، می‌تونی این دوتا دامنه را حذف کنی)
+    var csp =
         "default-src 'self'; " +
         "base-uri 'self'; " +
         "object-src 'none'; " +
         "frame-ancestors 'self'; " +
         "img-src 'self' data: blob:; " +
         "font-src 'self' data: https:; " +
-        "style-src 'self' 'unsafe-inline'; " +
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-        "connect-src 'self' https: wss:;";
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+        connectSrc;
+
+    context.Response.Headers["Content-Security-Policy"] = csp;
 
     await next();
 });
+
+
+// Security Headers (بدون تکرار StaticFiles)
+
+//app.Use(async (context, next) =>
+//{
+//    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+//    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+//    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+//    context.Response.Headers["Permissions-Policy"] =
+//        "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
+
+//    // اگر CSP رو حذف کردی، این بخش رو هم پاک کن
+//    context.Response.Headers["Content-Security-Policy"] =
+//        "default-src 'self'; " +
+//        "base-uri 'self'; " +
+//        "object-src 'none'; " +
+//        "frame-ancestors 'self'; " +
+//        "img-src 'self' data: blob:; " +
+//        "font-src 'self' data: https:; " +
+//        "style-src 'self' 'unsafe-inline'; " +
+//        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+//        "connect-src 'self' https: wss:;";
+
+//    await next();
+//});
 
 // Localization middleware
 var locOptions = app.Services
