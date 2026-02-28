@@ -104,31 +104,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-//builder.Services.ConfigureApplicationCookie(options =>
-//{
-//    options.LoginPath = "/Account/Login";
-//    options.AccessDeniedPath = "/Account/AccessDenied";
-
-//    options.Cookie.Name = "Attendance.Auth";
-//    options.Cookie.HttpOnly = true;
-//    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-//    options.Cookie.SameSite = SameSiteMode.Strict;
-
-//    options.SlidingExpiration = true;
-//    options.ExpireTimeSpan = TimeSpan.FromHours(8);
-
-//    options.Events.OnRedirectToLogin = ctx =>
-//    {
-//        if (ctx.Request.Path.StartsWithSegments("/api"))
-//        {
-//            ctx.Response.StatusCode = 401;
-//            return Task.CompletedTask;
-//        }
-//        ctx.Response.Redirect(ctx.RedirectUri);
-//        return Task.CompletedTask;
-//    };
-//});
-
 // HSTS
 builder.Services.AddHsts(options =>
 {
@@ -230,8 +205,6 @@ if (!app.Environment.IsDevelopment())
 // ✅ خیلی مهم: قبل از هر چیزی که IP می‌خونه
 app.UseForwardedHeaders();
 
-//app.UseHttpsRedirection();
-
 app.UseStaticFiles();
 
 // ✅ Security Headers + CSP (Smart for Localhost + Strict for Host)
@@ -275,32 +248,6 @@ app.Use(async (context, next) =>
     await next();
 });
 
-
-// Security Headers (بدون تکرار StaticFiles)
-
-//app.Use(async (context, next) =>
-//{
-//    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-//    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
-//    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-//    context.Response.Headers["Permissions-Policy"] =
-//        "geolocation=(), microphone=(), camera=(), payment=(), usb=()";
-
-//    // اگر CSP رو حذف کردی، این بخش رو هم پاک کن
-//    context.Response.Headers["Content-Security-Policy"] =
-//        "default-src 'self'; " +
-//        "base-uri 'self'; " +
-//        "object-src 'none'; " +
-//        "frame-ancestors 'self'; " +
-//        "img-src 'self' data: blob:; " +
-//        "font-src 'self' data: https:; " +
-//        "style-src 'self' 'unsafe-inline'; " +
-//        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-//        "connect-src 'self' https: wss:;";
-
-//    await next();
-//});
-
 // Localization middleware
 var locOptions = app.Services
     .GetService<Microsoft.Extensions.Options.IOptions<RequestLocalizationOptions>>()?.Value;
@@ -311,12 +258,8 @@ if (locOptions != null)
 }
 
 app.UseRouting();
-
 app.UseSession();
-
-// ✅ CORS باید اینجا باشد
 app.UseCors("AllowLocal");
-
 app.UseAuthentication();
 app.UseAuthorization();
 

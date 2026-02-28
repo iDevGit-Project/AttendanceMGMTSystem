@@ -1,0 +1,22 @@
+﻿@{
+    ViewData["Title"] = "گزارش حضور و غیاب دانش‌آموز";
+}
+
+<div class="bg-white rounded-lg border p-6 space-y-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800 mb-2">گزارش حضور و غیاب دانش‌آموز</h2>
+            <p class="text-sm text-slate-500">جستجو → انتخاب بازه تاریخ شمسی → مشاهده جدول → خروجی/چاپ</p>
+        </div>
+
+        <button id="btnStudentAttendanceReport"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded bg-slate-900 text-white hover:bg-slate-800 transition">
+            گزارش جدید
+        </button>
+    </div>
+</div>
+
+@section StudentAttendanceReportScripts {
+    <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+    <script src="~/js/js_student/student-attendance.report.swal.js" asp-append-version="true"></script>
+}

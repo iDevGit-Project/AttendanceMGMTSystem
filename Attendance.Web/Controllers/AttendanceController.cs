@@ -5,6 +5,7 @@ using Attendance.Data.VModels.Attendances;
 using Attendance.Web.Helpers;
 using Attendance.Web.Hubs;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.SignalR;
@@ -28,6 +29,7 @@ namespace Attendance.Web.Controllers
             _hub = hub;
         }
 
+        // =========================================================
         // ---------- GetSessionsStats for view total (GET) ----------
         [HttpGet]
         public async Task<IActionResult> GetSessionsStats()
@@ -49,40 +51,7 @@ namespace Attendance.Web.Controllers
             return Json(vm);
         }
 
-        // ---------- AttendanceReportByDate for Shamsi Date To Date(GET) ----------
-        //[HttpGet]
-        //public IActionResult AttendanceReportByDate()
-        //{
-        //    return View(new AttendanceReportByDateVm());
-        //}
-
-        //[HttpPost]
-        //public IActionResult AttendanceReportByDate(DateTime fromDate, DateTime toDate)
-        //{
-        //    var data = _db.AttendanceRecords
-        //        .Include(x => x.Student)
-        //        .Include(x => x.Session)
-        //        .Where(x =>
-        //            x.Session != null &&
-        //            x.Session.CreatedAt >= fromDate &&
-        //            x.Session.CreatedAt <= toDate
-        //        )
-        //        .Select(x => new AttendanceReportItemVm
-        //        {
-        //            StudentId = x.StudentId,
-        //            FullName = x.Student!.FirstName + " " + x.Student.LastName,
-        //            ImagePath = x.Student.PhotoPath,
-        //            IsPresent = x.Status,
-        //            DelayMinutes = x.LateMinutes
-        //        })
-        //        .ToList();
-
-        //    return View(data);
-        //}
-
-
-        // ---------- CreateWizard (GET) ----------
-
+        // =========================================================
         [HttpGet]
         public async Task<IActionResult> CreateWizard()
         {
@@ -98,6 +67,7 @@ namespace Attendance.Web.Controllers
             return View(); // View CreateWizard باید وجود داشته باشد
         }
 
+        // =========================================================
         // ---------- GetStudentsByGrade (AJAX) ----------
         [HttpGet]
         public async Task<IActionResult> GetStudentsByGrade(string grade)
@@ -120,6 +90,7 @@ namespace Attendance.Web.Controllers
             return Json(students);
         }
 
+        // =========================================================
         // ---------- GET - GetGrades ----------
         [HttpGet]
         public async Task<IActionResult> GetGrades()
@@ -134,6 +105,7 @@ namespace Attendance.Web.Controllers
             return Json(grades);
         }
 
+        // =========================================================
         // ---------- GET - GetAllStudents ----------
         [HttpGet]
         public async Task<IActionResult> GetAllStudents()
@@ -155,6 +127,7 @@ namespace Attendance.Web.Controllers
             return Json(students);
         }
 
+        // =========================================================
         // ---------------- GET - AllSessions ----------------
         [HttpGet]
         public async Task<IActionResult> AllSessions(int page = 1, int pageSize = 5, string? search = null)
@@ -206,6 +179,7 @@ namespace Attendance.Web.Controllers
             return View(vm); // Views/Attendance/AllSessions.cshtml
         }
 
+        // =========================================================
         // ---------------- POST - CreateSessionAjax ----------------
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -503,6 +477,7 @@ namespace Attendance.Web.Controllers
                 return StatusCode(500, new { error = "خطای غیرمنتظره", message = ex.Message });
             }
         }
+
         public class RecordDto
         {
             public int? recordId { get; set; }
@@ -512,6 +487,7 @@ namespace Attendance.Web.Controllers
             public int? lateMinutes { get; set; }
         }
 
+        // =========================================================
         // ---------------- CreateSession ----------------
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -578,6 +554,7 @@ namespace Attendance.Web.Controllers
             return View(session);
         }
 
+        // =========================================================
         // ---------------- Archive / Unarchive (AJAX) ----------------
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -616,6 +593,7 @@ namespace Attendance.Web.Controllers
             }
         }
 
+        // =========================================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UnarchiveSessionAjax([FromForm] long id)
@@ -646,6 +624,7 @@ namespace Attendance.Web.Controllers
             }
         }
 
+        // =========================================================
         // ---------------- Archived list (View) ----------------
         [HttpGet]
         public async Task<IActionResult> ArchivedSessions(string? search = null, int page = 1, int pageSize = 20)
@@ -678,6 +657,7 @@ namespace Attendance.Web.Controllers
             return View(vm);
         }
 
+        // =========================================================
         // ----------  POST RestoreSession ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -690,6 +670,213 @@ namespace Attendance.Web.Controllers
             await _db.SaveChangesAsync();
             return Ok(new { message = "جلسه بازیابی شد." });
         }
+
+        // =========================================================
+        // View: گزارش حضور و غیاب دانش‌آموز (فقط دکمه برای SWAL)
+        // GET: /Attendance/StudentAttendanceReport
+        // =========================================================
+        [HttpGet]
+        [Authorize] // یا هر چیزی که داری
+        public async Task<IActionResult> StudentAttendanceReport(long studentId, string fromShamsi, string toShamsi)
+        {
+            // اگر درخواست از fetch/AJAX است => JSON
+            var wantsJson =
+                Request.Headers["X-Requested-With"] == "XMLHttpRequest" ||
+                (Request.Headers["Accept"].ToString()?.Contains("application/json") ?? false);
+
+            if (studentId <= 0)
+            {
+                if (wantsJson) return BadRequest(new { ok = false, message = "دانش‌آموز انتخاب نشده است." });
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "دانش‌آموز انتخاب نشده است.";
+                return RedirectToAction("AllSessions"); // یا هر اکشن صفحه شما
+            }
+
+            if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromDate) ||
+                !PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toDate))
+            {
+                if (wantsJson) return BadRequest(new { ok = false, message = "فرمت تاریخ نامعتبر است." });
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "فرمت تاریخ نامعتبر است.";
+                return RedirectToAction("AllSessions");
+            }
+
+            // ✅ اینجا دقیقاً همون کوئری‌ای که قبلاً برای گزارش نوشتی را استفاده کن
+            // (من چون DB/مدل دقیق رو ندارم، ساختار کلی را می‌ذارم)
+            // نکته: toDate را انتهای روز بگیر
+            var toEnd = toDate.Date.AddDays(1).AddTicks(-1);
+
+            // TODO: query your AttendanceRecords by studentId & session date range
+            var rows = await _db.AttendanceRecords
+                .AsNoTracking()
+                .Where(r => r.StudentId == studentId)
+                .Where(r => r.Session.StartAt >= fromDate && r.Session.StartAt <= toEnd)
+                .OrderBy(r => r.Session.StartAt)
+                .Select(r => new
+                {
+                    photoSrc = r.Student.PhotoPath, // مسیر عکس
+                    fullName = r.Student.FirstName + " " + r.Student.LastName,
+                    nationalCode = r.Student.NationalCode,
+                    sessionDateTimeShamsi =
+                        PersianDateConverter.ToShamsiString(r.Session.Date) + " " +
+                        (r.Session.StartAt.HasValue ? r.Session.StartAt.Value.ToString("HH:mm") : ""),
+                    statusText = r.Status.ToString(), // یا مپ خودت
+                    note = r.Note,
+                    description = "" // اگر داری
+                })
+                .ToListAsync();
+
+            var student = await _db.Students.AsNoTracking()
+                .Where(s => s.Id == studentId)
+                .Select(s => new
+                {
+                    fullName = s.FirstName + " " + s.LastName,
+                    nationalCode = s.NationalCode,
+                    photoSrc = s.PhotoPath
+                })
+                .FirstOrDefaultAsync();
+
+            var payload = new
+            {
+                generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
+                fromShamsi,
+                toShamsi,
+                student,
+                items = rows
+            };
+
+            if (wantsJson) return Ok(new { ok = true, payload });
+
+            // ✅ اگر کسی مستقیم با مرورگر زد، View بده (اختیاری)
+            return View(payload);
+        }
+
+        // =========================================================
+        // AJAX: سرچ دانش‌آموز
+        // GET: /Attendance/StudentsLookup?q=...
+        // =========================================================
+        [HttpGet]
+        [Authorize(Roles = "Admin,Developer")]
+        public async Task<IActionResult> StudentsLookup(string? q)
+        {
+            q = (q ?? "").Trim();
+            if (q.Length < 2)
+                return Ok(new { ok = true, items = Array.Empty<object>() });
+
+            var items = await _db.Students.AsNoTracking()
+                .Where(s => s.IsActive)
+                .Where(s =>
+                    (s.FirstName != null && s.FirstName.Contains(q)) ||
+                    (s.LastName != null && s.LastName.Contains(q)))
+                .OrderBy(s => s.LastName)
+                .ThenBy(s => s.FirstName)
+                .Take(15)
+                .Select(s => new
+                {
+                    id = s.Id,
+                    fullName = (s.FirstName ?? "") + " " + (s.LastName ?? ""),
+                    nationalCode = s.NationalCode,
+                    imageUrl = s.PhotoPath // ✅ اگر نام فیلد تصویر فرق دارد همینجا اصلاح کن
+                })
+                .ToListAsync();
+
+            return Ok(new { ok = true, items });
+        }
+
+        // =========================================================
+        // AJAX: گزارش حضور و غیاب در بازه شمسی
+        // POST: /Attendance/StudentAttendanceReportData
+        // Form: studentId, fromShamsi, toShamsi
+        // =========================================================
+        //[HttpPost]
+        ////[Authorize(Roles = "Admin,Developer")]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> StudentAttendanceReport([FromForm] long studentId, [FromForm] string fromShamsi, [FromForm] string toShamsi)
+        //{
+        //    try
+        //    {
+        //        if (studentId <= 0)
+        //            return BadRequest(new { ok = false, message = "دانش‌آموز انتخاب نشده است." });
+
+        //        fromShamsi = (fromShamsi ?? "").Trim();
+        //        toShamsi = (toShamsi ?? "").Trim();
+
+        //        if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromMidday))
+        //            return BadRequest(new { ok = false, message = "تاریخ شروع نامعتبر است." });
+
+        //        if (!PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toMidday))
+        //            return BadRequest(new { ok = false, message = "تاریخ پایان نامعتبر است." });
+
+        //        // ✅ چون Converter ساعت 12 می‌دهد، بازه روز را دستی می‌سازیم:
+        //        var from = fromMidday.Date; // 00:00
+        //        var to = toMidday.Date.AddDays(1).AddTicks(-1); // 23:59:59.9999999
+
+        //        if (to < from)
+        //            return BadRequest(new { ok = false, message = "تاریخ پایان نباید قبل از تاریخ شروع باشد." });
+
+        //        var student = await _db.Students.AsNoTracking()
+        //            .FirstOrDefaultAsync(s => s.Id == studentId);
+
+        //        if (student == null)
+        //            return NotFound(new { ok = false, message = "دانش‌آموز یافت نشد." });
+
+        //        // ✅ فرض: AttendanceRecord.SessionId -> AttendanceSession
+        //        // و AttendanceSession.Date (date) و StartAt/EndAt (datetime2) داری.
+        //        var rows = await _db.AttendanceRecords.AsNoTracking()
+        //            .Include(r => r.Session)
+        //            .Where(r => r.StudentId == studentId)
+        //            .Where(r => r.Session.Date >= from.Date && r.Session.Date <= to.Date)
+        //            .OrderByDescending(r => r.Session.Date)
+        //            .ThenByDescending(r => r.Session.StartAt)
+        //            .Take(5000)
+        //            .Select(r => new
+        //            {
+        //                session = new
+        //                {
+        //                    id = r.Session.Id,
+        //                    title = r.Session.Title,
+
+        //                    dateShamsi = PersianDateConverter.ToShamsiString(r.Session.Date),
+
+        //                    startAtShamsi =
+        //                        (r.Session.StartAt.HasValue
+        //                            ? PersianDateConverter.ToShamsiString(r.Session.StartAt.Value) + " " + r.Session.StartAt.Value.ToString("HH:mm")
+        //                            : PersianDateConverter.ToShamsiString(r.Session.Date) + " --:--"),
+
+        //                    endAtShamsi =
+        //                        (r.Session.EndAt.HasValue
+        //                            ? PersianDateConverter.ToShamsiString(r.Session.EndAt.Value) + " " + r.Session.EndAt.Value.ToString("HH:mm")
+        //                            : PersianDateConverter.ToShamsiString(r.Session.Date) + " --:--"),
+        //                },
+
+        //                status = r.Status.ToString(),
+        //                note = r.Note,
+        //                description = r.Session.Notes
+        //            })
+        //            .ToListAsync();
+
+        //        var payload = new
+        //        {
+        //            generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
+        //            fromShamsi,
+        //            toShamsi,
+        //            student = new
+        //            {
+        //                id = student.Id,
+        //                fullName = (student.FirstName ?? "") + " " + (student.LastName ?? ""),
+        //                nationalCode = student.NationalCode,
+        //                imageUrl = student.PhotoPath // ✅ اگر نام فیلد تصویر فرق دارد اصلاح کن
+        //            },
+        //            rows
+        //        };
+
+        //        return Ok(new { ok = true, payload });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return StatusCode(500, new { ok = false, message = "خطای سرور", detail = ex.Message });
+        //    }
+        //}
 
     }
 }
