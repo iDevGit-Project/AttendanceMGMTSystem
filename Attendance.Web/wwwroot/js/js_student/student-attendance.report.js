@@ -471,23 +471,55 @@
                 <span class="inline-block px-2 py-1 font-bold text-md bg-teal-100 text-teal-800 rounded">${escapeHtml(st.fullName || "")}</span>
             </h2>
         </div>
-        <div class="flex items-center justify-between gap-4">
-            <div class="bg-slate-100/50 rounded-lg border border-dashed p-4">
-                <div class="flex items-start gap-6">
-                    <div class="flex-1">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <p class="text-sm font-bold text-slate-800 mb-3">نام و نام خانوادگی : <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">${escapeHtml(st.fullName || "")}</span></p>
-                            <p class="text-sm font-bold text-slate-800 mb-3">کد ملی : <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">${escapeHtml(st.nationalCode || "")}</span></p>
-                            <p class="text-sm font-bold text-slate-800 mb-3">تعداد جلسات حضور : <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">${items.length}</span></p>
-                            <p class="text-sm font-bold text-slate-800 mb-3">از تاریخ : <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">${escapeHtml(payload.fromShamsi || "")}</span></p>
-                            <p class="text-sm font-bold text-slate-800 mb-3">تا تاریخ : <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">${escapeHtml(payload.toShamsi || "")}</span></p>
+
+        <div class="flex items-center justify-between gap-4 w-full">
+            <div class="w-full bg-slate-100/50 rounded-lg border border-dashed p-4">
+                <div class="flex items-start gap-6 w-full">
+                    <div class="flex-1 w-full min-w-0">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
+
+                            <p class="text-sm font-bold text-slate-800 mb-3">
+                                نام و نام خانوادگی :
+                                <span class="px-9 py-1 text-slate-800 bg-blue-100 rounded">
+                                    ${escapeHtml(st.fullName || "")}
+                                </span>
+                            </p>
+
+                            <p class="text-sm font-bold text-slate-800 mb-3">
+                                کد ملی :
+                                <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">
+                                    ${escapeHtml(st.nationalCode || "")}
+                                </span>
+                            </p>
+
+                            <p class="text-sm font-bold text-slate-800 mb-3">
+                                تعداد جلسات حضور :
+                                <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">
+                                    ${items.length}
+                                </span>
+                            </p>
+
+                            <p class="text-sm font-bold text-slate-800 mb-3">
+                                از تاریخ :
+                                <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">
+                                    ${escapeHtml(payload.fromShamsi || "")}
+                                </span>
+                            </p>
+
+                            <p class="text-sm font-bold text-slate-800 mb-3">
+                                تا تاریخ :
+                                <span class="px-3 py-1 text-slate-800 bg-blue-100 rounded">
+                                    ${escapeHtml(payload.toShamsi || "")}
+                                </span>
+                            </p>
+
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    `;
+`;
 
         if (!items.length) {
             return header + `
@@ -501,9 +533,17 @@
       <tr>
         <td style="text-align:center; padding:8px; border:1px solid #e2e8f0; font-weight:900;">${i + 1}</td>
         <td style="text-align:center; padding:8px; border:1px solid #e2e8f0; font-weight:900;">${escapeHtml(r.sessionDateTimeShamsi || "")}</td>
-        <td style="text-align:center; padding:8px; border:1px solid #e2e8f0; font-weight:900;">${escapeHtml(r.statusText || "")}</td>
-        <td style="text-align:center; padding:8px; border:1px solid #e2e8f0;">${escapeHtml(r.note || "")}</td>
-        <td style="text-align:center; padding:8px; border:1px solid #e2e8f0;">${escapeHtml(r.description || "")}</td>
+        <td style="text-align:center; padding:8px; border:1px solid #e2e8f0; font-weight:900;">
+            ${escapeHtml(valueOrNotSet(r.statusText))}
+        </td>
+
+        <td style="text-align:center; padding:8px; border:1px solid #e2e8f0;">
+            ${escapeHtml(valueOrNotSet(r.note))}
+        </td>
+
+        <td style="text-align:center; padding:8px; border:1px solid #e2e8f0;">
+            ${escapeHtml(valueOrNotSet(r.description))}
+        </td>
       </tr>
     `).join("");
 
@@ -652,4 +692,3 @@
     window.openStudentAttendanceReportSwal = openStudentAttendanceReportSwal;
 
 })();
-

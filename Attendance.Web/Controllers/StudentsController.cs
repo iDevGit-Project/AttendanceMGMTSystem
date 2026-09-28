@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Text.Json;
 
-
 namespace Attendance.Web.Controllers
 {
     public class StudentsController : Controller

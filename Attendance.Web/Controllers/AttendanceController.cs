@@ -675,9 +675,93 @@ namespace Attendance.Web.Controllers
         // View: گزارش حضور و غیاب دانش‌آموز (فقط دکمه برای SWAL)
         // GET: /Attendance/StudentAttendanceReport
         // =========================================================
+
+        //[HttpGet]
+        //[Authorize] // یا هر چیزی که داری
+        //public async Task<IActionResult> StudentAttendanceReport(long studentId, string fromShamsi, string toShamsi)
+        //{
+        //    // اگر درخواست از fetch/AJAX است => JSON
+        //    var wantsJson =
+        //        Request.Headers["X-Requested-With"] == "XMLHttpRequest" ||
+        //        (Request.Headers["Accept"].ToString()?.Contains("application/json") ?? false);
+
+        //    if (studentId <= 0)
+        //    {
+        //        if (wantsJson) return BadRequest(new { ok = false, message = "دانش‌آموز انتخاب نشده است." });
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = "دانش‌آموز انتخاب نشده است.";
+        //        return RedirectToAction("AllSessions"); // یا هر اکشن صفحه شما
+        //    }
+
+        //    if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromDate) ||
+        //        !PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toDate))
+        //    {
+        //        if (wantsJson) return BadRequest(new { ok = false, message = "فرمت تاریخ نامعتبر است." });
+        //        TempData["NotifyType"] = "error";
+        //        TempData["NotifyMessage"] = "فرمت تاریخ نامعتبر است.";
+        //        return RedirectToAction("AllSessions");
+        //    }
+
+        //    // ✅ اینجا دقیقاً همون کوئری‌ای که قبلاً برای گزارش نوشتی را استفاده کن
+        //    // (من چون DB/مدل دقیق رو ندارم، ساختار کلی را می‌ذارم)
+        //    // نکته: toDate را انتهای روز بگیر
+        //    var toEnd = toDate.Date.AddDays(1).AddTicks(-1);
+
+        //    // TODO: query your AttendanceRecords by studentId & session date range
+        //    var rows = await _db.AttendanceRecords
+        //        .AsNoTracking()
+        //        .Where(r => r.StudentId == studentId)
+        //        .Where(r => r.Session.StartAt >= fromDate && r.Session.StartAt <= toEnd)
+        //        .OrderBy(r => r.Session.StartAt)
+        //        .Select(r => new
+        //        {
+        //            photoSrc = r.Student.PhotoPath, // مسیر عکس
+        //            fullName = r.Student.FirstName + " " + r.Student.LastName,
+        //            nationalCode = r.Student.NationalCode,
+        //            sessionDateTimeShamsi =
+        //                PersianDateConverter.ToShamsiString(r.Session.Date) + " " +
+        //                (r.Session.StartAt.HasValue ? r.Session.StartAt.Value.ToString("HH:mm") : ""),
+        //            statusText = r.Status.ToString(), // یا مپ خودت
+        //            note = r.Note,
+        //            description = "" // اگر داری
+        //        })
+        //        .ToListAsync();
+
+        //    var student = await _db.Students.AsNoTracking()
+        //        .Where(s => s.Id == studentId)
+        //        .Select(s => new
+        //        {
+        //            fullName = s.FirstName + " " + s.LastName,
+        //            nationalCode = s.NationalCode,
+        //            photoSrc = s.PhotoPath
+        //        })
+        //        .FirstOrDefaultAsync();
+
+        //    var payload = new
+        //    {
+        //        generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
+        //        fromShamsi,
+        //        toShamsi,
+        //        student,
+        //        items = rows
+        //    };
+
+        //    if (wantsJson) return Ok(new { ok = true, payload });
+
+        //    // ✅ اگر کسی مستقیم با مرورگر زد، View بده (اختیاری)
+        //    return View(payload);
+        //}
+
+        // =========================================================
+        // View: گزارش حضور و غیاب دانش‌آموز (فقط دکمه برای SWAL)
+        // GET: /Attendance/StudentAttendanceReport
+        // =========================================================
         [HttpGet]
         [Authorize] // یا هر چیزی که داری
-        public async Task<IActionResult> StudentAttendanceReport(long studentId, string fromShamsi, string toShamsi)
+        public async Task<IActionResult> StudentAttendanceReport(
+            long studentId,
+            string fromShamsi,
+            string toShamsi)
         {
             // اگر درخواست از fetch/AJAX است => JSON
             var wantsJson =
@@ -686,68 +770,310 @@ namespace Attendance.Web.Controllers
 
             if (studentId <= 0)
             {
-                if (wantsJson) return BadRequest(new { ok = false, message = "دانش‌آموز انتخاب نشده است." });
+                if (wantsJson)
+                    return BadRequest(new
+                    {
+                        ok = false,
+                        message = "دانش‌آموز انتخاب نشده است."
+                    });
+
                 TempData["NotifyType"] = "error";
                 TempData["NotifyMessage"] = "دانش‌آموز انتخاب نشده است.";
-                return RedirectToAction("AllSessions"); // یا هر اکشن صفحه شما
+
+                return RedirectToAction("AllSessions");
             }
 
             if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromDate) ||
                 !PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toDate))
             {
-                if (wantsJson) return BadRequest(new { ok = false, message = "فرمت تاریخ نامعتبر است." });
+                if (wantsJson)
+                    return BadRequest(new
+                    {
+                        ok = false,
+                        message = "فرمت تاریخ نامعتبر است."
+                    });
+
                 TempData["NotifyType"] = "error";
                 TempData["NotifyMessage"] = "فرمت تاریخ نامعتبر است.";
+
                 return RedirectToAction("AllSessions");
             }
 
-            // ✅ اینجا دقیقاً همون کوئری‌ای که قبلاً برای گزارش نوشتی را استفاده کن
-            // (من چون DB/مدل دقیق رو ندارم، ساختار کلی را می‌ذارم)
-            // نکته: toDate را انتهای روز بگیر
+            // =========================================
+            // تنظیم ابتدا و انتهای بازه زمانی
+            // =========================================
+            var fromStart = fromDate.Date;
             var toEnd = toDate.Date.AddDays(1).AddTicks(-1);
 
-            // TODO: query your AttendanceRecords by studentId & session date range
-            var rows = await _db.AttendanceRecords
-                .AsNoTracking()
-                .Where(r => r.StudentId == studentId)
-                .Where(r => r.Session.StartAt >= fromDate && r.Session.StartAt <= toEnd)
-                .OrderBy(r => r.Session.StartAt)
-                .Select(r => new
-                {
-                    photoSrc = r.Student.PhotoPath, // مسیر عکس
-                    fullName = r.Student.FirstName + " " + r.Student.LastName,
-                    nationalCode = r.Student.NationalCode,
-                    sessionDateTimeShamsi =
-                        PersianDateConverter.ToShamsiString(r.Session.Date) + " " +
-                        (r.Session.StartAt.HasValue ? r.Session.StartAt.Value.ToString("HH:mm") : ""),
-                    statusText = r.Status.ToString(), // یا مپ خودت
-                    note = r.Note,
-                    description = "" // اگر داری
-                })
-                .ToListAsync();
+            if (toEnd < fromStart)
+            {
+                if (wantsJson)
+                    return BadRequest(new
+                    {
+                        ok = false,
+                        message = "تاریخ پایان نباید قبل از تاریخ شروع باشد."
+                    });
 
-            var student = await _db.Students.AsNoTracking()
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "تاریخ پایان نباید قبل از تاریخ شروع باشد.";
+
+                return RedirectToAction("AllSessions");
+            }
+
+            // =========================================
+            // دریافت اطلاعات دانش‌آموز
+            // =========================================
+            var student = await _db.Students
+                .AsNoTracking()
                 .Where(s => s.Id == studentId)
                 .Select(s => new
                 {
-                    fullName = s.FirstName + " " + s.LastName,
+                    fullName = (s.FirstName ?? "") + " " + (s.LastName ?? ""),
                     nationalCode = s.NationalCode,
                     photoSrc = s.PhotoPath
                 })
                 .FirstOrDefaultAsync();
 
+            if (student == null)
+            {
+                if (wantsJson)
+                    return NotFound(new
+                    {
+                        ok = false,
+                        message = "دانش‌آموز یافت نشد."
+                    });
+
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = "دانش‌آموز یافت نشد.";
+
+                return RedirectToAction("AllSessions");
+            }
+
+            // =========================================
+            // دریافت رکوردهای خام حضور و غیاب
+            // =========================================
+            //
+            // نکته:
+            // تبدیل Status به متن فارسی و ساخت Description
+            // بعد از دریافت اطلاعات از دیتابیس انجام می‌شود.
+            //
+            // این کار باعث می‌شود منطق نمایشی وارد Query دیتابیس نشود.
+            // =========================================
+            var rawRows = await _db.AttendanceRecords
+                .AsNoTracking()
+                .Where(r => r.StudentId == studentId)
+                .Where(r =>
+                    r.Session.Date >= fromStart &&
+                    r.Session.Date <= toEnd)
+                .OrderBy(r => r.Session.Date)
+                .ThenBy(r => r.Session.StartAt)
+                .Select(r => new
+                {
+                    PhotoSrc = r.Student.PhotoPath,
+
+                    FullName =
+                        (r.Student.FirstName ?? "") +
+                        " " +
+                        (r.Student.LastName ?? ""),
+
+                    NationalCode = r.Student.NationalCode,
+
+                    SessionDate = r.Session.Date,
+
+                    SessionStartAt = r.Session.StartAt,
+
+                    Status = r.Status,
+
+                    Note = r.Note,
+
+                    LateMinutes = r.LateMinutes
+                })
+                .ToListAsync();
+
+            // =========================================
+            // ساخت خروجی نهایی گزارش
+            // =========================================
+            var rows = rawRows
+                .Select(r =>
+                {
+                    // ---------------------------------
+                    // 1) تبدیل وضعیت واقعی بانک اطلاعاتی
+                    // به عنوان فارسی قابل نمایش
+                    // ---------------------------------
+                    string statusText;
+
+                    switch (r.Status)
+                    {
+                        case AttendanceStatus.Present:
+                            statusText = "حاضر";
+                            break;
+
+                        case AttendanceStatus.Absent:
+                            statusText = "غیبت غیرموجه";
+                            break;
+
+                        case AttendanceStatus.Excused:
+                            statusText = "غیبت موجه";
+                            break;
+
+                        case AttendanceStatus.Late:
+                            statusText = "تأخیر";
+                            break;
+
+                        default:
+                            statusText = r.Status.ToString();
+                            break;
+                    }
+
+                    // ---------------------------------
+                    // 2) یادداشت
+                    // اولویت با مقدار واقعی ذخیره‌شده در DB
+                    // ---------------------------------
+                    string note;
+
+                    if (!string.IsNullOrWhiteSpace(r.Note))
+                    {
+                        note = r.Note.Trim();
+                    }
+                    else
+                    {
+                        // اگر Note برای رکورد ذخیره نشده باشد،
+                        // بر اساس وضعیت، متن مناسب گزارش ساخته می‌شود.
+                        switch (r.Status)
+                        {
+                            case AttendanceStatus.Present:
+                                note = "حضور در کلاس";
+                                break;
+
+                            case AttendanceStatus.Absent:
+                                note = "غیبت غیرموجه";
+                                break;
+
+                            case AttendanceStatus.Excused:
+                                note = "غیبت موجه";
+                                break;
+
+                            case AttendanceStatus.Late:
+                                note = "تأخیر در کلاس";
+                                break;
+
+                            default:
+                                note = "";
+                                break;
+                        }
+                    }
+
+                    // ---------------------------------
+                    // 3) توضیحات
+                    // ---------------------------------
+                    string description = "";
+
+                    if (r.Status == AttendanceStatus.Late)
+                    {
+                        if (r.LateMinutes.HasValue && r.LateMinutes.Value > 0)
+                        {
+                            description = $"{r.LateMinutes.Value} دقیقه تأخیر";
+                        }
+                        else
+                        {
+                            description = "مدت تأخیر ثبت نشده است";
+                        }
+                    }
+                    else
+                    {
+                        // برای وضعیت‌های غیر از تأخیر،
+                        // توضیح اضافی وجود ندارد.
+                        description = "";
+                    }
+
+                    // ---------------------------------
+                    // 4) تاریخ و ساعت جلسه
+                    // فرمت نمایش:
+
+                    // صبح 09:00 - 1405/01/26
+                    // عصر 16:00 - 1405/01/26
+                    // ---------------------------------
+                    var sessionDateTimeShamsi =
+                        PersianDateConverter.ToShamsiString(r.SessionDate);
+
+                    if (r.SessionStartAt.HasValue)
+                    {
+                        var sessionTime = r.SessionStartAt.Value;
+
+                        // تعیین صبح یا عصر بر اساس ساعت جلسه
+                        var dayPeriod = sessionTime.Hour < 12
+                            ? "صبح"
+                            : "عصر";
+
+                        sessionDateTimeShamsi =
+                            $"{dayPeriod} {sessionTime:HH:mm} - {sessionDateTimeShamsi}";
+                    }
+
+
+                    // ---------------------------------
+                    // 4) تاریخ و ساعت جلسه به صورت عادی
+                    // ---------------------------------
+                    //var sessionDateTimeShamsi =
+                    //    PersianDateConverter.ToShamsiString(r.SessionDate);
+
+                    //if (r.SessionStartAt.HasValue)
+                    //{
+                    //    sessionDateTimeShamsi +=
+                    //        " " +
+                    //        r.SessionStartAt.Value.ToString("HH:mm");
+                    //}
+
+                    // ---------------------------------
+                    // 5) خروجی مطابق ساختار فعلی JS
+                    // ---------------------------------
+                    return new
+                    {
+                        photoSrc = r.PhotoSrc,
+
+                        fullName = r.FullName,
+
+                        nationalCode = r.NationalCode,
+
+                        sessionDateTimeShamsi = sessionDateTimeShamsi,
+
+                        statusText = statusText,
+
+                        note = note,
+
+                        description = description
+                    };
+                })
+                .ToList();
+
+            // =========================================
+            // Payload نهایی
+            // =========================================
             var payload = new
             {
                 generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
+
                 fromShamsi,
+
                 toShamsi,
+
                 student,
+
                 items = rows
             };
 
-            if (wantsJson) return Ok(new { ok = true, payload });
+            // =========================================
+            // پاسخ AJAX
+            // =========================================
+            if (wantsJson)
+            {
+                return Ok(new
+                {
+                    ok = true,
+                    payload
+                });
+            }
 
-            // ✅ اگر کسی مستقیم با مرورگر زد، View بده (اختیاری)
+            // اگر آدرس مستقیماً در Browser باز شد
             return View(payload);
         }
 
