@@ -1,4 +1,5 @@
-﻿@{
+﻿@model Attendance.Data.VModels.Home.HomeIndexViewModel
+@{
     ViewData["Title"] = "سامانه مدیریت دانش آموزان";
 }
 
@@ -7,30 +8,678 @@
     <!-- کارت خوش آمدگویی -->
     <div class="flex items-center justify-between gap-4">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">سامانه مدیریت دانش آموزان <span class="text-sm font-light text-slate-300">نسخه پایه: 1.0</span></h2>
-            <p class="text-md text-slate-500">کاربر گرامی، جهت دسترسی به هر آیتم، دکمه مربوطه را کلیک نمایید.</p>
+            <h2 class="text-xl font-bold text-slate-800">
+                سامانه مدیریت دانش آموزان
+                <span class="text-sm font-light text-slate-300">نسخه پایه: 1.0</span>
+            </h2>
+
+            <p class="text-md text-slate-500">
+                کاربر گرامی، جهت دسترسی به هر آیتم، دکمه مربوطه را کلیک نمایید.
+            </p>
         </div>
     </div>
+
     <div class="flex justify-center gap-4 flex-wrap">
-        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Students" asp-action="Index">مدیریت دانش آموزان</a>
-        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Attendance" asp-action="CreateWizard">مدیریت حضور و غیاب</a>
-        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Attendance" asp-action="AllSessions">مدیریت جلسات</a>
-        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition" asp-area="" asp-controller="Attendance" asp-action="ArchivedSessions">آرشیو و بایگانی جلسات</a>
+
+        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition"
+           asp-area=""
+           asp-controller="Students"
+           asp-action="Index">
+            مدیریت دانش آموزان
+        </a>
+
+        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition"
+           asp-area=""
+           asp-controller="Attendance"
+           asp-action="CreateWizard">
+            مدیریت حضور و غیاب
+        </a>
+
+        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition"
+           asp-area=""
+           asp-controller="Attendance"
+           asp-action="AllSessions">
+            مدیریت جلسات
+        </a>
+
+        <a class="inline-block px-3 py-2 bg-blue-600 text-slate-100 rounded hover:bg-blue-800 transition"
+           asp-area=""
+           asp-controller="Attendance"
+           asp-action="ArchivedSessions">
+            آرشیو و بایگانی جلسات
+        </a>
+
         @if (User.IsInRole("Developer"))
         {
-            <a class="inline-block px-3 py-2 bg-orange-600 text-slate-100 rounded hover:bg-orange-800 transition" asp-area="" asp-controller="Security" asp-action="Sessions">گزارشات امنیتی</a>
-            <a class="inline-block px-3 py-2 bg-orange-600 text-slate-100 rounded hover:bg-orange-800 transition" asp-area="" asp-controller="Security" asp-action="AuditEvents">گزارشات عملکرد کاربران</a>
-        }       
+            <a class="inline-block px-3 py-2 bg-orange-600 text-slate-100 rounded hover:bg-orange-800 transition"
+               asp-area=""
+               asp-controller="Security"
+               asp-action="Sessions">
+                گزارشات امنیتی
+            </a>
+
+            <a class="inline-block px-3 py-2 bg-orange-600 text-slate-100 rounded hover:bg-orange-800 transition"
+               asp-area=""
+               asp-controller="Security"
+               asp-action="AuditEvents">
+                گزارشات عملکرد کاربران
+            </a>
+        }
+
     </div>
+
 
     <!-- هشدار نسخه آزمایشی -->
     <div class="bg-teal-100/30 border border-dashed border-teal-200 text-md text-teal-800 rounded-lg p-2 space-y-2">
-        <h3 class="text-md text-center text-slate-900 font-bold">تغییرات نسخه بروزرسانی شده - مهرماه 1405</h3>
+
+        <h3 class="text-md text-center text-slate-900 font-bold">
+            تغییرات نسخه بروزرسانی شده - مهرماه 1405
+        </h3>
+
         <hr class="border-dashed border-teal-200" />
-        <p class="text-md text-justify text-slate-900 leading-relaxed"><span class="font-bold">1. </span>برطرف کردن مشکل عدم نمایش تصویر دانش آموزان در هنگام دریافت گزارش کلی.</p>
-        <p class="text-md text-justify text-slate-900 leading-relaxed"><span class="font-bold">2. </span>رفع مشکل نمایش صحیح مقادیر وضعیت حضور و غیاب دانش آموزان.</p>
-        <p class="text-md text-justify text-slate-900 leading-relaxed"><span class="font-bold">3. </span>بهبود برخی از متدها و دستورعمل های برنامه در حین اجرا.</p>
+
+        <p class="text-md text-justify text-slate-900 leading-relaxed">
+            <span class="font-bold">1. </span>
+            برطرف کردن مشکل عدم نمایش تصویر دانش آموزان در هنگام دریافت گزارش کلی.
+        </p>
+
+        <p class="text-md text-justify text-slate-900 leading-relaxed">
+            <span class="font-bold">2. </span>
+            رفع مشکل نمایش صحیح مقادیر وضعیت حضور و غیاب دانش آموزان.
+        </p>
+
+        <p class="text-md text-justify text-slate-900 leading-relaxed">
+            <span class="font-bold">3. </span>
+           اضافه کردن تقویم روزنگار جهت نمایش مناسبت تولد دانش‌آموزان.
+        </p>
+
+        <p class="text-md text-justify text-slate-900 leading-relaxed">
+            <span class="font-bold">4. </span>
+            بهبود برخی از متدها و دستورعمل های برنامه در حین اجرا.
+        </p>
+
         <hr class="border-dashed border-teal-200" />
-        <p class="text-md text-center text-slate-800">در صورت بروز هرگونه مشکل، با شماره <span class="font-bold text-slate-900">09171279764</span> تماس بگیرید.</p>
+
+        <p class="text-md text-center text-slate-800">
+            در صورت بروز هرگونه مشکل، با شماره
+            <span class="font-bold text-slate-900">09171279764</span>
+            تماس بگیرید.
+        </p>
+
     </div>
+
+
+    <!-- ========================================================= -->
+    <!-- تقویم شمسی و یادآوری تولد دانش‌آموزان -->
+    <!-- ========================================================= -->
+
+    <div class="mt-6 birthday-calendar-wrapper">
+
+        <div class="birthday-calendar-layout">
+
+            <!-- ================= تقویم ================= -->
+            <div class="birthday-calendar-main">
+
+                <div class="bg-indigo-100/30 border border-dashed border-indigo-200 text-md text-indigo-800 rounded-lg border border-indigo-200 overflow-hidden rounded-xl overflow-hidden overflow-hidden">
+
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
+                                px-4 sm:px-5 py-4 border-b border-slate-100">
+
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-lg">
+                                تقویم روزنگار
+                            </h3>
+
+                            <p class="text-sm text-slate-400 mt-1">
+                                نمایش مناسبت تولد دانش‌آموزان
+                            </p>
+                        </div>
+
+
+                        <div class="flex items-center gap-2">
+
+                            <button type="button"
+                                    id="birthdayCalendarPrev"
+                                    class="w-9 h-9 flex items-center justify-center
+                                           rounded-lg bg-slate-100 text-slate-700
+                                           hover:bg-slate-200 transition"
+                                    title="ماه قبل">
+                                &#10095;
+                            </button>
+
+
+                            <button type="button"
+                                    id="birthdayCalendarToday"
+                                    class="h-9 px-4 rounded-lg
+                                           bg-blue-50 text-blue-700
+                                           text-sm font-bold
+                                           hover:bg-blue-100 transition">
+                                امروز
+                            </button>
+
+
+                            <button type="button"
+                                    id="birthdayCalendarNext"
+                                    class="w-9 h-9 flex items-center justify-center
+                                           rounded-lg bg-slate-100 text-slate-700
+                                           hover:bg-slate-200 transition"
+                                    title="ماه بعد">
+                                &#10094;
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ماه جاری -->
+                    <div class="px-4 sm:px-5 pt-5 pb-3">
+
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+
+                            <div id="birthdayCalendarTitle"
+                                 class="text-xl font-bold text-slate-800">
+                            </div>
+
+
+                            <div class="flex items-center gap-3 text-xs text-slate-500">
+
+                                <span class="inline-flex items-center gap-1">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                                    امروز
+                                </span>
+
+                                <span class="inline-flex items-center gap-1">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                                    تولد
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- روزهای هفته -->
+                    <div class="px-3 sm:px-5">
+
+                        <div class="birthday-calendar-weekdays">
+
+                            <div>شنبه</div>
+                            <div>یکشنبه</div>
+                            <div>دوشنبه</div>
+                            <div>سه‌شنبه</div>
+                            <div>چهارشنبه</div>
+                            <div>پنجشنبه</div>
+                            <div class="birthday-calendar-friday">جمعه</div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Grid تقویم -->
+                    <div class="px-3 sm:px-5 pb-5">
+
+                        <div id="birthdayCalendarGrid"
+                             class="birthday-calendar-grid">
+
+                            <!-- توسط JavaScript ساخته می‌شود -->
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ===================================================== -->
+            <!-- اطلاعات تولد روز انتخاب شده -->
+            <!-- ===================================================== -->
+
+            <div class="birthday-calendar-sidebar">
+
+                <div class="bg-white border border-slate-200 rounded-xl h-full overflow-hidden">
+
+                    <div class="px-4 sm:px-5 py-4 border-b border-slate-100">
+
+                        <div class="flex items-center justify-between gap-3">
+
+                            <div>
+
+                                <h3 class="font-bold text-slate-800">
+                                    تولدهای روز
+                                </h3>
+
+                                <p id="birthdaySelectedDate"
+                                   class="text-sm text-slate-400 mt-1">
+                                    یک روز از تقویم را انتخاب کنید.
+                                </p>
+
+                            </div>
+
+
+                            <div id="birthdayCount"
+                                 class="hidden min-w-7 h-7 px-2
+                                        items-center justify-center
+                                        bg-teal-100 text-teal-700
+                                        rounded-full text-xs font-bold">
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div id="birthdayStudentList"
+                         class="p-4 sm:p-5 space-y-4    ">
+
+                        <div class="flex flex-col items-center justify-center
+                                    text-center py-10">
+
+                            <div class="w-12 h-12 rounded-full bg-slate-100
+                                        flex items-center justify-center
+                                        text-xl mb-3">
+                                🎂
+                            </div>
+
+                            <p class="text-sm font-bold text-slate-600">
+                                روز مورد نظر را انتخاب کنید
+                            </p>
+
+                            <p class="text-xs text-slate-400 mt-1">
+                                تولد دانش‌آموزان این قسمت نمایش داده می‌شود.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- اطلاعات تولدها برای JavaScript -->
+    <!-- ========================================================= -->
+
+    <script id="studentBirthdaysData" type="application/json">
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.Birthdays,
+                        new System.Text.Json.JsonSerializerOptions
+                        {
+                                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+                        }))
+    </script>
+
 </div>
+
+
+<!-- ========================================================= -->
+<!-- استایل اختصاصی تقویم -->
+<!-- مستقل از Tailwind برای جلوگیری از به‌هم‌ریختگی Grid -->
+<!-- ========================================================= -->
+
+<style>
+
+    /* =========================================================
+           Layout اصلی
+           ========================================================= */
+
+    .birthday-calendar-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+        gap: 20px;
+        width: 100%;
+    }
+
+    .birthday-calendar-main,
+    .birthday-calendar-sidebar {
+        min-width: 0;
+    }
+
+
+    /* =========================================================
+           روزهای هفته
+           ========================================================= */
+
+    .birthday-calendar-weekdays {
+        display: grid !important;
+        grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+        width: 100%;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+        .birthday-calendar-weekdays > div {
+            min-width: 0;
+            padding: 12px 2px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        .birthday-calendar-weekdays .birthday-calendar-friday {
+            color: #f43f5e;
+        }
+
+
+    /* =========================================================
+           Grid اصلی روزهای ماه
+           ========================================================= */
+
+    .birthday-calendar-grid {
+        display: grid !important;
+        grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+        gap: 8px;
+        width: 100%;
+        padding-top: 8px;
+    }
+
+
+    /* =========================================================
+           Cell خالی قبل از شروع ماه
+           ========================================================= */
+
+    .birthday-calendar-empty {
+        display: block;
+        min-width: 0;
+        min-height: 72px;
+    }
+
+
+    /* =========================================================
+           Cell روز
+           ========================================================= */
+
+    .birthday-calendar-day {
+        position: relative;
+        min-width: 0;
+        width: 100%;
+        min-height: 70px;
+        padding: 6px 3px;
+        border-radius: 10px;
+        border: 1px solid #eaeeff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #334155;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+
+        .birthday-calendar-day:hover {
+            background: #f3f6ff;
+            border-color: #6366f1;
+        }
+
+        .birthday-calendar-day:focus {
+            outline: none;
+        }
+
+
+    /* شماره روز */
+
+    .birthday-calendar-day-number {
+        font-size: 15px;
+        line-height: 1;
+        font-weight: 800;
+    }
+
+
+    /* =========================================================
+           امروز
+           ========================================================= */
+
+    .birthday-calendar-day.is-today {
+        background: #eff6ff;
+        border-color: #60a5fa;
+        color: #1d4ed8;
+    }
+
+
+    /* =========================================================
+           روز دارای تولد
+           ========================================================= */
+
+    .birthday-calendar-day.has-birthday {
+        background: #f0fdfa;
+        border-color: #a9f0e1;
+        color: #14b8a6;
+    }
+
+
+    /* =========================================================
+           امروز + تولد
+           ========================================================= */
+
+    .birthday-calendar-day.is-today.has-birthday {
+        background: #e0e7ff;
+        border-color: #a1b6fe;
+        color: #4338ca;
+        box-shadow: inset 0 0 0 2px rgba(20, 184, 166, .20);
+    }
+
+
+    /* =========================================================
+           روز انتخاب‌شده
+           ========================================================= */
+
+    .birthday-calendar-day.is-selected {
+        box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #94a3b8;
+    }
+
+
+    /* =========================================================
+           Badge تعداد تولد
+           ========================================================= */
+
+    .birthday-calendar-badge {
+        position: absolute;
+        left: 50%;
+        bottom: 5px;
+        transform: translateX(-50%);
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        background: #14b8a6;
+        color: #ffffff;
+        font-size: 10px;
+        line-height: 1;
+        font-weight: 800;
+    }
+
+
+    /* =========================================================
+           کارت دانش‌آموز
+           ========================================================= */
+
+    .birthday-student-card {
+        width: 100%;
+        border: 1px solid #99f6e4;
+        background: rgba(240, 253, 250, .70);
+        border-radius: 12px;
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    .birthday-student-card-inner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+    }
+
+
+    /* مهم:
+           جلوگیری از بزرگ شدن تصویر در صورت Override شدن CSS عمومی img
+        */
+
+    .birthday-student-photo {
+        display: block !important;
+        width: 56px !important;
+        height: 56px !important;
+        min-width: 56px !important;
+        max-width: 56px !important;
+        min-height: 56px !important;
+        max-height: 56px !important;
+        flex: 0 0 56px !important;
+        object-fit: cover !important;
+        border-radius: 9999px !important;
+        border: 2px solid #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+    }
+
+    .birthday-student-info {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .birthday-student-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 800;
+        color: #1e293b;
+    }
+
+    .birthday-student-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .birthday-student-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        background: #14b8a6;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .birthday-student-age {
+        font-size: 12px;
+        font-weight: 700;
+        color: #64748b;
+    }
+
+    .birthday-student-date {
+        margin-top: 7px;
+        font-size: 11px;
+        color: #94a3b8;
+    }
+
+
+    /* =========================================================
+           Responsive
+           ========================================================= */
+
+    @@media (max-width: 1279px) {
+
+        .birthday-calendar-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+
+    @@media (max-width: 640px) {
+
+        .birthday-calendar-grid {
+            gap: 4px;
+        }
+
+        .birthday-calendar-weekdays > div {
+            padding: 9px 1px;
+            font-size: 10px;
+        }
+
+        .birthday-calendar-empty {
+            min-height: 48px;
+        }
+
+        .birthday-calendar-day {
+            min-height: 48px;
+            padding: 4px 1px;
+            border-radius: 8px;
+        }
+
+        .birthday-calendar-day-number {
+            font-size: 13px;
+        }
+
+        .birthday-calendar-badge {
+            min-width: 15px;
+            height: 15px;
+            padding: 0 4px;
+            bottom: 2px;
+            font-size: 8px;
+        }
+
+        .birthday-student-photo {
+            width: 50px !important;
+            height: 50px !important;
+            min-width: 50px !important;
+            max-width: 50px !important;
+            min-height: 50px !important;
+            max-height: 50px !important;
+            flex-basis: 50px !important;
+        }
+    }
+
+
+    @@media (max-width: 400px) {
+
+        .birthday-calendar-weekdays > div {
+            font-size: 9px;
+        }
+
+        .birthday-calendar-grid {
+            gap: 3px;
+        }
+
+        .birthday-calendar-empty {
+            min-height: 44px;
+        }
+
+        .birthday-calendar-day {
+            min-height: 44px;
+        }
+
+        .birthday-calendar-day-number {
+            font-size: 12px;
+        }
+    }
+
+</style>
+
+
+@section HomeBirthdayStudent {
+
+    <script src="~/js/js_homestudent_birthday/home-birthday-calendar.js" asp-append-version="true"></script>
+    <script src="~/js/js_homestudent_birthday/home-birthday-celebration.js" asp-append-version="true"></script>
+
+}
