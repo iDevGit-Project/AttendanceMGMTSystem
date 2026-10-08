@@ -16,6 +16,15 @@ namespace Attendance.Data.Conext
         public DbSet<Teacher> Teachers { get; set; } = null!;
         public DbSet<Class> Classes { get; set; } = null!;
         public DbSet<StudentPayment> StudentPayments { get; set; } = null!;
+
+        // =========================================================
+        // NEW: Student Tuition Periods
+        // =========================================================
+        public DbSet<StudentTuitionPeriod> StudentTuitionPeriods { get; set; } = null!;
+        // =========================================================
+        // END NEW: Student Tuition Periods
+        // =========================================================
+
         public DbSet<AttendanceSession> AttendanceSessions { get; set; } = null!;
         public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
 
@@ -88,13 +97,119 @@ namespace Attendance.Data.Conext
                       .HasForeignKey(x => x.StudentId)
                       .OnDelete(DeleteBehavior.Cascade);
 
+                // =====================================================
+                // NEW: StudentPayment -> StudentTuitionPeriod
+                // =====================================================
+
+                entity.HasOne(x => x.StudentTuitionPeriod)
+                      .WithMany(p => p.Payments)
+                      .HasForeignKey(x => x.StudentTuitionPeriodId)
+                      .OnDelete(DeleteBehavior.NoAction);
+
+                // =====================================================
+                // END NEW
+                // =====================================================
+
                 entity.HasIndex(x => x.StudentId);
                 entity.HasIndex(x => x.PaidAt);
+
+                // =====================================================
+                // NEW: Index for period-based payment reports
+                // =====================================================
+
+                entity.HasIndex(x => x.StudentTuitionPeriodId);
+
+                entity.HasIndex(x => new
+                {
+                    x.StudentId,
+                    x.StudentTuitionPeriodId
+                });
+
+                // =====================================================
+                // END NEW
+                // =====================================================
 
                 entity.Property(x => x.RowVersion)
                       .IsRowVersion()
                       .IsConcurrencyToken();
             });
+
+            // =========================================================
+            // NEW: StudentTuitionPeriod
+            // =========================================================
+            modelBuilder.Entity<StudentTuitionPeriod>(entity =>
+            {
+                entity.ToTable("StudentTuitionPeriods");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.PersianYear)
+                      .IsRequired();
+
+                entity.Property(x => x.HalfYear)
+                      .HasColumnType("tinyint")
+                      .IsRequired();
+
+                entity.Property(x => x.ApprovedAmount)
+                      .HasColumnType("decimal(18,0)")
+                      .IsRequired();
+
+                entity.Property(x => x.ApprovedAt)
+                      .HasColumnType("datetime2")
+                      .IsRequired();
+
+                // -----------------------------------------------------
+                // Student -> TuitionPeriods
+                //
+                // با Hard Delete دانش‌آموز، دوره‌های مالی همان دانش‌آموز
+                // نیز حذف می‌شوند.
+                // -----------------------------------------------------
+                entity.HasOne(x => x.Student)
+                      .WithMany(s => s.TuitionPeriods)
+                      .HasForeignKey(x => x.StudentId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // -----------------------------------------------------
+                // هر دانش‌آموز در هر سال و هر نیم‌سال فقط یک
+                // مصوبه شهریه می‌تواند داشته باشد.
+                // -----------------------------------------------------
+                entity.HasIndex(x => new
+                {
+                    x.StudentId,
+                    x.PersianYear,
+                    x.HalfYear
+                })
+                .IsUnique();
+
+                // برای گزارش‌گیری دوره‌ای کل سیستم
+                entity.HasIndex(x => new
+                {
+                    x.PersianYear,
+                    x.HalfYear
+                });
+
+                // -----------------------------------------------------
+                // HalfYear فقط می‌تواند 1 یا 2 باشد.
+                // -----------------------------------------------------
+                entity.ToTable(
+                    "StudentTuitionPeriods",
+                    tableBuilder =>
+                    {
+                        tableBuilder.HasCheckConstraint(
+                            "CK_StudentTuitionPeriods_HalfYear",
+                            "[HalfYear] IN (1, 2)"
+                        );
+
+                        tableBuilder.HasCheckConstraint(
+                            "CK_StudentTuitionPeriods_ApprovedAmount",
+                            "[ApprovedAmount] >= 0"
+                        );
+                    });
+            });
+
+            // =========================================================
+            // END NEW: StudentTuitionPeriod
+            // =========================================================
 
             // =========================================================
             // AttendanceSession
@@ -287,161 +402,4 @@ namespace Attendance.Data.Conext
             }
         }
     }
-
-
-    //public class ApplicationDbContext : IdentityDbContext<AppUser>
-    //{
-    //    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
-
-    //    public DbSet<Student> Students { get; set; } = null!;
-    //    public DbSet<Teacher> Teachers { get; set; } = null!;
-    //    public DbSet<Class> Classes { get; set; } = null!;
-    //    public DbSet<StudentPayment> StudentPayments { get; set; } = null!;
-    //    public DbSet<AttendanceSession> AttendanceSessions { get; set; } = null!;
-    //    public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
-    //    public DbSet<UserSession> UserSessions => Set<UserSession>();
-    //    public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
-    //    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
-
-
-    //    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    //    {
-    //        base.OnModelCreating(modelBuilder);
-
-    //        // ---------- گذاری جهت بالابردن کلیه جستجوها و گزارشات Index عملیات  ----------
-    //        modelBuilder.Entity<StudentPayment>().HasIndex(x => x.StudentId);
-    //        modelBuilder.Entity<Student>().HasIndex(x => x.NationalCode);
-    //        modelBuilder.Entity<Student>().HasIndex(x => x.LastName);
-
-
-    //        // ---------- عملیات محاسبه جدول پرداختی ها ----------
-    //        modelBuilder.Entity<StudentPayment>(entity =>
-    //        {
-    //            entity.ToTable("StudentPayments");
-    //            entity.HasKey(x => x.Id);
-
-    //            entity.Property(x => x.Amount)
-    //                  .HasColumnType("decimal(18,0)")
-    //                  .IsRequired();
-
-    //            entity.Property(x => x.PaidAt).IsRequired();
-
-    //            entity.Property(x => x.Note).HasMaxLength(500);
-
-    //            entity.HasOne(x => x.Student)
-    //                  .WithMany(s => s.Payments)
-    //                  .HasForeignKey(x => x.StudentId)
-    //                  .OnDelete(DeleteBehavior.Cascade);
-
-    //            entity.HasIndex(x => x.StudentId);
-    //            entity.HasIndex(x => x.PaidAt);
-
-    //            entity.Property(x => x.RowVersion)
-    //                  .IsRowVersion()
-    //                  .IsConcurrencyToken();
-    //        });
-
-    //        modelBuilder.Entity<Student>(entity =>
-    //        {
-    //            entity.Property(e => e.PaymentStatus)
-    //                  .HasConversion<byte>()
-    //                  .HasColumnType("tinyint")
-    //                  .HasDefaultValue(PaymentStatus.Unpaid);
-
-    //            entity.Property(e => e.ApprovedSixMonthTuition)
-    //                  .HasColumnType("decimal(18,0)");
-
-    //            entity.Property(e => e.PaidAmountSoFar)
-    //                  .HasColumnType("decimal(18,0)");
-    //        });
-
-    //        // ---------- AttendanceSession mapping ----------
-    //        modelBuilder.Entity<AttendanceSession>(b =>
-    //        {
-    //            b.HasKey(x => x.Id);
-    //            b.Property(x => x.Title).HasMaxLength(300).IsUnicode();
-    //            b.Property(x => x.Location).HasMaxLength(200).IsUnicode();
-    //            b.Property(x => x.Notes).HasMaxLength(2000).IsUnicode();
-
-    //            b.Property(x => x.Date).HasColumnType("date");
-    //            b.Property(x => x.StartAt).HasColumnType("datetime2");
-    //            b.Property(x => x.EndAt).HasColumnType("datetime2");
-
-    //            b.Property(x => x.CreatedAt).HasColumnType("datetime2").IsRequired();
-    //        });
-
-    //        // ---------- Student: Unique Index for NationalCode ----------
-    //        modelBuilder.Entity<Student>()
-    //            .HasIndex(s => s.NationalCode)
-    //            .IsUnique()
-    //            .HasFilter("[NationalCode] IS NOT NULL AND [IsActive] = 1");
-
-    //        // ---------- AttendanceRecord mapping ----------
-    //        modelBuilder.Entity<AttendanceRecord>(b =>
-    //        {
-    //            b.HasKey(x => x.Id);
-
-    //            // توجه: SessionId باید با نوع PK AttendanceSession.Id سازگار باشد (long)
-    //            b.HasOne(r => r.Session)
-    //             .WithMany(s => s.Records)
-    //             .HasForeignKey(r => r.SessionId)
-    //             .OnDelete(DeleteBehavior.Cascade);
-
-    //            b.HasOne(r => r.Student)
-    //             .WithMany()
-    //             .HasForeignKey(r => r.StudentId)
-    //             .OnDelete(DeleteBehavior.Restrict);
-
-    //            // نگاشت enum -> tinyint (provider) و مقدار پیش‌فرض به صورت enum (CLR)
-    //            b.Property(r => r.Status)
-    //             .HasConversion<byte>()
-    //             .HasColumnType("tinyint")
-    //             .HasDefaultValue(AttendanceStatus.Absent); // <- مقدار از نوع enum (نه byte)
-
-    //            b.Property(r => r.LateMinutes).HasColumnType("int").IsRequired(false);
-    //            b.Property(r => r.Note).HasMaxLength(1000).IsUnicode().IsRequired(false);
-    //            b.Property(r => r.CreatedAt).HasColumnType("datetime2").IsRequired();
-    //        });
-
-    //        // ---------- Student mapping (PaymentStatus fix here) ----------
-    //        modelBuilder.Entity<Student>(entity =>
-    //        {
-    //            entity.Property(e => e.BirthDate)
-    //                  .HasColumnType("datetime2");
-
-    //            entity.Property(e => e.EntryDate)
-    //                  .HasColumnType("datetime2");
-
-    //            // نگاشت enum PaymentStatus -> tinyint
-    //            entity.Property(e => e.PaymentStatus)
-    //                  .HasConversion<byte>()
-    //                  .HasColumnType("tinyint")
-    //                  .HasDefaultValue(PaymentStatus.Unpaid); // <-- مهم: مقدار enum (CLR) نه byte
-
-    //            entity.Property(e => e.WorkgroupName)
-    //                  .HasMaxLength(200);
-    //        });
-
-    //        // --------- Global Query Filter for Soft Delete ----------
-    //        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-    //        {
-    //            var clrType = entityType.ClrType;
-    //            if (typeof(ISoftDelete).IsAssignableFrom(clrType))
-    //            {
-    //                var parameter = Expression.Parameter(clrType, "e");
-    //                var prop = Expression.Property(parameter, nameof(ISoftDelete.IsActive));
-    //                var condition = Expression.Equal(prop, Expression.Constant(true));
-    //                var lambda = Expression.Lambda(condition, parameter);
-
-    //                modelBuilder.Entity(clrType).HasQueryFilter(lambda);
-    //            }
-    //        }
-
-    //        // ---------- Optional: Configure RowVersion for Student ----------
-    //        modelBuilder.Entity<Student>()
-    //            .Property(s => s.RowVersion)
-    //            .IsRowVersion()
-    //            .IsConcurrencyToken();
-    //    }
-    //}
 }

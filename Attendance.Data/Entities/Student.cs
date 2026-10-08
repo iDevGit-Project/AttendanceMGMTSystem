@@ -164,6 +164,18 @@ namespace Attendance.Data.Entities
         // فیلد مربوط به ریز پرداخت ها
         public ICollection<StudentPayment> Payments { get; set; } = new List<StudentPayment>();
 
+        // =========================================================
+        // NEW: Tuition Periods
+        // =========================================================
+
+        // سوابق مصوبات شهریه شش‌ماهه دانش‌آموز
+        public ICollection<StudentTuitionPeriod> TuitionPeriods { get; set; }
+            = new List<StudentTuitionPeriod>();
+
+        // =========================================================
+        // END NEW: Tuition Periods
+        // =========================================================
+
         // Concurrency (اختیاری ولی توصیه میشه)
         [Timestamp]
         public byte[]? RowVersion { get; set; }
@@ -174,16 +186,17 @@ namespace Attendance.Data.Entities
             Complete = 1
         }
     }
+
     public enum PaymentStatus : byte
     {
         Unpaid = 0,     // پرداخت نشده
         Paid = 1,       // پرداخت شده
         InProgress = 2      // درحال پرداخت
     }
+
     public enum OwnershipStatus : byte
     {
         Owner = 0,      // مالک
         Tenant = 1      // مستأجر
     }
-
 }

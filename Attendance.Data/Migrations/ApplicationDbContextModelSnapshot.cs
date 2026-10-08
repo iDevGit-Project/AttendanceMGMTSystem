@@ -48,13 +48,58 @@ namespace Attendance.Data.Migrations
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("StudentTuitionPeriodId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PaidAt");
 
                     b.HasIndex("StudentId");
 
+                    b.HasIndex("StudentTuitionPeriodId");
+
+                    b.HasIndex("StudentId", "StudentTuitionPeriodId");
+
                     b.ToTable("StudentPayments", (string)null);
+                });
+
+            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ApprovedAmount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("HalfYear")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("PersianYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersianYear", "HalfYear");
+
+                    b.HasIndex("StudentId", "PersianYear", "HalfYear")
+                        .IsUnique();
+
+                    b.ToTable("StudentTuitionPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentTuitionPeriods_ApprovedAmount", "[ApprovedAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_StudentTuitionPeriods_HalfYear", "[HalfYear] IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceRecord", b =>
@@ -875,6 +920,24 @@ namespace Attendance.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", "StudentTuitionPeriod")
+                        .WithMany("Payments")
+                        .HasForeignKey("StudentTuitionPeriodId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Student");
+
+                    b.Navigation("StudentTuitionPeriod");
+                });
+
+            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", b =>
+                {
+                    b.HasOne("Attendance.Data.Entities.Student", "Student")
+                        .WithMany("TuitionPeriods")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Student");
                 });
 
@@ -993,6 +1056,11 @@ namespace Attendance.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", b =>
+                {
+                    b.Navigation("Payments");
+                });
+
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceSession", b =>
                 {
                     b.Navigation("Records");
@@ -1008,6 +1076,8 @@ namespace Attendance.Data.Migrations
                     b.Navigation("Attendances");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("TuitionPeriods");
                 });
 
             modelBuilder.Entity("Attendance.Data.Entities.Teacher", b =>

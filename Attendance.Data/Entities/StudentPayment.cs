@@ -19,6 +19,23 @@ namespace Attendance.Data.Entities
 
             public Student Student { get; set; } = default!;
 
+            // =========================================================
+            // NEW: Tuition Period
+            // =========================================================
+
+            // Nullable است تا پرداخت‌های قدیمی موجود در دیتابیس
+            // بدون تغییر و بدون حذف باقی بمانند.
+            //
+            // پرداخت‌های جدید در معماری جدید باید به یک دوره
+            // شش‌ماهه مشخص متصل شوند.
+            public int? StudentTuitionPeriodId { get; set; }
+
+            public StudentTuitionPeriod? StudentTuitionPeriod { get; set; }
+
+            // =========================================================
+            // END NEW: Tuition Period
+            // =========================================================
+
             // مبلغ پرداختی (تومان)
             [Required]
             [Column(TypeName = "decimal(18,0)")]
@@ -37,5 +54,4 @@ namespace Attendance.Data.Entities
             public byte[]? RowVersion { get; set; }
         }
     }
-
 }
