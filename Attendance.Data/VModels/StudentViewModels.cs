@@ -1,4 +1,5 @@
 ﻿using Attendance.Data.Entities;
+using Attendance.Data.VModels.Students;
 using Microsoft.AspNetCore.Http;
 using System;
 using System.Collections.Generic;
@@ -196,15 +197,45 @@ namespace Attendance.Data.VModels
         [StringLength(100)]
         public string? LastAverageDescription { get; set; }
 
-        // ===== Tuition =====
+        //// ===== Tuition =====
+        //[Display(Name = "شهریه مصوب شش‌ماهه")]
+        //[Column(TypeName = "decimal(18,0)")]
+        //public decimal? ApprovedSixMonthTuition { get; set; }
+
+        //// ✅ پرداخت اولیه (در صورت وارد کردن، تبدیل به StudentPayment می‌شود)
+        //[Display(Name = "مبلغ پرداخت اولیه")]
+        //[Column(TypeName = "decimal(18,0)")]
+        //public decimal? InitialPaymentAmount { get; set; }
+
+        // =========================================================
+        // Tuition - Six-Month Period Architecture
+        // =========================================================
+
+        // سال شمسی مربوط به مصوبه شهریه
+        [Display(Name = "سال شمسی شهریه")]
+        [Range(1300, 1500, ErrorMessage = "سال شمسی شهریه معتبر نیست.")]
+        public int? TuitionPersianYear { get; set; }
+
+        // دوره شش‌ماهه
+        // 1 = فروردین تا شهریور
+        // 2 = مهر تا اسفند
+        [Display(Name = "دوره شش‌ماهه شهریه")]
+        [Range(1, 2, ErrorMessage = "دوره شش‌ماهه باید اول یا دوم باشد.")]
+        public byte? TuitionHalfYear { get; set; }
+
+        // مبلغ شهریه مصوب دوره انتخاب‌شده
         [Display(Name = "شهریه مصوب شش‌ماهه")]
         [Column(TypeName = "decimal(18,0)")]
         public decimal? ApprovedSixMonthTuition { get; set; }
 
-        // ✅ پرداخت اولیه (در صورت وارد کردن، تبدیل به StudentPayment می‌شود)
+        // مبلغ پرداخت اولیه برای همان دوره
         [Display(Name = "مبلغ پرداخت اولیه")]
         [Column(TypeName = "decimal(18,0)")]
         public decimal? InitialPaymentAmount { get; set; }
+
+        // =========================================================
+        // END Tuition
+        // =========================================================
 
         // ===== فرم‌ها =====
         [Display(Name = "فرم تعهدنامه")]
@@ -397,10 +428,35 @@ namespace Attendance.Data.VModels
             }
         }
 
-        public bool CanReceivePayment =>
-            (ApprovedSixMonthTuition ?? 0) > 0 && RemainingAmount > 0;
+        // =========================================================
+        // NEW: Tuition Period Management
+        // =========================================================
 
-        // ✅ تنها ورودی پرداخت جدید
+        // شناسه دوره شهریه انتخاب‌شده
+        [Display(Name = "دوره شهریه انتخاب‌شده")]
+        public int? SelectedTuitionPeriodId { get; set; }
+
+        // سال شمسی دوره
+        [Display(Name = "سال شمسی شهریه")]
+        [Range(1300, 1500, ErrorMessage = "سال شمسی معتبر نیست.")]
+        public int? TuitionPersianYear { get; set; }
+
+        // نیم‌سال انتخاب‌شده
+        [Display(Name = "دوره شش‌ماهه")]
+        [Range(1, 2, ErrorMessage = "دوره شش‌ماهه معتبر نیست.")]
+        public byte? TuitionHalfYear { get; set; }
+
+        // فهرست دوره‌های شهریه دانش‌آموز
+        public List<StudentTuitionPeriodViewModel> TuitionPeriods { get; set; }
+            = new();
+
+        // آیا دوره انتخاب‌شده امکان دریافت پرداخت دارد؟
+        public bool CanReceivePayment =>
+            SelectedTuitionPeriodId.HasValue &&
+            (ApprovedSixMonthTuition ?? 0m) > 0m &&
+            RemainingAmount > 0m;
+
+        // مبلغ پرداخت جدید
         [NotMapped]
         [Display(Name = "مبلغ پرداخت جدید")]
         public decimal? NewPaymentAmount { get; set; }

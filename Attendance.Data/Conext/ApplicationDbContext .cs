@@ -1,5 +1,4 @@
 ﻿using Attendance.Data.Entities;
-using Attendance.Data.Entities.Attendance.Data.Entities;
 using Attendance.Data.Identity;
 using Attendance.Data.Security;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
