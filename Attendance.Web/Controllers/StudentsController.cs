@@ -1097,6 +1097,7 @@ namespace Attendance.Web.Controllers
                         p.StudentTuitionPeriodId.HasValue &&
                         periodIds.Contains(p.StudentTuitionPeriodId.Value))
                     .OrderByDescending(p => p.PaidAt)
+                    .ThenByDescending(p => p.Id)
                     .ToListAsync();
 
             // =====================================================
@@ -1306,7 +1307,34 @@ namespace Attendance.Web.Controllers
             };
 
             // =====================================================
-            // 10) اطلاعات کلاس‌ها
+            // 10) NEW: دریافت پرداخت‌های قدیمی فاقد دوره شهریه
+            // =====================================================
+
+            // این پرداخت‌ها در StudentPayments وجود دارند،
+            // اما به هیچ StudentTuitionPeriod متصل نیستند.
+            //
+            // این بخش صرفاً برای نمایش و مدیریت سوابق قدیمی است.
+            // مبالغ آن‌ها نباید به پرداخت‌های دوره انتخاب‌شده اضافه شوند.
+
+            vm.LegacyPayments = await _db.StudentPayments
+                .AsNoTracking()
+                .Where(p =>
+                    p.StudentId == id &&
+                    p.StudentTuitionPeriodId == null)
+                .OrderByDescending(p => p.PaidAt)
+                .ThenByDescending(p => p.Id)
+                .Select(p => new StudentLegacyPaymentViewModel
+                {
+                    Id = p.Id,
+                    StudentId = p.StudentId,
+                    Amount = p.Amount,
+                    PaidAt = p.PaidAt,
+                    Note = p.Note
+                })
+                .ToListAsync();
+
+            // =====================================================
+            // 11) اطلاعات کلاس‌ها
             // =====================================================
 
             ViewBag.Classes = new SelectList(
@@ -1314,47 +1342,11 @@ namespace Attendance.Web.Controllers
                 "Id",
                 "Name"
             );
+
             // =====================================================
-            // دریافت سوابق پرداخت برای نمایش در صفحه ویرایش
+            // 12) نمایش صفحه ویرایش
             // =====================================================
 
-            // پرداخت‌های مرتبط با دوره‌های شهریه
-            var periodPayments = await _db.StudentPayments
-                .AsNoTracking()
-                .Where(p =>
-                    p.StudentId == id &&
-                    p.StudentTuitionPeriodId != null)
-                .OrderByDescending(p => p.PaidAt)
-                .ThenByDescending(p => p.Id)
-                .Select(p => new
-                {
-                    p.Id,
-                    p.StudentTuitionPeriodId,
-                    p.Amount,
-                    p.PaidAt,
-                    p.Note
-                })
-                .ToListAsync();
-
-            // پرداخت‌های قدیمی که دوره مشخص ندارند
-            var legacyPayments = await _db.StudentPayments
-                .AsNoTracking()
-                .Where(p =>
-                    p.StudentId == id &&
-                    p.StudentTuitionPeriodId == null)
-                .OrderByDescending(p => p.PaidAt)
-                .ThenByDescending(p => p.Id)
-                .Select(p => new
-                {
-                    p.Id,
-                    p.Amount,
-                    p.PaidAt,
-                    p.Note
-                })
-                .ToListAsync();
-
-            ViewBag.PeriodPayments = periodPayments;
-            ViewBag.LegacyPayments = legacyPayments;
             return View("Edit", vm);
         }
 

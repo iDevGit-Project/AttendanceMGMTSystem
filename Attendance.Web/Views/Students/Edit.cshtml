@@ -663,126 +663,245 @@
             <!-- =================================================
                  جدول سوابق دوره‌های شهریه
             ================================================= -->
+            @using System.Globalization
 
-            <div class="space-y-2">
+            @{
+                var persianCalendar = new PersianCalendar();
+            }
 
-                <h3 class="text-sm font-bold text-slate-700">
-                    سوابق دوره‌های شهریه دانش‌آموز
+            <!-- ===================================================== -->
+            <!-- سوابق دوره‌های شهریه و پرداخت‌های دانش‌آموز -->
+            <!-- ===================================================== -->
+
+            <div class="mt-6 rounded-lg border border-slate-200 bg-white p-4">
+
+                <h3 class="mb-4 text-sm font-bold text-slate-700">
+                    سوابق دوره‌های شهریه و پرداخت‌های دانش‌آموز
                 </h3>
 
+                @if (Model.TuitionPeriods != null && Model.TuitionPeriods.Any())
+                {
+                    <div class="space-y-5">
 
-                <div class="overflow-x-auto rounded border border-slate-200">
+                        @foreach (var period in Model.TuitionPeriods
+                                            .OrderByDescending(x => x.PersianYear)
+                                            .ThenByDescending(x => x.HalfYear))
+                        {
+                            <div class="overflow-hidden rounded-lg border border-slate-200 mb-4">
 
-                    <table class="w-full text-sm text-center">
+                                <!-- عنوان دوره -->
+                                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-100 px-4 py-3">
 
-                        <thead class="bg-slate-200 text-slate-700">
+                                    <div class="text-sm font-bold text-slate-800">
+                                        @period.PeriodTitle
+                                    </div>
 
-                            <tr>
+                                    <div class="flex flex-wrap gap-2">
 
-                                <th class="px-3 py-2">
-                                    سال شمسی
-                                </th>
-
-                                <th class="px-3 py-2">
-                                    دوره
-                                </th>
-
-                                <th class="px-3 py-2">
-                                    شهریه مصوب
-                                </th>
-
-                                <th class="px-3 py-2">
-                                    پرداخت‌شده
-                                </th>
-
-                                <th class="px-3 py-2">
-                                    مانده
-                                </th>
-
-                                <th class="px-3 py-2">
-                                    عملیات
-                                </th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody class="divide-y divide-slate-100">
-
-                            @if (periods.Any())
-                            {
-
-                                @foreach (var period in periods)
-                                {
-
-                                    <tr class="hover:bg-slate-50 transition">
-
-                                        <td class="px-3 py-2 font-bold">
-                                            @period.PersianYear
-                                        </td>
-
-
-                                        <td class="px-3 py-2">
-                                            @period.HalfYearTitle
-                                        </td>
-
-
-                                        <td class="px-3 py-2">
+                                        <span class="rounded bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700">
+                                            مصوب:
                                             @period.ApprovedAmount.ToString("N0")
-                                        </td>
+                                            تومان
+                                        </span>
 
-
-                                        <td class="px-3 py-2 text-blue-700 font-bold">
+                                        <span class="rounded bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
+                                            پرداخت‌شده:
                                             @period.TotalPaid.ToString("N0")
-                                        </td>
+                                            تومان
+                                        </span>
 
-
-                                        <td class="px-3 py-2 font-bold @(period.RemainingAmount > 0 ? "text-rose-600" : "text-green-600")">
+                                        <span class="rounded bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">
+                                            مانده:
                                             @period.RemainingAmount.ToString("N0")
+                                            تومان
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- جدول پرداخت‌های دوره -->
+                                <div class="overflow-x-auto">
+
+                                    <table class="min-w-full border-collapse text-center text-xs">
+
+                                        <thead class="bg-slate-50 text-slate-700">
+                                            <tr>
+                                                <th class="border px-3 py-3">شناسه پرداخت</th>
+                                                <th class="border px-3 py-3">مبلغ پرداخت</th>
+                                                <th class="border px-3 py-3">تاریخ پرداخت</th>
+                                                <th class="border px-3 py-3">توضیحات</th>
+                                                <th class="border px-3 py-3">عملیات</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody class="divide-y divide-slate-100">
+
+                                            @if (period.Payments != null && period.Payments.Any())
+                                            {
+                                                @foreach (var payment in period.Payments
+                                                                                    .OrderByDescending(x => x.PaidAt)
+                                                                                    .ThenByDescending(x => x.Id))
+                                                {
+                                                    var shamsiDate =
+                                                    $"{persianCalendar.GetYear(payment.PaidAt):0000}/" +
+                                                    $"{persianCalendar.GetMonth(payment.PaidAt):00}/" +
+                                                    $"{persianCalendar.GetDayOfMonth(payment.PaidAt):00}";
+
+                                                    <tr class="hover:bg-slate-50">
+
+                                                        <td class="border px-3 py-3 font-semibold">
+                                                            @payment.Id
+                                                        </td>
+
+                                                        <td class="border px-3 py-3 font-bold text-emerald-700">
+                                                            @payment.Amount.ToString("N0")
+                                                            تومان
+                                                        </td>
+
+                                                        <td class="border px-3 py-3">
+                                                            @shamsiDate
+                                                        </td>
+
+                                                        <td class="border px-3 py-3 text-slate-600">
+                                                            @(string.IsNullOrWhiteSpace(payment.Note)
+                                                                                                        ? "-"
+                                                                                                        : payment.Note)
                                         </td>
 
+                                                        <td class="border px-3 py-3">
 
-                                        <td class="px-3 py-2">
+                                                            <button type="button"
+                                                                    class="btnDeleteStudentPayment rounded bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-200"
+                                                                    data-payment-id="@payment.Id"
+                                                                    data-amount="@payment.Amount.ToString("N0")">
+                                                                حذف سابقه
+                                                            </button>
+
+                                                        </td>
+
+                                                    </tr>
+                                                                        }
+                                            }
+                                            else
+                                            {
+                                                <tr>
+                                                    <td colspan="5"
+                                                        class="px-4 py-4 text-center font-bold text-slate-500">
+                                                        برای این دوره هنوز پرداختی ثبت نشده است.
+                                                    </td>
+                                                </tr>
+                                            }
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+                }
+                else
+                {
+                    <div class="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-5 p-4 text-center text-sm text-slate-500">
+                        هیچ دوره شهریه‌ای برای این دانش‌آموز ثبت نشده است.
+                    </div>
+                }
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- پرداخت‌های قدیمی فاقد دوره شهریه -->
+            <!-- ===================================================== -->
+            @if (Model.LegacyPayments != null && Model.LegacyPayments.Any())
+            {
+                <div class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4">
+
+                    <div class="mb-4">
+
+                        <h3 class="text-sm font-bold text-amber-800">
+                            سوابق پرداخت قدیمی فاقد دوره شهریه
+                        </h3>
+
+                        <p class="mt-2 text-xs leading-6 text-amber-700">
+                            پرداخت‌های این بخش به هیچ دوره شش‌ماهه‌ای متصل نیستند.
+                            حذف هر پرداخت صرفاً همان رکورد را از سوابق حذف می‌کند.
+                        </p>
+
+                    </div>
+
+                    <div class="overflow-x-auto rounded-lg border border-amber-200 bg-white">
+
+                        <table class="min-w-full border-collapse text-center text-xs">
+
+                            <thead class="bg-amber-100 text-amber-900">
+
+                                <tr>
+                                    <th class="border px-3 py-3">شناسه پرداخت</th>
+                                    <th class="border px-3 py-3">مبلغ پرداخت</th>
+                                    <th class="border px-3 py-3">تاریخ پرداخت</th>
+                                    <th class="border px-3 py-3">توضیحات</th>
+                                    <th class="border px-3 py-3">عملیات</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var payment in Model.LegacyPayments
+                                                            .OrderByDescending(x => x.PaidAt)
+                                                            .ThenByDescending(x => x.Id))
+                                {
+                                    var shamsiDate =
+                                    $"{persianCalendar.GetYear(payment.PaidAt):0000}/" +
+                                    $"{persianCalendar.GetMonth(payment.PaidAt):00}/" +
+                                    $"{persianCalendar.GetDayOfMonth(payment.PaidAt):00}";
+
+                                    <tr class="hover:bg-amber-50">
+
+                                        <td class="border px-3 py-3">
+                                            @payment.Id
+                                        </td>
+
+                                        <td class="border px-3 py-3 font-bold text-slate-700">
+                                            @payment.Amount.ToString("N0")
+                                            تومان
+                                        </td>
+
+                                        <td class="border px-3 py-3">
+                                            @shamsiDate
+                                        </td>
+
+                                        <td class="border px-3 py-3 text-slate-600">
+                                            @(string.IsNullOrWhiteSpace(payment.Note)
+                                                                                ? "-"
+                                                                                : payment.Note)
+                                </td>
+
+                                        <td class="border px-3 py-3">
 
                                             <button type="button"
-                                                    class="btnSelectTuitionPeriod rounded bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 hover:bg-blue-200 transition"
-                                                    data-period-id="@period.Id">
-
-                                                انتخاب دوره
-
+                                                    class="btnDeleteStudentPayment rounded bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-200"
+                                                    data-payment-id="@payment.Id"
+                                                    data-amount="@payment.Amount.ToString("N0")">
+                                                حذف سابقه
                                             </button>
 
                                         </td>
 
                                     </tr>
+                                                        }
 
-                                }
+                            </tbody>
 
-                            }
-                            else
-                            {
+                        </table>
 
-                                <tr>
-
-                                    <td colspan="6"
-                                        class="px-4 py-6 text-center text-slate-400">
-
-                                        هنوز هیچ دوره شهریه‌ای برای این دانش‌آموز ثبت نشده است.
-
-                                    </td>
-
-                                </tr>
-
-                            }
-
-                        </tbody>
-
-                    </table>
+                    </div>
 
                 </div>
-
-            </div>
+            }
 
         </div>
 
@@ -1272,144 +1391,144 @@
     ===================================================== -->
     <script>
 
-        // ====== Notify ======
-        function showLocalNotify(message, type = 'success') {
+            // ====== Notify ======
+            function showLocalNotify(message, type = 'success') {
 
-            if (!message) return;
+                if (!message) return;
 
-            if (window.showNotify) {
-                try {
-                    window.showNotify(message, type);
-                    return;
+                if (window.showNotify) {
+                    try {
+                        window.showNotify(message, type);
+                        return;
+                    }
+                    catch (e) {
+                        console.warn('Global Notify error:', e);
+                    }
                 }
-                catch (e) {
-                    console.warn('Global Notify error:', e);
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: type === 'error' ? 'error' : 'success',
+                        title: type === 'error' ? 'خطا' : 'موفق',
+                        text: message,
+                        confirmButtonText: 'تأیید'
+                    });
+                }
+                else {
+                    alert(message);
                 }
             }
 
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    icon: type === 'error' ? 'error' : 'success',
-                    title: type === 'error' ? 'خطا' : 'موفق',
-                    text: message,
-                    confirmButtonText: 'تأیید'
+
+            // ====== Preview تصویر ======
+            (function () {
+
+                const input = document.getElementById('photoInput');
+                const preview = document.getElementById('photoPreview');
+                const fileNameEl = document.getElementById('fileName');
+
+                if (!input || !preview) return;
+
+                const originalPhoto =
+                    preview.getAttribute('src') ||
+                    '/uploads/students/default.png';
+
+                input.addEventListener('change', function () {
+
+                    const f = this.files && this.files[0];
+
+                    if (fileNameEl) {
+                        fileNameEl.textContent = f
+                            ? f.name
+                            : 'هیچ فایلی انتخاب نشده';
+                    }
+
+                    if (!f) {
+                        preview.src = originalPhoto;
+                        return;
+                    }
+
+                    const allowedExtensions = [
+                        '.jpg',
+                        '.jpeg',
+                        '.png',
+                        '.webp'
+                    ];
+
+                    const extension =
+                        f.name.substring(f.name.lastIndexOf('.'))
+                            .toLowerCase();
+
+                    const allowedMimeTypes = [
+                        'image/jpeg',
+                        'image/png',
+                        'image/webp'
+                    ];
+
+                    if (
+                        !allowedExtensions.includes(extension) ||
+                        !allowedMimeTypes.includes(f.type)
+                    ) {
+
+                        showLocalNotify(
+                            'فرمت تصویر مجاز نیست. فقط JPG، JPEG، PNG و WEBP مجاز هستند.',
+                            'error'
+                        );
+
+                        this.value = '';
+
+                        if (fileNameEl) {
+                            fileNameEl.textContent =
+                                'هیچ فایلی انتخاب نشده';
+                        }
+
+                        preview.src = originalPhoto;
+                        return;
+                    }
+
+                    if (f.size > 2 * 1024 * 1024) {
+
+                        showLocalNotify(
+                            'حجم تصویر بیش از حد مجاز است (حداکثر 2MB).',
+                            'error'
+                        );
+
+                        this.value = '';
+
+                        if (fileNameEl) {
+                            fileNameEl.textContent =
+                                'هیچ فایلی انتخاب نشده';
+                        }
+
+                        preview.src = originalPhoto;
+                        return;
+                    }
+
+                    const reader = new FileReader();
+
+                    reader.onload = function (ev) {
+                        preview.src = ev.target.result;
+                    };
+
+                    reader.readAsDataURL(f);
+
                 });
-            }
-            else {
-                alert(message);
-            }
-        }
+
+            })();
 
 
-        // ====== Preview تصویر ======
-        (function () {
+            // ====== نمایش پیام TempData ======
+            (function () {
 
-            const input = document.getElementById('photoInput');
-            const preview = document.getElementById('photoPreview');
-            const fileNameEl = document.getElementById('fileName');
-
-            if (!input || !preview) return;
-
-            const originalPhoto =
-                preview.getAttribute('src') ||
-                '/uploads/students/default.png';
-
-            input.addEventListener('change', function () {
-
-                const f = this.files && this.files[0];
-
-                if (fileNameEl) {
-                    fileNameEl.textContent = f
-                        ? f.name
-                        : 'هیچ فایلی انتخاب نشده';
-                }
-
-                if (!f) {
-                    preview.src = originalPhoto;
-                    return;
-                }
-
-                const allowedExtensions = [
-                    '.jpg',
-                    '.jpeg',
-                    '.png',
-                    '.webp'
-                ];
-
-                const extension =
-                    f.name.substring(f.name.lastIndexOf('.'))
-                        .toLowerCase();
-
-                const allowedMimeTypes = [
-                    'image/jpeg',
-                    'image/png',
-                    'image/webp'
-                ];
-
-                if (
-                    !allowedExtensions.includes(extension) ||
-                    !allowedMimeTypes.includes(f.type)
-                ) {
-
-                    showLocalNotify(
-                        'فرمت تصویر مجاز نیست. فقط JPG، JPEG، PNG و WEBP مجاز هستند.',
-                        'error'
-                    );
-
-                    this.value = '';
-
-                    if (fileNameEl) {
-                        fileNameEl.textContent =
-                            'هیچ فایلی انتخاب نشده';
-                    }
-
-                    preview.src = originalPhoto;
-                    return;
-                }
-
-                if (f.size > 2 * 1024 * 1024) {
-
-                    showLocalNotify(
-                        'حجم تصویر بیش از حد مجاز است (حداکثر 2MB).',
-                        'error'
-                    );
-
-                    this.value = '';
-
-                    if (fileNameEl) {
-                        fileNameEl.textContent =
-                            'هیچ فایلی انتخاب نشده';
-                    }
-
-                    preview.src = originalPhoto;
-                    return;
-                }
-
-                const reader = new FileReader();
-
-                reader.onload = function (ev) {
-                    preview.src = ev.target.result;
-                };
-
-                reader.readAsDataURL(f);
-
-            });
-
-        })();
-
-
-        // ====== نمایش پیام TempData ======
-        (function () {
-
-            const success =
-                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                    TempData["SuccessMessage"]?.ToString() ?? ""
-                        ));
+                const success =
+                    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                        TempData["SuccessMessage"]?.ToString() ?? ""
+                                                ));
 
         const error =
             @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                                TempData["ErrorMessage"]?.ToString() ?? ""
-                        ));
+                                                                TempData["ErrorMessage"]?.ToString() ?? ""
+                                                ));
 
         if (success && success.trim()) {
             showLocalNotify(success.trim(), 'success');
@@ -1421,7 +1540,6 @@
     })();
 
 </script>
-
 
 <!-- =====================================================
      تبدیل اعداد فارسی و عربی به انگلیسی
@@ -2594,114 +2712,315 @@
 
 
 <!-- =====================================================
-اکشن فقط پرداخت متعلق به دانش‌آموز مشخص‌شده را حذف می‌کند و
-در صورت دوره‌ای بودن پرداخت، اطلاعات همان دوره را برای محاسبه مجدد استفاده می‌کند.
+حذف دائمی سابقه پرداخت دانش‌آموز
+SweetAlert2 Confirmation + Loading + Success Timer
+
+ویژگی‌ها:
+1- تأیید حذف با SweetAlert2
+2- نمایش Loading هنگام عملیات حذف
+3- جلوگیری از ارسال درخواست تکراری
+4- حفظ AntiForgeryToken
+5- حفظ پارامترهای paymentId و studentId
+6- نمایش پیام موفقیت با تایمر
+7- بارگذاری مجدد صفحه پس از حذف موفق
+8- مدیریت خطا و امکان تلاش مجدد
 ===================================================== -->
+
 <script>
-    document.addEventListener('click', async function (event) {
+    (function () {
 
-        const button = event.target.closest('.btnDeleteStudentPayment');
+        // =====================================================
+        // وضعیت عمومی عملیات حذف
+        // =====================================================
 
-        if (!button) return;
+        let isDeletingPayment = false;
 
-        const paymentId = button.dataset.paymentId;
-        const studentId = document.getElementById('Id')?.value;
-        const amount = button.dataset.amount || '';
+        // =====================================================
+        // مدیریت کلیک روی دکمه حذف سابقه پرداخت
+        // =====================================================
 
-        if (!paymentId || !studentId) {
-            showLocalNotify('اطلاعات پرداخت معتبر نیست.', 'error');
-            return;
-        }
+        document.addEventListener('click', async function (event) {
 
-        const result = await Swal.fire({
-            icon: 'warning',
-            title: 'حذف سابقه پرداخت',
-            html: `
-                <div class="text-sm leading-8">
-                    آیا از حذف دائمی این پرداخت اطمینان دارید؟
-                    <br>
-                    <strong class="text-rose-600">
-                        مبلغ: ${amount} تومان
-                    </strong>
-                    <br>
-                    <span class="text-rose-600">
-                        این عملیات قابل بازگشت نیست.
-                    </span>
-                </div>
-            `,
-            showCancelButton: true,
-            confirmButtonText: 'بله، حذف شود',
-            cancelButtonText: 'انصراف',
-            confirmButtonColor: '#dc2626',
-            cancelButtonColor: '#64748b',
-            reverseButtons: true
-        });
+            const button = event.target.closest('.btnDeleteStudentPayment');
 
-        if (!result.isConfirmed) return;
+            if (!button) return;
 
-        const token = document.querySelector(
-            'input[name="__RequestVerificationToken"]'
-        )?.value;
+            // جلوگیری از درخواست‌های هم‌زمان
+            if (isDeletingPayment) return;
 
-        if (!token) {
-            showLocalNotify('توکن امنیتی فرم یافت نشد.', 'error');
-            return;
-        }
+            // =====================================================
+            // 1) دریافت اطلاعات پرداخت و دانش‌آموز
+            // =====================================================
 
-        button.disabled = true;
+            const paymentId = button.dataset.paymentId;
 
-        try {
-            const body = new URLSearchParams();
+            const studentId = document.getElementById('Id')?.value;
 
-            body.append('paymentId', paymentId);
-            body.append('studentId', studentId);
-            body.append('__RequestVerificationToken', token);
+            const amount = button.dataset.amount || '';
 
-            const response = await fetch(
-                '@Url.Action("DeleteStudentPayment", "Students")',
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type':
-                            'application/x-www-form-urlencoded;charset=UTF-8'
-                    },
-                    body: body.toString()
-                }
-            );
+            if (!paymentId || !studentId) {
 
-            if (!response.ok) {
-                throw new Error('خطا در ارتباط با سرور');
-            }
-
-            const data = await response.json();
-
-            if (!data.success) {
                 showLocalNotify(
-                    data.message || 'حذف پرداخت انجام نشد.',
+                    'اطلاعات پرداخت معتبر نیست.',
                     'error'
                 );
+
                 return;
             }
 
-            await Swal.fire({
-                icon: 'success',
-                title: 'حذف موفق',
-                text: data.message,
-                confirmButtonText: 'تأیید'
+            // =====================================================
+            // 2) نمایش SweetAlert2 برای تأیید حذف
+            // =====================================================
+
+            const result = await Swal.fire({
+
+                icon: 'warning',
+
+                title: 'حذف سابقه پرداخت',
+
+                html: `
+                    <div class="text-sm leading-8">
+
+                        آیا از حذف دائمی این پرداخت اطمینان دارید؟
+
+                        <br>
+
+                        <strong class="text-rose-600">
+                            مبلغ: ${amount} تومان
+                        </strong>
+
+                        <br>
+
+                        <span class="text-rose-600">
+                            این عملیات قابل بازگشت نیست.
+                        </span>
+
+                    </div>
+                `,
+
+                showCancelButton: true,
+
+                confirmButtonText: 'بله، حذف شود',
+
+                cancelButtonText: 'انصراف',
+
+                confirmButtonColor: '#dc2626',
+
+                cancelButtonColor: '#64748b',
+
+                reverseButtons: true,
+
+                focusCancel: true
+
             });
 
-            // دریافت مجدد اطلاعات محاسبه‌شده از سرور
-            window.location.reload();
+            // اگر کاربر عملیات را لغو کرد
+            if (!result.isConfirmed) return;
 
-        } catch (error) {
-            showLocalNotify(
-                'در حذف سابقه پرداخت خطایی رخ داد.',
-                'error'
-            );
-        } finally {
-            button.disabled = false;
-        }
-    });
+            // =====================================================
+            // 3) دریافت AntiForgeryToken
+            // =====================================================
+
+            const token = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            )?.value;
+
+            if (!token) {
+
+                showLocalNotify(
+                    'توکن امنیتی فرم یافت نشد.',
+                    'error'
+                );
+
+                return;
+            }
+
+            // =====================================================
+            // 4) قفل کردن عملیات حذف
+            // =====================================================
+
+            isDeletingPayment = true;
+
+            button.disabled = true;
+
+            // =====================================================
+            // 5) نمایش Loading در مرکز صفحه
+            // =====================================================
+
+            Swal.fire({
+
+                title: 'در حال حذف سابقه پرداخت...',
+
+                html: `
+                    <div class="text-sm leading-8 text-slate-600">
+
+                        <div class="mb-2">
+                            لطفاً چند لحظه منتظر بمانید.
+                        </div>
+
+                        <div class="text-xs text-slate-500">
+                            اطلاعات پرداخت در حال حذف و
+                            وضعیت شهریه دانش‌آموز در حال
+                            به‌روزرسانی است.
+                        </div>
+
+                    </div>
+                `,
+
+                allowOutsideClick: false,
+
+                allowEscapeKey: false,
+
+                showConfirmButton: false,
+
+                showCancelButton: false,
+
+                didOpen: () => {
+
+                    // نمایش انیمیشن چرخشی SweetAlert2
+                    Swal.showLoading();
+
+                }
+
+            });
+
+            // =====================================================
+            // 6) ارسال درخواست حذف به سرور
+            // =====================================================
+
+            try {
+
+                const body = new URLSearchParams();
+
+                body.append('paymentId', paymentId);
+
+                body.append('studentId', studentId);
+
+                body.append(
+                    '__RequestVerificationToken',
+                    token
+                );
+
+                const response = await fetch(
+                    '@Url.Action("DeleteStudentPayment", "Students")',
+                    {
+                        method: 'POST',
+
+                        headers: {
+                            'Content-Type':
+                                'application/x-www-form-urlencoded;charset=UTF-8'
+                        },
+
+                        body: body.toString(),
+
+                        credentials: 'same-origin'
+                    }
+                );
+
+                // =====================================================
+                // 7) بررسی پاسخ HTTP
+                // =====================================================
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        'خطا در ارتباط با سرور.'
+                    );
+
+                }
+
+                const data = await response.json();
+
+                // =====================================================
+                // 8) بررسی نتیجه عملیات حذف
+                // =====================================================
+
+                if (!data.success) {
+
+                    throw new Error(
+                        data.message || 'حذف پرداخت انجام نشد.'
+                    );
+
+                }
+
+                // =====================================================
+                // 9) نمایش پیام موفقیت با تایمر
+                // =====================================================
+
+                await Swal.fire({
+
+                    icon: 'success',
+
+                    title: 'حذف موفق',
+
+                    text: data.message ||
+                        'سابقه پرداخت با موفقیت حذف شد.',
+
+                    timer: 1500,
+
+                    timerProgressBar: true,
+
+                    showConfirmButton: false,
+
+                    showCancelButton: false,
+
+                    allowOutsideClick: false,
+
+                    allowEscapeKey: false
+
+                });
+
+                // =====================================================
+                // 10) بارگذاری مجدد اطلاعات مالی
+                // =====================================================
+
+                window.location.reload();
+
+            }
+
+            // =====================================================
+            // 11) مدیریت خطا
+            // =====================================================
+
+            catch (error) {
+
+                // بستن Loading در صورت بروز خطا
+                Swal.close();
+
+                await Swal.fire({
+
+                    icon: 'error',
+
+                    title: 'خطا در حذف سابقه پرداخت',
+
+                    text: error.message ||
+                        'در حذف سابقه پرداخت خطایی رخ داد.',
+
+                    confirmButtonText: 'متوجه شدم',
+
+                    confirmButtonColor: '#dc2626',
+
+                    allowOutsideClick: false
+
+                });
+
+            }
+
+            // =====================================================
+            // 12) آزادسازی وضعیت حذف
+            // =====================================================
+
+            finally {
+
+                isDeletingPayment = false;
+
+                button.disabled = false;
+
+            }
+
+        });
+
+    })();
 </script>
 
 <!-- ===================================================== -->
