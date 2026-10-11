@@ -450,6 +450,10 @@ namespace Attendance.Data.VModels
         public List<StudentTuitionPeriodViewModel> TuitionPeriods { get; set; }
             = new();
 
+        // پرداخت‌های قدیمی فاقد دوره شهریه
+        public List<StudentLegacyPaymentViewModel> LegacyPayments { get; set; }
+            = new List<StudentLegacyPaymentViewModel>();
+
         // آیا دوره انتخاب‌شده امکان دریافت پرداخت دارد؟
         public bool CanReceivePayment =>
             SelectedTuitionPeriodId.HasValue &&

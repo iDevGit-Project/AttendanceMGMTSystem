@@ -2594,10 +2594,117 @@
 
 
 <!-- =====================================================
-     Simple Persian (Shamsi) DatePicker
-     بدون کتابخانه خارجی
+اکشن فقط پرداخت متعلق به دانش‌آموز مشخص‌شده را حذف می‌کند و
+در صورت دوره‌ای بودن پرداخت، اطلاعات همان دوره را برای محاسبه مجدد استفاده می‌کند.
 ===================================================== -->
+<script>
+    document.addEventListener('click', async function (event) {
 
+        const button = event.target.closest('.btnDeleteStudentPayment');
+
+        if (!button) return;
+
+        const paymentId = button.dataset.paymentId;
+        const studentId = document.getElementById('Id')?.value;
+        const amount = button.dataset.amount || '';
+
+        if (!paymentId || !studentId) {
+            showLocalNotify('اطلاعات پرداخت معتبر نیست.', 'error');
+            return;
+        }
+
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: 'حذف سابقه پرداخت',
+            html: `
+                <div class="text-sm leading-8">
+                    آیا از حذف دائمی این پرداخت اطمینان دارید؟
+                    <br>
+                    <strong class="text-rose-600">
+                        مبلغ: ${amount} تومان
+                    </strong>
+                    <br>
+                    <span class="text-rose-600">
+                        این عملیات قابل بازگشت نیست.
+                    </span>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'بله، حذف شود',
+            cancelButtonText: 'انصراف',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            reverseButtons: true
+        });
+
+        if (!result.isConfirmed) return;
+
+        const token = document.querySelector(
+            'input[name="__RequestVerificationToken"]'
+        )?.value;
+
+        if (!token) {
+            showLocalNotify('توکن امنیتی فرم یافت نشد.', 'error');
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            const body = new URLSearchParams();
+
+            body.append('paymentId', paymentId);
+            body.append('studentId', studentId);
+            body.append('__RequestVerificationToken', token);
+
+            const response = await fetch(
+                '@Url.Action("DeleteStudentPayment", "Students")',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type':
+                            'application/x-www-form-urlencoded;charset=UTF-8'
+                    },
+                    body: body.toString()
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('خطا در ارتباط با سرور');
+            }
+
+            const data = await response.json();
+
+            if (!data.success) {
+                showLocalNotify(
+                    data.message || 'حذف پرداخت انجام نشد.',
+                    'error'
+                );
+                return;
+            }
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'حذف موفق',
+                text: data.message,
+                confirmButtonText: 'تأیید'
+            });
+
+            // دریافت مجدد اطلاعات محاسبه‌شده از سرور
+            window.location.reload();
+
+        } catch (error) {
+            showLocalNotify(
+                'در حذف سابقه پرداخت خطایی رخ داد.',
+                'error'
+            );
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+
+<!-- ===================================================== -->
 <style>
 
     .sh-datepicker {
@@ -2655,7 +2762,6 @@
         }
 
 </style>
-
 
 <script>
 
