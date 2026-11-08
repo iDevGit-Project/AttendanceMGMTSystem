@@ -84,7 +84,7 @@
                 @if (Model?.Sessions == null || !Model.Sessions.Any())
                 {
                     <tr>
-                        <td colspan="7" class="text-center font-bold py-8 text-slate-500">هیچ جلسه‌ای یافت نشد.</td>
+                        <td colspan="7" class="text-center font-bold py-4 space-y-2 text-slate-500">هیچ جلسه‌ای یافت نشد.</td>
                     </tr>
                 }
                 else
@@ -164,7 +164,26 @@
                                 }
                             </td>
                             <td class="px-3 py-2 text-center text-md space-x-2">
-                                <a asp-action="SessionDetails" asp-route-id="@s.Id" class="inline-block px-2 py-1 bg-slate-100 rounded hover:bg-slate-200">جزئیات</a>
+
+                                <!-- دکمه فعلی جزئیات - بدون تغییر -->
+                                <a asp-action="SessionDetails"
+                                   asp-route-id="@s.Id"
+                                   class="inline-block px-2 py-1 bg-slate-100 rounded hover:bg-slate-200">
+                                    جزئیات
+                                </a>
+
+                                <!-- دکمه جدید حذف دائمی جلسه -->
+                                @if (User.IsInRole("Admin") || User.IsInRole("Developer"))
+                                {
+                                    <button type="button"
+                                            class="btn-hard-delete-session inline-block px-3 py-1 bg-rose-100/70 text-rose-800 font-bold rounded hover:bg-rose-200 transition"
+                                            data-session-id="@s.Id"
+                                            data-session-title="@s.Title">
+
+                                        حذف دائمی جلسه
+
+                                    </button>
+                                }
                             </td>
                         </tr>
                     }
@@ -203,8 +222,10 @@
         </div>
     </div>
 </div>
-
-
+<!-- Anti-Forgery Token For Hard Delete Session -->
+<form id="hardDeleteSessionTokenForm" class="hidden">
+    @Html.AntiForgeryToken()
+</form>
 @section AllSessionsStudentsScripts {
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="~/js/shamsi-datepicker.js"></script>
@@ -236,5 +257,314 @@
                     console.error("Stats load error", err);
                 });
         });
+    </script>
+    <!-- =====================================================
+     Hard Delete Attendance Session
+     SweetAlert2 + Fetch API
+     ===================================================== -->
+    <script>
+        (function () {
+
+            "use strict";
+
+            document.addEventListener("DOMContentLoaded", function () {
+
+                // -----------------------------------------
+                // Select Elements
+                // -----------------------------------------
+                const tableBody = document.getElementById(
+                    "allsessions-table-body"
+                );
+
+                if (!tableBody) return;
+
+                const deleteUrl = '@Url.Action("HardDeleteSession", "Attendance")';
+
+                // -----------------------------------------
+                // Anti-Forgery Token
+                // -----------------------------------------
+                function getAntiForgeryToken() {
+
+                    const tokenElement = document.querySelector(
+                        '#hardDeleteSessionTokenForm input[name="__RequestVerificationToken"]'
+                    );
+
+                    return tokenElement ? tokenElement.value : null;
+                }
+
+                // -----------------------------------------
+                // Click Event Delegation
+                // -----------------------------------------
+                tableBody.addEventListener("click", async function (event) {
+
+                    const deleteButton = event.target.closest(
+                        ".btn-hard-delete-session"
+                    );
+
+                    if (!deleteButton) return;
+
+                    // جلوگیری از اجرای مجدد هنگام درخواست فعال
+                    if (deleteButton.disabled) return;
+
+                    const sessionId = Number(
+                        deleteButton.dataset.sessionId
+                    );
+
+                    const sessionTitle =
+                        deleteButton.dataset.sessionTitle || "جلسه انتخاب‌شده";
+
+                    // -----------------------------------------
+                    // Validate Session ID
+                    // -----------------------------------------
+                    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+
+                        await Swal.fire({
+                            icon: "error",
+                            title: "خطا",
+                            text: "شناسه جلسه نامعتبر است."
+                        });
+
+                        return;
+                    }
+
+                    // -----------------------------------------
+                    // Confirmation Dialog
+                    // -----------------------------------------
+                    const confirmation = await Swal.fire({
+
+                        icon: "warning",
+
+                        title: "حذف دائمی جلسه",
+
+                        text:
+                            "آیا از حذف دائمی جلسه «" +
+                            sessionTitle +
+                            "» اطمینان دارید؟ " +
+                            "تمام رکوردهای حضور و غیاب مربوط به این جلسه حذف خواهند شد " +
+                            "و این عملیات قابل بازگشت نیست.",
+
+                        showCancelButton: true,
+
+                        confirmButtonText: "تأیید و حذف دائمی",
+
+                        cancelButtonText: "انصراف و بازگشت",
+
+                        allowOutsideClick: false,
+
+                        allowEscapeKey: true,
+
+                        reverseButtons: true,
+
+                        buttonsStyling: false,
+
+                        customClass: {
+
+                            popup: "rounded-xl",
+
+                            confirmButton:
+                                "px-4 py-2 bg-rose-600 text-white font-bold text-md rounded hover:bg-rose-700 transition mx-2",
+
+                            cancelButton:
+                                "px-4 py-2 bg-slate-100 text-slate-800 font-bold text-md rounded hover:bg-slate-200 transition mx-2"
+                        }
+                    });
+
+                    if (!confirmation.isConfirmed) return;
+
+                    // -----------------------------------------
+                    // Get Security Token
+                    // -----------------------------------------
+                    const token = getAntiForgeryToken();
+
+                    if (!token) {
+
+                        await Swal.fire({
+                            icon: "error",
+                            title: "خطای امنیتی",
+                            text: "توکن امنیتی یافت نشد. صفحه را مجدداً بارگذاری کنید."
+                        });
+
+                        return;
+                    }
+
+                    // -----------------------------------------
+                    // Prepare Form Data
+                    // -----------------------------------------
+                    const formData = new FormData();
+
+                    formData.append(
+                        "__RequestVerificationToken",
+                        token
+                    );
+
+                    formData.append(
+                        "id",
+                        String(sessionId)
+                    );
+
+                    // -----------------------------------------
+                    // Disable Delete Button
+                    // -----------------------------------------
+                    deleteButton.disabled = true;
+
+                    // -----------------------------------------
+                    // Loading Dialog
+                    // -----------------------------------------
+                    Swal.fire({
+
+                        title: "در حال حذف دائمی جلسه...",
+
+                        text: "لطفاً عملیات را قطع نکنید.",
+
+                        allowOutsideClick: false,
+
+                        allowEscapeKey: false,
+
+                        showConfirmButton: false,
+
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+
+                    // -----------------------------------------
+                    // Send Request
+                    // -----------------------------------------
+                    try {
+
+                        const response = await fetch(deleteUrl, {
+
+                            method: "POST",
+
+                            credentials: "same-origin",
+
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            },
+
+                            body: formData
+                        });
+
+                        // -----------------------------------------
+                        // Parse JSON Response
+                        // -----------------------------------------
+                        const responseText = await response.text();
+
+                        let result = null;
+
+                        try {
+                            result = JSON.parse(responseText);
+                        }
+                        catch {
+                            result = null;
+                        }
+
+                        // -----------------------------------------
+                        // Handle HTTP Errors
+                        // -----------------------------------------
+                        if (!response.ok || !result || result.success !== true) {
+
+                            let errorMessage =
+                                result?.message ||
+                                result?.error ||
+                                "عملیات حذف دائمی جلسه انجام نشد.";
+
+                            if (response.status === 401) {
+                                errorMessage =
+                                    "نشست کاربری شما منقضی شده است. دوباره وارد سامانه شوید.";
+                            }
+                            else if (response.status === 403) {
+                                errorMessage =
+                                    "شما مجوز حذف دائمی جلسات را ندارید.";
+                            }
+
+                            Swal.close();
+
+                            await Swal.fire({
+
+                                icon: "error",
+
+                                title: "خطا در حذف جلسه",
+
+                                text: errorMessage,
+
+                                confirmButtonText: "متوجه شدم"
+                            });
+
+                            return;
+                        }
+
+                        // -----------------------------------------
+                        // Success Dialog
+                        // -----------------------------------------
+                        Swal.close();
+
+                        await Swal.fire({
+
+                            icon: "success",
+
+                            title: "حذف دائمی با موفقیت انجام شد",
+
+                            text: result.message ||
+                                "جلسه موردنظر با موفقیت حذف شد.",
+
+                            allowOutsideClick: false,
+
+                            confirmButtonText: "تأیید و بازگشت",
+
+                            buttonsStyling: false,
+
+                            customClass: {
+
+                                confirmButton:
+                                    "px-4 py-2 bg-teal-100 text-teal-800 font-bold rounded hover:bg-teal-200 transition"
+                            }
+                        });
+
+                        // -----------------------------------------
+                        // Refresh Current Page
+                        // -----------------------------------------
+                        // Reload باعث می‌شود:
+                        // - آمار جلسات مجدداً محاسبه شود
+                        // - صفحه‌بندی اصلاح شود
+                        // - جست‌وجوی فعلی حفظ شود
+                        // -----------------------------------------
+
+                        window.location.reload();
+
+                    }
+                    catch (error) {
+
+                        console.error(
+                            "HardDeleteSession Error:",
+                            error
+                        );
+
+                        Swal.close();
+
+                        await Swal.fire({
+
+                            icon: "error",
+
+                            title: "خطای ارتباط با سرور",
+
+                            text:
+                                "نتیجه عملیات مشخص نیست. " +
+                                "پیش از تلاش مجدد، فهرست جلسات را بررسی کنید.",
+
+                            confirmButtonText: "متوجه شدم"
+                        });
+
+                    }
+                    finally {
+
+                        deleteButton.disabled = false;
+                    }
+
+                });
+
+            });
+
+        })();
     </script>
 }

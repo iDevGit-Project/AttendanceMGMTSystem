@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using System.Text.RegularExpressions;
 
 namespace Attendance.Web.Controllers
@@ -175,6 +176,26 @@ namespace Attendance.Web.Controllers
                     return Ok(new { ok = false, message = "کد تایید نامعتبر است." });
 
                 await _signInManager.SignInAsync(user, isPersistent: rememberMe);
+
+                // =====================================================
+                // NEW: Register Session For OTP AJAX Login
+                // =====================================================
+
+                await LogLoginAttemptAsync(
+                    user,
+                    "OTP",
+                    "Success"
+                );
+
+                var sessionId = await CreateSessionAsync(
+                    user,
+                    isOtp: true
+                );
+
+                HttpContext.Session.SetString(
+                    "CurrentSessionId",
+                    sessionId.ToString()
+                );
 
                 var redirect = (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
                     ? returnUrl
@@ -378,6 +399,26 @@ namespace Attendance.Web.Controllers
             // ورود نهایی
             await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
 
+            // =====================================================
+            // NEW: Register Session For OTP Login
+            // =====================================================
+
+            await LogLoginAttemptAsync(
+                user,
+                "OTP",
+                "Success"
+            );
+
+            var sessionId = await CreateSessionAsync(
+                user,
+                isOtp: true
+            );
+
+            HttpContext.Session.SetString(
+                "CurrentSessionId",
+                sessionId.ToString()
+            );
+
             // پیام موفق + ریدایرکت امن
             var safeReturn = (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 ? model.ReturnUrl
@@ -546,26 +587,6 @@ namespace Attendance.Web.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            //if (check.Succeeded)
-            //{
-            //    await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
-
-            //    await _userManager.ResetAccessFailedCountAsync(user);
-            //    TempData.Remove("RemainingAttempts");
-
-            //    TempData["NotifyType"] = "success";
-            //    TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
-            //    TempData["NotifyRedirect"] = returnUrl;
-            //    TempData["LoginSuccess"] = true;
-
-            //    await LogLoginAttemptAsync(user, "Password", "Success");
-            //    var sessionId = await CreateSessionAsync(user, isOtp: false);
-            //    HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
-
-            //    // ✅ برای اجرای SWAL در Login.cshtml
-            //    return View(model);
-            //}
-
             // ---------------- LOCKED ----------------
             if (check.IsLockedOut)
             {
@@ -621,112 +642,6 @@ namespace Attendance.Web.Controllers
             return View(model);
         }
 
-        //[HttpPost]
-        //[AllowAnonymous]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
-        //{
-        //    returnUrl ??= Url.Content("~/");
-
-        //    model.Username = (model.Username ?? "").Trim();
-        //    model.Password = (model.Password ?? "").Trim();
-
-        //    if (!ModelState.IsValid)
-        //    {
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = "فرم معتبر نیست.";
-        //        TempData["NotifyRedirect"] = "";
-        //        await LogLoginAttemptAsync(user, "Password", "Failed", remainingAttempts: remaining);
-        //        return View(model);
-        //    }
-
-        //    const string invalidMsg = "نام کاربری یا رمز عبور اشتباه است.";
-
-        //    var user = await _userManager.FindByNameAsync(model.Username);
-        //    if (user == null)
-        //    {
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = invalidMsg;
-        //        TempData["NotifyRedirect"] = "";
-        //        TempData.Remove("RemainingAttempts"); // برای لو نرفتن
-        //        return View(model);
-        //    }
-
-        //    var isDeveloper = await _userManager.IsInRoleAsync(user, "Developer");
-
-        //    var check = await _signInManager.CheckPasswordSignInAsync(
-        //        user,
-        //        model.Password,
-        //        lockoutOnFailure: !isDeveloper
-        //    );
-
-        //    if (check.Succeeded)
-        //    {
-        //        await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
-
-        //        await _userManager.ResetAccessFailedCountAsync(user);
-        //        TempData.Remove("RemainingAttempts");
-
-        //        // ✅ برای Swal همین صفحه Login
-        //        TempData["NotifyType"] = "success";
-        //        TempData["NotifyMessage"] = "با موفقیت وارد شدید. در حال انتقال...";
-        //        TempData["NotifyRedirect"] = returnUrl;
-
-        //        // (اختیاری) اگر جای دیگری هم استفاده می‌کنی
-        //        TempData["LoginSuccess"] = true;
-
-        //        await LogLoginAttemptAsync(user, "Password", "Success");
-        //        var sessionId = await CreateSessionAsync(user, isOtp: false);
-
-        //        // برای اینکه در Logout بفهمیم کدام Session را ببندیم:
-        //        HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
-
-        //        // ✅ مهم: View را برگردان تا Swal اجرا شود، سپس Redirect در JS انجام می‌شود
-        //        return LocalRedirect(returnUrl);
-        //    }
-
-        //    if (check.IsLockedOut)
-        //    {
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = "حساب شما به مدت ۱۰ دقیقه قفل شد.";
-        //        TempData["NotifyRedirect"] = "";
-        //        TempData["RemainingAttempts"] = 0;
-        //        await LogLoginAttemptAsync(user, "Password", "Locked", remainingAttempts: 0);
-        //        return View(model);
-        //    }
-
-        //    if (check.IsNotAllowed)
-        //    {
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = "اجازه ورود برای این حساب صادر نشده است.";
-        //        TempData["NotifyRedirect"] = "";
-        //        TempData.Remove("RemainingAttempts");
-        //        return View(model);
-        //    }
-
-        //    // Failed password
-        //    if (!isDeveloper)
-        //    {
-        //        var failed = await _userManager.GetAccessFailedCountAsync(user);
-        //        var max = 5; // همان Program.cs
-        //        var remaining = Math.Max(0, max - failed);
-
-        //        TempData["RemainingAttempts"] = remaining;
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.";
-        //        TempData["NotifyRedirect"] = "";
-        //    }
-        //    else
-        //    {
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = invalidMsg;
-        //        TempData["NotifyRedirect"] = "";
-        //        TempData.Remove("RemainingAttempts");
-        //    }
-
-        //    return View(model);
-        //}
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
@@ -775,63 +690,6 @@ namespace Attendance.Web.Controllers
             }
         }
 
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Logout()
-        //{
-        //    try
-        //    {
-        //        // کاربر جاری
-        //        var user = await _userManager.GetUserAsync(User);
-
-        //        // SessionId فعلی
-        //        var sessionIdStr = HttpContext.Session.GetString("CurrentSessionId");
-
-        //        if (!string.IsNullOrEmpty(sessionIdStr) && Guid.TryParse(sessionIdStr, out var sessionId))
-        //        {
-        //            // بستن Session در دیتابیس
-        //            var session = await _db.UserSessions.FirstOrDefaultAsync(x => x.Id == sessionId);
-        //            if (session != null)
-        //            {
-        //                session.LogoutAt = DateTime.UtcNow;
-        //                await _db.SaveChangesAsync();
-        //            }
-        //        }
-
-        //        // ثبت لاگ خروج
-        //        if (user != null)
-        //        {
-        //            await LogLoginAttemptAsync(user, "Logout", "Success");
-        //        }
-
-        //        // پاک کردن Session
-        //        HttpContext.Session.Remove("CurrentSessionId");
-
-        //        // خروج از Identity
-        //        await _signInManager.SignOutAsync();
-
-        //        // حذف کوکی Identity
-        //        Response.Cookies.Delete(".AspNetCore.Identity.Application");
-
-        //        return RedirectToAction(nameof(Login));
-        //    }
-        //    catch
-        //    {
-        //        // fallback امن
-        //        await _signInManager.SignOutAsync();
-        //        return RedirectToAction(nameof(Login));
-        //    }
-        //}
-
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Logout()
-        //{
-        //    await _signInManager.SignOutAsync();
-        //    Response.Cookies.Delete(".AspNetCore.Identity.Application");
-        //    return RedirectToAction(nameof(Login));
-        //}
-
         [HttpGet]
         [AllowAnonymous]
         public IActionResult AccessDenied() => View();
@@ -865,38 +723,371 @@ namespace Attendance.Web.Controllers
             await _db.SaveChangesAsync();
         }
 
+        // =========================================================
+        // CREATE USER SESSION
+        // ثبت نشست کاربر هنگام ورود موفق
+        // =========================================================
+
         private async Task<long> CreateSessionAsync(AppUser user, bool isOtp, bool suspected = false, string? reason = null)
         {
-            var ip = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.GetClientIp(HttpContext);
+            // -----------------------------------------
+            // 1. Client Information
+            // -----------------------------------------
+
+            var ip =
+                Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers
+                    .GetClientIp(HttpContext);
+
             var ua = Request.Headers.UserAgent.ToString();
-            var (os, browser) = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ParseUaBasic(ua);
+
+            var (os, browser) =
+                Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers
+                    .ParseUaBasic(ua);
+
+            // -----------------------------------------
+            // 2. User Role
+            // -----------------------------------------
 
             var role =
                 await _userManager.IsInRoleAsync(user, "Developer") ? "Developer" :
                 await _userManager.IsInRoleAsync(user, "Admin") ? "Admin" :
                 "User";
 
+            // -----------------------------------------
+            // 3. Current UTC Time
+            // -----------------------------------------
+
+            var nowUtc = DateTime.UtcNow;
+
+            // -----------------------------------------
+            // 4. Create User Session
+            // -----------------------------------------
+
             var session = new Attendance.Data.Security.UserSession
             {
                 UserId = user.Id,
+
                 UserName = user.UserName ?? "",
+
                 RoleAtLogin = role,
+
                 Ip = ip,
+
                 UserAgent = ua,
+
                 Os = os,
+
                 Browser = browser,
-                LoginAtUtc = DateTime.UtcNow,
-                LoginAtShamsi = Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ToShamsi(DateTime.UtcNow),
+
+                LoginAtUtc = nowUtc,
+
+                LoginAtShamsi =Attendance.Web.Services.SecurityAudit.SecurityAuditHelpers.ToShamsi(nowUtc),
+
                 IsSuccessLogin = true,
+
                 IsOtpLogin = isOtp,
+
                 IsNetworkSuspected = suspected,
-                NetworkSuspectReason = reason
+
+                NetworkSuspectReason = reason,
+
+                // =====================================
+                // NEW: Session Timeout Management
+                // =====================================
+
+                // زمان اولیه آخرین فعالیت
+                LastActivityAtUtc = nowUtc,
+
+                // هنگام ورود موفق هنوز خروجی اتفاق نیفتاده است
+                LogoutReason = null
             };
 
+            // -----------------------------------------
+            // 5. Save Session
+            // -----------------------------------------
+
             _db.UserSessions.Add(session);
+
             await _db.SaveChangesAsync();
+
+            // -----------------------------------------
+            // 6. Return Session ID
+            // -----------------------------------------
+
             return session.Id;
         }
 
+        // =========================================================
+        // POST - Renew User Session
+        // تمدید نشست کاربر پس از تأیید فعالیت
+        // =========================================================
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RenewSession()
+        {
+            var configuration =
+                HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+
+            var idleTimeoutMinutes =
+                configuration.GetValue<int?>(
+                    "SessionTimeout:IdleMinutes") ?? 120;
+
+            if (idleTimeoutMinutes < 1)
+            {
+                idleTimeoutMinutes = 120;
+            }
+
+            // -----------------------------------------
+            // 1. Validate Authentication
+            // -----------------------------------------
+
+            if (User?.Identity?.IsAuthenticated != true)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "نشست کاربری معتبر نیست. لطفاً دوباره وارد شوید."
+                });
+            }
+
+            // -----------------------------------------
+            // 2. Read Current Session ID
+            // -----------------------------------------
+
+            var sessionIdValue =
+                HttpContext.Session.GetString("CurrentSessionId");
+
+            if (string.IsNullOrWhiteSpace(sessionIdValue) ||
+                !long.TryParse(sessionIdValue, out var sessionId) ||
+                sessionId <= 0)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "شناسه نشست کاربری معتبر نیست."
+                });
+            }
+
+            // -----------------------------------------
+            // 3. Get Current Identity User ID
+            // -----------------------------------------
+
+            var userId = _userManager.GetUserId(User);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "هویت کاربر قابل شناسایی نیست."
+                });
+            }
+
+            // -----------------------------------------
+            // 4. Retrieve Session From Database
+            // -----------------------------------------
+
+            var session = await _db.UserSessions
+                .FirstOrDefaultAsync(x =>
+                    x.Id == sessionId &&
+                    x.UserId == userId);
+
+            if (session == null)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "نشست کاربری در سیستم یافت نشد."
+                });
+            }
+
+            // -----------------------------------------
+            // 5. Check Closed Session
+            // -----------------------------------------
+
+            if (session.LogoutAtUtc.HasValue)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "این نشست قبلاً پایان یافته است."
+                });
+            }
+
+            // -----------------------------------------
+            // 6. Calculate Idle Timeout
+            // -----------------------------------------
+
+            var nowUtc = DateTime.UtcNow;
+
+            var lastActivityUtc =
+                session.LastActivityAtUtc ?? session.LoginAtUtc;
+
+            var idleDuration = nowUtc - lastActivityUtc;
+
+            // -----------------------------------------
+            // 7. Reject Expired Session
+            // -----------------------------------------
+
+            if (idleDuration >= TimeSpan.FromMinutes(idleTimeoutMinutes))
+            {
+                session.LogoutAtUtc = nowUtc;
+
+                session.LogoutReason = "IdleTimeout";
+
+                session.LogoutAtShamsi =
+                    Attendance.Web.Services.SecurityAudit
+                        .SecurityAuditHelpers.ToShamsi(nowUtc);
+
+                await _db.SaveChangesAsync();
+
+                // حذف شناسه نشست جاری
+                HttpContext.Session.Remove("CurrentSessionId");
+
+                // خروج از Identity
+                await _signInManager.SignOutAsync();
+
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "مدت مجاز عدم فعالیت به پایان رسیده است. لطفاً مجدداً وارد شوید."
+                });
+            }
+
+            // -----------------------------------------
+            // 8. Renew Session
+            // -----------------------------------------
+
+            session.LastActivityAtUtc = nowUtc;
+
+            await _db.SaveChangesAsync();
+
+            // -----------------------------------------
+            // 9. Return Success Response
+            // -----------------------------------------
+
+            return Ok(new
+            {
+                success = true,
+
+                expired = false,
+
+                message = "نشست کاربری با موفقیت تمدید شد.",
+
+                sessionId = session.Id,
+
+                lastActivityAtUtc = session.LastActivityAtUtc,
+
+                idleTimeoutMinutes = idleTimeoutMinutes,
+
+                remainingSeconds = idleTimeoutMinutes * 60
+            });
+        }
+
+        // =========================================================
+        // GET - Session Timeout Status
+        // بررسی وضعیت نشست بدون تمدید زمان فعالیت
+        // =========================================================
+
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> SessionTimeoutStatus()
+        {
+            var userId = _userManager.GetUserId(User);
+
+            var sessionIdValue =
+                HttpContext.Session.GetString("CurrentSessionId");
+
+            if (string.IsNullOrWhiteSpace(userId) ||
+                !long.TryParse(sessionIdValue, out var sessionId) ||
+                sessionId <= 0)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "نشست کاربری معتبر نیست."
+                });
+            }
+
+            var session = await _db.UserSessions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == sessionId &&
+                    x.UserId == userId);
+
+            if (session == null || session.LogoutAtUtc.HasValue)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "نشست کاربری پایان یافته است."
+                });
+            }
+
+            var idleMinutes =
+                HttpContext.RequestServices
+                    .GetRequiredService<IConfiguration>()
+                    .GetValue<int?>(
+                    "SessionTimeout:IdleMinutes") ?? 120;
+
+            var warningSeconds =
+                 HttpContext.RequestServices
+                    .GetRequiredService<IConfiguration>()
+                    .GetValue<int?>(
+                    "SessionTimeout:WarningSeconds") ?? 60;
+
+            if (idleMinutes < 1)
+                idleMinutes = 120;
+
+            warningSeconds = Math.Clamp(
+                warningSeconds,
+                1,
+                idleMinutes * 60
+            );
+
+            var nowUtc = DateTime.UtcNow;
+
+            var lastActivityUtc =
+                session.LastActivityAtUtc ?? session.LoginAtUtc;
+
+            var expiresAtUtc =
+                lastActivityUtc.AddMinutes(idleMinutes);
+
+            var remainingSeconds = Math.Max(
+                0,
+                (int)Math.Ceiling(
+                    (expiresAtUtc - nowUtc).TotalSeconds
+                )
+            );
+
+            if (remainingSeconds == 0)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    expired = true,
+                    message = "مهلت نشست کاربری به پایان رسیده است."
+                });
+            }
+
+            return Ok(new
+            {
+                success = true,
+                expired = false,
+                remainingSeconds,
+                warningSeconds,
+                idleMinutes
+            });
+        }
     }
 }

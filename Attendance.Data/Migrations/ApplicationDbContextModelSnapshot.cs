@@ -22,86 +22,6 @@ namespace Attendance.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentPayment", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,0)");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime>("PaidAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("StudentTuitionPeriodId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PaidAt");
-
-                    b.HasIndex("StudentId");
-
-                    b.HasIndex("StudentTuitionPeriodId");
-
-                    b.HasIndex("StudentId", "StudentTuitionPeriodId");
-
-                    b.ToTable("StudentPayments", (string)null);
-                });
-
-            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("ApprovedAmount")
-                        .HasColumnType("decimal(18,0)");
-
-                    b.Property<DateTime>("ApprovedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<byte>("HalfYear")
-                        .HasColumnType("tinyint");
-
-                    b.Property<int>("PersianYear")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PersianYear", "HalfYear");
-
-                    b.HasIndex("StudentId", "PersianYear", "HalfYear")
-                        .IsUnique();
-
-                    b.ToTable("StudentTuitionPeriods", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_StudentTuitionPeriods_ApprovedAmount", "[ApprovedAmount] >= 0");
-
-                            t.HasCheckConstraint("CK_StudentTuitionPeriods_HalfYear", "[HalfYear] IN (1, 2)");
-                        });
-                });
-
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -423,6 +343,86 @@ namespace Attendance.Data.Migrations
                     b.ToTable("Students");
                 });
 
+            modelBuilder.Entity("Attendance.Data.Entities.StudentPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StudentTuitionPeriodId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaidAt");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("StudentTuitionPeriodId");
+
+                    b.HasIndex("StudentId", "StudentTuitionPeriodId");
+
+                    b.ToTable("StudentPayments", (string)null);
+                });
+
+            modelBuilder.Entity("Attendance.Data.Entities.StudentTuitionPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ApprovedAmount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte>("HalfYear")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("PersianYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersianYear", "HalfYear");
+
+                    b.HasIndex("StudentId", "PersianYear", "HalfYear")
+                        .IsUnique();
+
+                    b.ToTable("StudentTuitionPeriods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentTuitionPeriods_ApprovedAmount", "[ApprovedAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_StudentTuitionPeriods_HalfYear", "[HalfYear] IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("Attendance.Data.Entities.Teacher", b =>
                 {
                     b.Property<int>("Id")
@@ -730,6 +730,9 @@ namespace Attendance.Data.Migrations
                     b.Property<bool>("IsSuccessLogin")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastActivityAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LoginAtShamsi")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
@@ -743,6 +746,10 @@ namespace Attendance.Data.Migrations
 
                     b.Property<DateTime?>("LogoutAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("LogoutReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("NetworkSuspectReason")
                         .HasMaxLength(256)
@@ -912,35 +919,6 @@ namespace Attendance.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentPayment", b =>
-                {
-                    b.HasOne("Attendance.Data.Entities.Student", "Student")
-                        .WithMany("Payments")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", "StudentTuitionPeriod")
-                        .WithMany("Payments")
-                        .HasForeignKey("StudentTuitionPeriodId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("Student");
-
-                    b.Navigation("StudentTuitionPeriod");
-                });
-
-            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", b =>
-                {
-                    b.HasOne("Attendance.Data.Entities.Student", "Student")
-                        .WithMany("TuitionPeriods")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Student");
-                });
-
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceRecord", b =>
                 {
                     b.HasOne("Attendance.Data.Entities.AttendanceSession", "Session")
@@ -993,6 +971,35 @@ namespace Attendance.Data.Migrations
                         .HasForeignKey("ClassId");
 
                     b.Navigation("Class");
+                });
+
+            modelBuilder.Entity("Attendance.Data.Entities.StudentPayment", b =>
+                {
+                    b.HasOne("Attendance.Data.Entities.Student", "Student")
+                        .WithMany("Payments")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Attendance.Data.Entities.StudentTuitionPeriod", "StudentTuitionPeriod")
+                        .WithMany("Payments")
+                        .HasForeignKey("StudentTuitionPeriodId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Student");
+
+                    b.Navigation("StudentTuitionPeriod");
+                });
+
+            modelBuilder.Entity("Attendance.Data.Entities.StudentTuitionPeriod", b =>
+                {
+                    b.HasOne("Attendance.Data.Entities.Student", "Student")
+                        .WithMany("TuitionPeriods")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("Attendance.Data.Security.LoginAttempt", b =>
@@ -1056,11 +1063,6 @@ namespace Attendance.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Attendance.Data.Entities.Attendance.Data.Entities.StudentTuitionPeriod", b =>
-                {
-                    b.Navigation("Payments");
-                });
-
             modelBuilder.Entity("Attendance.Data.Entities.AttendanceSession", b =>
                 {
                     b.Navigation("Records");
@@ -1078,6 +1080,11 @@ namespace Attendance.Data.Migrations
                     b.Navigation("Payments");
 
                     b.Navigation("TuitionPeriods");
+                });
+
+            modelBuilder.Entity("Attendance.Data.Entities.StudentTuitionPeriod", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Attendance.Data.Entities.Teacher", b =>

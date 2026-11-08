@@ -6,6 +6,7 @@
     <title>@ViewData["Title"] - سامانه مدیریت دانش آموزان</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/output.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/session-timeout.css" asp-append-version="true" />
 </head>
 <body class="bg-svg-grid bg-slate-50 min-h-screen text-gray-800 min-h-screen flex flex-col">
     <!-- نوار بالا -->
@@ -198,7 +199,16 @@
     <footer class="bg-white border-t text-center py-4 text-xs text-slate-400">
         1404-2025 | کلیه حقوق سامانه محفوظ است. &copy;
     </footer>
-
+    @if (User?.Identity?.IsAuthenticated == true)
+    {
+        <div id="attendance-session-timeout-config"
+             data-status-url="@Url.Action("SessionTimeoutStatus", "Account")"
+             data-renew-url="@Url.Action("RenewSession", "Account")"
+             data-warning-seconds="60"
+             data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value"
+             hidden>
+        </div>
+    }
     <!-- نمایش پیام عمومی ورود به سیستم -->
     @if (TempData["NotifyType"] != null)
     {
@@ -227,6 +237,14 @@
         var cspNonce = Context.Items["CspNonce"] as string;
     }
     <script nonce="@cspNonce" src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
+
+    @if (User?.Identity?.IsAuthenticated == true)
+    {
+        <script nonce="@cspNonce"
+                src="~/js/auth/session-timeout.js"
+                asp-append-version="true">
+        </script>
+    }
     <script nonce="@cspNonce" src="~/js/auth/logout.swal.js"></script>
     <script nonce="@cspNonce" src="~/js/auth/global.swal.js" asp-append-version="true"></script>
     <script>

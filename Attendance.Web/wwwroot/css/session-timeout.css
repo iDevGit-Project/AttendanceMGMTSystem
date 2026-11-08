@@ -1,0 +1,141 @@
+﻿/* =====================================================
+   Attendance Student - Session Timeout Modal
+   ===================================================== */
+
+.attendance-timeout-popup {
+    width: min(440px, calc(100vw - 24px)) !important;
+    padding: 28px 24px 22px !important;
+    border-radius: 18px !important;
+    direction: rtl;
+    text-align: center;
+    font-family: inherit;
+}
+
+    .attendance-timeout-popup .swal2-title {
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #0f172a !important;
+        font-size: 1.2rem !important;
+        font-weight: 800 !important;
+        line-height: 1.9 !important;
+    }
+
+    .attendance-timeout-popup .swal2-html-container {
+        margin: 14px 0 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+.attendance-timeout-description {
+    color: #64748b;
+    font-size: 0.875rem;
+    line-height: 2;
+}
+
+/* =====================================================
+   Session Timeout - Animated Circular Progress
+   ===================================================== */
+
+.attendance-timeout-counter {
+    --timeout-progress: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 106px;
+    height: 106px;
+    margin: 20px auto 10px;
+    border: none;
+    border-radius: 50%;
+    background: conic-gradient( #2563eb 0%, #2563eb var(--timeout-progress), #dbeafe var(--timeout-progress), #dbeafe 100% );
+    transition: background 0.2s linear;
+}
+
+    /* بخش داخلی دایره */
+    .attendance-timeout-counter::before {
+        content: "";
+        position: absolute;
+        inset: 5px;
+        border-radius: 50%;
+        background: #eff6ff;
+    }
+
+/* اعداد شمارش معکوس */
+.attendance-timeout-seconds {
+    position: relative;
+    z-index: 1;
+    color: #1d4ed8;
+    font-size: 2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+}
+
+.attendance-timeout-seconds {
+    color: #1d4ed8;
+    font-size: 2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+}
+
+.attendance-timeout-caption {
+    color: #64748b;
+    font-size: 0.8rem;
+    margin-top: 8px;
+}
+
+.attendance-timeout-popup .swal2-actions {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    margin: 22px 0 0 !important;
+}
+
+.attendance-timeout-btn {
+    min-width: 150px;
+    padding: 11px 17px !important;
+    border-radius: 9px !important;
+    font-size: 0.875rem !important;
+    font-weight: 700 !important;
+    transition: background-color 0.2s ease;
+}
+
+.attendance-timeout-leave {
+    background: #ffe4e6 !important;
+    color: #9f1239 !important;
+}
+
+    .attendance-timeout-leave:hover {
+        background: #fecdd3 !important;
+    }
+
+.attendance-timeout-stay {
+    background: #ccfbf1 !important;
+    color: #115e59 !important;
+}
+
+    .attendance-timeout-stay:hover {
+        background: #99f6e4 !important;
+    }
+
+.attendance-timeout-popup .swal2-validation-message {
+    margin-top: 12px !important;
+    border-radius: 8px;
+    direction: rtl;
+    text-align: right;
+}
+
+@media (max-width: 480px) {
+    .attendance-timeout-popup {
+        padding: 22px 15px !important;
+    }
+
+    .attendance-timeout-btn {
+        min-width: 125px;
+        font-size: 0.8rem !important;
+    }
+}

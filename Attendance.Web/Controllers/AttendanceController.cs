@@ -594,6 +594,136 @@ namespace Attendance.Web.Controllers
         }
 
         // =========================================================
+        // POST - Hard Delete Attendance Session
+        // حذف دائمی جلسه و رکوردهای حضور و غیاب مرتبط
+        // =========================================================
+
+        [HttpPost]
+        //[Authorize(Roles = "Admin,Developer")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HardDeleteSession([FromForm] long id)
+        {
+            // -----------------------------------------
+            // 1. Validate Session ID
+            // -----------------------------------------
+            if (id <= 0)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "شناسه جلسه نامعتبر است."
+                });
+            }
+
+            // -----------------------------------------
+            // 2. Start Database Transaction
+            // -----------------------------------------
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync();
+
+            try
+            {
+                // -----------------------------------------
+                // 3. Find Session
+                // -----------------------------------------
+                var session = await _db.AttendanceSessions
+                    .FirstOrDefaultAsync(s => s.Id == id);
+
+                if (session == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "جلسه موردنظر یافت نشد یا قبلاً حذف شده است."
+                    });
+                }
+
+                // -----------------------------------------
+                // 4. Save Session Information For Logging
+                // -----------------------------------------
+                var sessionTitle = session.Title ?? "بدون عنوان";
+
+                // -----------------------------------------
+                // 5. Delete Related Attendance Records
+                // -----------------------------------------
+                var deletedRecordsCount = await _db.AttendanceRecords
+                    .Where(r => r.SessionId == id)
+                    .ExecuteDeleteAsync();
+
+                // -----------------------------------------
+                // 6. Delete Attendance Session
+                // -----------------------------------------
+                _db.AttendanceSessions.Remove(session);
+
+                await _db.SaveChangesAsync();
+
+                // -----------------------------------------
+                // 7. Commit Transaction
+                // -----------------------------------------
+                await transaction.CommitAsync();
+
+                // -----------------------------------------
+                // 8. Log Successful Deletion
+                // -----------------------------------------
+                _logger.LogWarning(
+                    "Attendance session permanently deleted. " +
+                    "SessionId: {SessionId}, " +
+                    "Title: {SessionTitle}, " +
+                    "DeletedRecords: {DeletedRecords}, " +
+                    "DeletedBy: {User}",
+                    id,
+                    sessionTitle,
+                    deletedRecordsCount,
+                    User?.Identity?.Name ?? "Unknown"
+                );
+
+                // -----------------------------------------
+                // 9. JSON Response
+                // -----------------------------------------
+                return Ok(new
+                {
+                    success = true,
+                    message = "جلسه و اطلاعات حضور و غیاب مرتبط با موفقیت حذف شدند.",
+                    sessionId = id,
+                    deletedRecords = deletedRecordsCount
+                });
+            }
+            catch (Exception ex)
+            {
+                // -----------------------------------------
+                // Rollback Database Changes
+                // -----------------------------------------
+                try
+                {
+                    await transaction.RollbackAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    _logger.LogError(
+                        rollbackEx,
+                        "Rollback failed for AttendanceSession {SessionId}",
+                        id
+                    );
+                }
+
+                // -----------------------------------------
+                // Error Logging
+                // -----------------------------------------
+                _logger.LogError(
+                    ex,
+                    "Error permanently deleting AttendanceSession {SessionId}",
+                    id
+                );
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "خطا در حذف دائمی جلسه. هیچ حذف موفقی تأیید نشده است؛ وضعیت دیتابیس را بررسی کنید."
+                });
+            }
+        }
+
+        // =========================================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UnarchiveSessionAjax([FromForm] long id)
@@ -671,91 +801,6 @@ namespace Attendance.Web.Controllers
             return Ok(new { message = "جلسه بازیابی شد." });
         }
 
-        // =========================================================
-        // View: گزارش حضور و غیاب دانش‌آموز (فقط دکمه برای SWAL)
-        // GET: /Attendance/StudentAttendanceReport
-        // =========================================================
-
-        //[HttpGet]
-        //[Authorize] // یا هر چیزی که داری
-        //public async Task<IActionResult> StudentAttendanceReport(long studentId, string fromShamsi, string toShamsi)
-        //{
-        //    // اگر درخواست از fetch/AJAX است => JSON
-        //    var wantsJson =
-        //        Request.Headers["X-Requested-With"] == "XMLHttpRequest" ||
-        //        (Request.Headers["Accept"].ToString()?.Contains("application/json") ?? false);
-
-        //    if (studentId <= 0)
-        //    {
-        //        if (wantsJson) return BadRequest(new { ok = false, message = "دانش‌آموز انتخاب نشده است." });
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = "دانش‌آموز انتخاب نشده است.";
-        //        return RedirectToAction("AllSessions"); // یا هر اکشن صفحه شما
-        //    }
-
-        //    if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromDate) ||
-        //        !PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toDate))
-        //    {
-        //        if (wantsJson) return BadRequest(new { ok = false, message = "فرمت تاریخ نامعتبر است." });
-        //        TempData["NotifyType"] = "error";
-        //        TempData["NotifyMessage"] = "فرمت تاریخ نامعتبر است.";
-        //        return RedirectToAction("AllSessions");
-        //    }
-
-        //    // ✅ اینجا دقیقاً همون کوئری‌ای که قبلاً برای گزارش نوشتی را استفاده کن
-        //    // (من چون DB/مدل دقیق رو ندارم، ساختار کلی را می‌ذارم)
-        //    // نکته: toDate را انتهای روز بگیر
-        //    var toEnd = toDate.Date.AddDays(1).AddTicks(-1);
-
-        //    // TODO: query your AttendanceRecords by studentId & session date range
-        //    var rows = await _db.AttendanceRecords
-        //        .AsNoTracking()
-        //        .Where(r => r.StudentId == studentId)
-        //        .Where(r => r.Session.StartAt >= fromDate && r.Session.StartAt <= toEnd)
-        //        .OrderBy(r => r.Session.StartAt)
-        //        .Select(r => new
-        //        {
-        //            photoSrc = r.Student.PhotoPath, // مسیر عکس
-        //            fullName = r.Student.FirstName + " " + r.Student.LastName,
-        //            nationalCode = r.Student.NationalCode,
-        //            sessionDateTimeShamsi =
-        //                PersianDateConverter.ToShamsiString(r.Session.Date) + " " +
-        //                (r.Session.StartAt.HasValue ? r.Session.StartAt.Value.ToString("HH:mm") : ""),
-        //            statusText = r.Status.ToString(), // یا مپ خودت
-        //            note = r.Note,
-        //            description = "" // اگر داری
-        //        })
-        //        .ToListAsync();
-
-        //    var student = await _db.Students.AsNoTracking()
-        //        .Where(s => s.Id == studentId)
-        //        .Select(s => new
-        //        {
-        //            fullName = s.FirstName + " " + s.LastName,
-        //            nationalCode = s.NationalCode,
-        //            photoSrc = s.PhotoPath
-        //        })
-        //        .FirstOrDefaultAsync();
-
-        //    var payload = new
-        //    {
-        //        generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
-        //        fromShamsi,
-        //        toShamsi,
-        //        student,
-        //        items = rows
-        //    };
-
-        //    if (wantsJson) return Ok(new { ok = true, payload });
-
-        //    // ✅ اگر کسی مستقیم با مرورگر زد، View بده (اختیاری)
-        //    return View(payload);
-        //}
-
-        // =========================================================
-        // View: گزارش حضور و غیاب دانش‌آموز (فقط دکمه برای SWAL)
-        // GET: /Attendance/StudentAttendanceReport
-        // =========================================================
         [HttpGet]
         [Authorize] // یا هر چیزی که داری
         public async Task<IActionResult> StudentAttendanceReport(
@@ -1082,7 +1127,7 @@ namespace Attendance.Web.Controllers
         // GET: /Attendance/StudentsLookup?q=...
         // =========================================================
         [HttpGet]
-        [Authorize(Roles = "Admin,Developer")]
+        //[Authorize(Roles = "Admin,Developer")]
         public async Task<IActionResult> StudentsLookup(string? q)
         {
             q = (q ?? "").Trim();
@@ -1109,100 +1154,417 @@ namespace Attendance.Web.Controllers
             return Ok(new { ok = true, items });
         }
 
+        [HttpGet]
+        //[Authorize(Roles = "Admin,Developer")]
+        public async Task<IActionResult> GetAvailableStudentsForSession(
+            long sessionId,
+            string? search = null)
+        {
+            try
+            {
+                // -----------------------------------------
+                // 1. Validate Session ID
+                // -----------------------------------------
+                if (sessionId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "شناسه جلسه نامعتبر است."
+                    });
+                }
+
+                // -----------------------------------------
+                // 2. Check Existing Session
+                // -----------------------------------------
+                var session = await _db.AttendanceSessions
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(s => s.Id == sessionId);
+
+                if (session == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "جلسه موردنظر یافت نشد."
+                    });
+                }
+
+                // -----------------------------------------
+                // 3. Archived Session Validation
+                // -----------------------------------------
+                if (session.DeletedAt != null)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "امکان افزودن دانش‌آموز به جلسه بایگانی‌شده وجود ندارد."
+                    });
+                }
+
+                // -----------------------------------------
+                // 4. Available Students Query
+                // -----------------------------------------
+                var query = _db.Students
+                    .AsNoTracking()
+                    .Where(s => s.IsActive)
+                    .Where(s =>
+                        !_db.AttendanceRecords.Any(r =>
+                            r.SessionId == sessionId &&
+                            r.StudentId == s.Id
+                        )
+                    );
+
+                // -----------------------------------------
+                // 5. Search
+                // -----------------------------------------
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var keyword = search.Trim();
+
+                    query = query.Where(s =>
+                        (s.FirstName != null &&
+                         s.FirstName.Contains(keyword)) ||
+
+                        (s.LastName != null &&
+                         s.LastName.Contains(keyword)) ||
+
+                        (s.NationalCode != null &&
+                         s.NationalCode.Contains(keyword))
+                    );
+                }
+
+                // -----------------------------------------
+                // 6. Retrieve Students
+                // -----------------------------------------
+                var students = await query
+                    .OrderBy(s => s.LastName)
+                    .ThenBy(s => s.FirstName)
+                    .Take(50)
+                    .Select(s => new
+                    {
+                        id = s.Id,
+
+                        firstName = s.FirstName,
+
+                        lastName = s.LastName,
+
+                        fullName =
+                            (s.FirstName ?? "") + " " +
+                            (s.LastName ?? ""),
+
+                        grade = s.Grade,
+
+                        schoolName = s.SchoolName,
+
+                        nationalCode = s.NationalCode,
+
+                        photoPath = s.PhotoPath
+                    })
+                    .ToListAsync();
+
+                // -----------------------------------------
+                // 7. JSON Response
+                // -----------------------------------------
+                return Ok(new
+                {
+                    success = true,
+                    sessionId = sessionId,
+                    sessionTitle = session.Title,
+                    students = students
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error retrieving available students for SessionId {SessionId}",
+                    sessionId
+                );
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "خطا در دریافت فهرست دانش‌آموزان."
+                });
+            }
+        }
+
         // =========================================================
-        // AJAX: گزارش حضور و غیاب در بازه شمسی
-        // POST: /Attendance/StudentAttendanceReportData
-        // Form: studentId, fromShamsi, toShamsi
+        // POST - Add Students To Existing Attendance Session
+        // افزودن دانش‌آموزان به جلسه موجود
         // =========================================================
-        //[HttpPost]
-        ////[Authorize(Roles = "Admin,Developer")]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> StudentAttendanceReport([FromForm] long studentId, [FromForm] string fromShamsi, [FromForm] string toShamsi)
-        //{
-        //    try
-        //    {
-        //        if (studentId <= 0)
-        //            return BadRequest(new { ok = false, message = "دانش‌آموز انتخاب نشده است." });
 
-        //        fromShamsi = (fromShamsi ?? "").Trim();
-        //        toShamsi = (toShamsi ?? "").Trim();
+        [HttpPost]
+        //[Authorize(Roles = "Admin,Developer")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddStudentsToSession(
+            [FromForm] long sessionId,
+            [FromForm] int[]? studentIds)
+        {
+            // -----------------------------------------
+            // 1. Validate Session ID
+            // -----------------------------------------
+            if (sessionId <= 0)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "شناسه جلسه نامعتبر است."
+                });
+            }
 
-        //        if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromMidday))
-        //            return BadRequest(new { ok = false, message = "تاریخ شروع نامعتبر است." });
+            // -----------------------------------------
+            // 2. Validate Student IDs
+            // -----------------------------------------
+            var selectedStudentIds = (studentIds ?? Array.Empty<int>())
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
 
-        //        if (!PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toMidday))
-        //            return BadRequest(new { ok = false, message = "تاریخ پایان نامعتبر است." });
+            if (selectedStudentIds.Count == 0)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "هیچ دانش‌آموزی انتخاب نشده است."
+                });
+            }
 
-        //        // ✅ چون Converter ساعت 12 می‌دهد، بازه روز را دستی می‌سازیم:
-        //        var from = fromMidday.Date; // 00:00
-        //        var to = toMidday.Date.AddDays(1).AddTicks(-1); // 23:59:59.9999999
+            if (selectedStudentIds.Count > 50)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "در هر مرحله حداکثر ۵۰ دانش‌آموز قابل افزودن هستند."
+                });
+            }
 
-        //        if (to < from)
-        //            return BadRequest(new { ok = false, message = "تاریخ پایان نباید قبل از تاریخ شروع باشد." });
+            // -----------------------------------------
+            // 3. Begin Transaction
+            // -----------------------------------------
+            await using var transaction =
+                await _db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable
+                );
 
-        //        var student = await _db.Students.AsNoTracking()
-        //            .FirstOrDefaultAsync(s => s.Id == studentId);
+            try
+            {
+                // -----------------------------------------
+                // 4. Find Existing Session
+                // -----------------------------------------
+                var session = await _db.AttendanceSessions
+                    .FirstOrDefaultAsync(s => s.Id == sessionId);
 
-        //        if (student == null)
-        //            return NotFound(new { ok = false, message = "دانش‌آموز یافت نشد." });
+                if (session == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "جلسه موردنظر یافت نشد."
+                    });
+                }
 
-        //        // ✅ فرض: AttendanceRecord.SessionId -> AttendanceSession
-        //        // و AttendanceSession.Date (date) و StartAt/EndAt (datetime2) داری.
-        //        var rows = await _db.AttendanceRecords.AsNoTracking()
-        //            .Include(r => r.Session)
-        //            .Where(r => r.StudentId == studentId)
-        //            .Where(r => r.Session.Date >= from.Date && r.Session.Date <= to.Date)
-        //            .OrderByDescending(r => r.Session.Date)
-        //            .ThenByDescending(r => r.Session.StartAt)
-        //            .Take(5000)
-        //            .Select(r => new
-        //            {
-        //                session = new
-        //                {
-        //                    id = r.Session.Id,
-        //                    title = r.Session.Title,
+                // -----------------------------------------
+                // 5. Archived Session Validation
+                // -----------------------------------------
+                if (session.DeletedAt != null)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "افزودن دانش‌آموز به جلسه بایگانی‌شده مجاز نیست."
+                    });
+                }
 
-        //                    dateShamsi = PersianDateConverter.ToShamsiString(r.Session.Date),
+                // -----------------------------------------
+                // 6. Retrieve Selected Active Students
+                // -----------------------------------------
+                var activeStudents = await _db.Students
+                    .AsNoTracking()
+                    .Where(s =>
+                        s.IsActive &&
+                        selectedStudentIds.Contains(s.Id)
+                    )
+                    .Select(s => new
+                    {
+                        s.Id,
+                        s.FirstName,
+                        s.LastName,
+                        s.Grade,
+                        s.SchoolName,
+                        s.PhotoPath
+                    })
+                    .ToListAsync();
 
-        //                    startAtShamsi =
-        //                        (r.Session.StartAt.HasValue
-        //                            ? PersianDateConverter.ToShamsiString(r.Session.StartAt.Value) + " " + r.Session.StartAt.Value.ToString("HH:mm")
-        //                            : PersianDateConverter.ToShamsiString(r.Session.Date) + " --:--"),
+                // -----------------------------------------
+                // 7. Validate All Selected Students
+                // -----------------------------------------
+                if (activeStudents.Count != selectedStudentIds.Count)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message =
+                            "یک یا چند دانش‌آموز انتخاب‌شده یافت نشدند یا غیرفعال هستند."
+                    });
+                }
 
-        //                    endAtShamsi =
-        //                        (r.Session.EndAt.HasValue
-        //                            ? PersianDateConverter.ToShamsiString(r.Session.EndAt.Value) + " " + r.Session.EndAt.Value.ToString("HH:mm")
-        //                            : PersianDateConverter.ToShamsiString(r.Session.Date) + " --:--"),
-        //                },
+                // -----------------------------------------
+                // 8. Find Previously Registered Students
+                // -----------------------------------------
+                var existingStudentIds = await _db.AttendanceRecords
+                    .AsNoTracking()
+                    .Where(r =>
+                        r.SessionId == sessionId &&
+                        selectedStudentIds.Contains(r.StudentId)
+                    )
+                    .Select(r => r.StudentId)
+                    .ToListAsync();
 
-        //                status = r.Status.ToString(),
-        //                note = r.Note,
-        //                description = r.Session.Notes
-        //            })
-        //            .ToListAsync();
+                // -----------------------------------------
+                // 9. Prevent Duplicate Registration
+                // -----------------------------------------
+                if (existingStudentIds.Count > 0)
+                {
+                    return Conflict(new
+                    {
+                        success = false,
+                        message =
+                            "یک یا چند دانش‌آموز انتخاب‌شده قبلاً در این جلسه ثبت شده‌اند. فهرست را به‌روزرسانی کنید."
+                    });
+                }
 
-        //        var payload = new
-        //        {
-        //            generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
-        //            fromShamsi,
-        //            toShamsi,
-        //            student = new
-        //            {
-        //                id = student.Id,
-        //                fullName = (student.FirstName ?? "") + " " + (student.LastName ?? ""),
-        //                nationalCode = student.NationalCode,
-        //                imageUrl = student.PhotoPath // ✅ اگر نام فیلد تصویر فرق دارد اصلاح کن
-        //            },
-        //            rows
-        //        };
+                // -----------------------------------------
+                // 10. Create New Attendance Records
+                // -----------------------------------------
+                var createdAt = DateTime.UtcNow;
 
-        //        return Ok(new { ok = true, payload });
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return StatusCode(500, new { ok = false, message = "خطای سرور", detail = ex.Message });
-        //    }
-        //}
+                var newRecords = selectedStudentIds
+                    .Select(studentId => new AttendanceRecord
+                    {
+                        SessionId = sessionId,
+                        StudentId = studentId,
+                        Status = AttendanceStatus.Absent,
+                        LateMinutes = null,
+                        Note = null,
+                        CreatedAt = createdAt
+                    })
+                    .ToList();
 
+                // -----------------------------------------
+                // 11. Insert New Records
+                // -----------------------------------------
+                _db.AttendanceRecords.AddRange(newRecords);
+
+                await _db.SaveChangesAsync();
+
+                // -----------------------------------------
+                // 12. Commit Transaction
+                // -----------------------------------------
+                await transaction.CommitAsync();
+
+                // -----------------------------------------
+                // 13. Prepare Response
+                // -----------------------------------------
+                var addedStudents = newRecords
+                    .Join(
+                        activeStudents,
+                        record => record.StudentId,
+                        student => student.Id,
+                        (record, student) => new
+                        {
+                            recordId = record.Id,
+
+                            studentId = student.Id,
+
+                            firstName = student.FirstName,
+
+                            lastName = student.LastName,
+
+                            fullName =
+                                (student.FirstName ?? "") + " " +
+                                (student.LastName ?? ""),
+
+                            grade = student.Grade,
+
+                            schoolName = student.SchoolName,
+
+                            photoPath = student.PhotoPath,
+
+                            status = (int)record.Status,
+
+                            lateMinutes = record.LateMinutes,
+
+                            note = record.Note
+                        }
+                    )
+                    .ToList();
+
+                // -----------------------------------------
+                // 14. Logging
+                // -----------------------------------------
+                _logger.LogInformation(
+                    "Students added to attendance session. " +
+                    "SessionId: {SessionId}, " +
+                    "AddedCount: {AddedCount}, " +
+                    "User: {User}",
+                    sessionId,
+                    newRecords.Count,
+                    User?.Identity?.Name ?? "Unknown"
+                );
+
+                // -----------------------------------------
+                // 15. JSON Response
+                // -----------------------------------------
+                return Ok(new
+                {
+                    success = true,
+
+                    message =
+                        $"{newRecords.Count} دانش‌آموز با موفقیت به جلسه اضافه شدند.",
+
+                    sessionId = sessionId,
+
+                    addedCount = newRecords.Count,
+
+                    students = addedStudents
+                });
+            }
+            catch (Exception ex)
+            {
+                // -----------------------------------------
+                // Rollback
+                // -----------------------------------------
+                try
+                {
+                    await transaction.RollbackAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    _logger.LogError(
+                        rollbackEx,
+                        "Rollback failed while adding students to SessionId {SessionId}",
+                        sessionId
+                    );
+                }
+
+                // -----------------------------------------
+                // Error Logging
+                // -----------------------------------------
+                _logger.LogError(
+                    ex,
+                    "Error adding students to SessionId {SessionId}",
+                    sessionId
+                );
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message =
+                        "خطا در افزودن دانش‌آموزان به جلسه. عملیات با موفقیت تأیید نشد."
+                });
+            }
+        }
     }
 }

@@ -34,6 +34,7 @@ namespace Attendance.Data.Security
         public string? Browser { get; set; }
 
         public DateTime LoginAtUtc { get; set; }
+
         public DateTime? LogoutAtUtc { get; set; }
 
         [MaxLength(32)]
@@ -52,6 +53,20 @@ namespace Attendance.Data.Security
 
         [MaxLength(256)]
         public string? NetworkSuspectReason { get; set; }
-    }
 
+        // =====================================================
+        // NEW: Session Timeout Management
+        // =====================================================
+
+        // آخرین فعالیت معتبر کاربر بر اساس UTC
+        public DateTime? LastActivityAtUtc { get; set; }
+
+        // علت خروج از سیستم
+        [MaxLength(32)]
+        public string? LogoutReason { get; set; }
+
+        // =====================================================
+        // END: Session Timeout Management
+        // =====================================================
+    }
 }

@@ -91,6 +91,35 @@
         </div>
     </div>
     <div class="bg-slate-100/20 border rounded">
+        @* =====================================================
+           Add Students To Existing Attendance Session
+           افزودن دانش‌آموزان به جلسه موجود
+                ===================================================== *@
+
+        @if (Model?.DeletedAt == null &&
+                (User.IsInRole("Admin") || User.IsInRole("Developer")))
+        {
+            <div class="flex items-center justify-between gap-3
+                            bg-teal-50/50 border border-teal-200
+                            rounded-lg p-3">
+
+                <div class="text-md font-bold text-teal-800">
+                    مدیریت دانش‌آموزان جلسه
+                </div>
+
+                <button type="button"
+                        id="btnAddStudentsToSession"
+                        class="inline-flex items-center justify-center
+                                   bg-teal-100/70 text-teal-800 font-bold
+                                   px-4 py-2 rounded-lg
+                                   hover:bg-teal-200 transition">
+
+                    + افزودن دانش‌آموز به جلسه
+
+                </button>
+
+            </div>
+        }
         <form id="attendance-form">
             @Html.AntiForgeryToken()
             <input type="hidden" name="sessionId" value="@Model.Id" />
@@ -397,9 +426,9 @@
                         const msg = (res.json && (res.json.error || res.json.message)) ? (res.json.error || res.json.message) : res.text || 'خطا';
                         return Swal.fire({ icon: 'error', title: 'خطا', text: msg });
                     }
-                    Swal.fire({ 
-                        title: 'آرشیو جلسه با موفقیت انجام شد.', 
-                        icon: 'success', 
+                    Swal.fire({
+                        title: 'آرشیو جلسه با موفقیت انجام شد.',
+                        icon: 'success',
                         text: (res.json && res.json.message) ? res.json.message : 'جلسه جاری شما آرشیو و بایگانی شد.' ,
                         allowOutsideClick: false,
                         allowEscapeKey: true,
@@ -430,8 +459,8 @@
                         const msg = (res.json && (res.json.error || res.json.message)) ? (res.json.error || res.json.message) : res.text || 'خطا';
                         return Swal.fire({ icon: 'error', title: 'خطا', text: msg });
                     }
-                    Swal.fire({ 
-                        icon: 'success', 
+                    Swal.fire({
+                        icon: 'success',
                         title: 'بازگردانی شد',
                         text: (res.json && res.json.message) ? res.json.message : 'جلسه بازگردانی شد.' ,
                         allowOutsideClick: false,
@@ -446,6 +475,1239 @@
                         .then(() => location.reload());
                 });
             }
+        })();
+    </script>
+    <style>
+        /* =====================================================
+                               Add Students Modal - UI/UX
+                               ===================================================== */
+
+        .add-students-modal {
+            width: min(760px, calc(100vw - 24px)) !important;
+            max-height: calc(100dvh - 24px) !important;
+            padding: 0 !important;
+            border-radius: 16px !important;
+            overflow: hidden !important;
+            direction: rtl;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+
+            .add-students-modal .swal2-title {
+                flex: 0 0 auto;
+                margin: 0 !important;
+                padding: 20px 24px 12px !important;
+                font-size: 1.25rem !important;
+                font-weight: 800 !important;
+                color: #0f172a !important;
+                line-height: 1.8 !important;
+            }
+
+            .add-students-modal .swal2-html-container {
+                flex: 1 1 auto;
+                min-height: 0;
+                margin: 0 !important;
+                padding: 0 20px 12px !important;
+                overflow: hidden !important;
+                text-align: right !important;
+            }
+
+            .add-students-modal .add-students-content {
+                height: 100%;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .add-students-modal .add-students-description {
+                flex-shrink: 0;
+                color: #64748b;
+                font-size: 0.875rem;
+                line-height: 1.9;
+            }
+
+            .add-students-modal .add-students-search {
+                flex-shrink: 0;
+                width: 100%;
+                height: 44px;
+                padding: 0 14px;
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                outline: none;
+                font-size: 0.875rem;
+                background: #fff;
+            }
+
+                .add-students-modal .add-students-search:focus {
+                    border-color: #0d9488;
+                    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+                }
+
+            .add-students-modal .add-students-counter {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 10px 14px;
+                background: #f0fdfa;
+                border: 1px solid #ccfbf1;
+                border-radius: 10px;
+                color: #115e59;
+                font-size: 0.875rem;
+                font-weight: 600;
+            }
+
+            .add-students-modal .add-students-list {
+                flex: 1 1 auto;
+                min-height: 0;
+                height: 320px;
+                max-height: 320px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                background: #fff;
+                scrollbar-width: thin;
+                scrollbar-color: #94a3b8 #f8fafc;
+            }
+
+            .add-students-modal .add-students-item {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px;
+                border-bottom: 1px solid #f1f5f9;
+                cursor: pointer;
+                transition: background-color 0.15s ease;
+            }
+
+                .add-students-modal .add-students-item:last-child {
+                    border-bottom: none;
+                }
+
+                .add-students-modal .add-students-item:hover {
+                    background: #f8fafc;
+                }
+
+                .add-students-modal .add-students-item.is-selected {
+                    background: #f0fdfa;
+                }
+
+            .add-students-modal .add-students-checkbox {
+                width: 18px;
+                height: 18px;
+                flex: 0 0 18px;
+                accent-color: #0d9488;
+                cursor: pointer;
+            }
+
+            .add-students-modal .add-students-photo {
+                width: 44px;
+                height: 44px;
+                flex: 0 0 44px;
+                border-radius: 10px;
+                object-fit: cover;
+                background: #f1f5f9;
+                border: 1px solid #e2e8f0;
+            }
+
+            .add-students-modal .add-students-info {
+                flex: 1;
+                min-width: 0;
+                text-align: right;
+            }
+
+            .add-students-modal .add-students-name {
+                font-size: 0.875rem;
+                font-weight: 700;
+                color: #1e293b;
+            }
+
+            .add-students-modal .add-students-details {
+                margin-top: 4px;
+                color: #64748b;
+                font-size: 0.75rem;
+                line-height: 1.8;
+                overflow-wrap: anywhere;
+            }
+
+            .add-students-modal .add-students-hint {
+                flex-shrink: 0;
+                font-size: 0.75rem;
+                color: #94a3b8;
+                text-align: right;
+            }
+
+            .add-students-modal .swal2-actions {
+                flex: 0 0 auto;
+                width: 100%;
+                margin: 0 !important;
+                padding: 14px 20px !important;
+                border-top: 1px solid #e2e8f0;
+                background: #fff;
+                gap: 10px;
+            }
+
+            .add-students-modal .swal2-validation-message {
+                flex: 0 0 auto;
+                margin: 0 20px 10px !important;
+                border-radius: 8px;
+            }
+
+        @@media (max-width: 640px) {
+            .add-students-modal
+
+        {
+            width: calc(100vw - 12px) !important;
+            max-height: calc(100dvh - 12px) !important;
+            border-radius: 12px !important;
+        }
+
+        .add-students-modal .swal2-title {
+            padding: 14px 12px 8px !important;
+            font-size: 1.05rem !important;
+        }
+
+        .add-students-modal .swal2-html-container {
+            padding: 0 10px 10px !important;
+        }
+
+        .add-students-modal .add-students-item {
+            gap: 8px;
+            padding: 10px 8px;
+        }
+
+        .add-students-modal .add-students-photo {
+            width: 38px;
+            height: 38px;
+            flex-basis: 38px;
+        }
+
+        .add-students-modal .add-students-list {
+            height: 280px;
+            max-height: 280px;
+        }
+
+        .add-students-modal .swal2-actions {
+            padding: 10px !important;
+        }
+
+        }
+    </style>
+    <!-- =========================================================
+         ADD STUDENTS TO EXISTING SESSION
+         SweetAlert2 + Fetch API + Dynamic Table Rows
+         ========================================================= -->
+    <script>
+        (function () {
+
+            "use strict";
+
+            document.addEventListener("DOMContentLoaded", function () {
+
+                // =====================================================
+                // 1. ELEMENTS
+                // =====================================================
+
+                const addButton = document.getElementById(
+                    "btnAddStudentsToSession"
+                );
+
+                const tableBody = document.getElementById(
+                    "session-details-table-body"
+                );
+
+                const sessionInput = document.querySelector(
+                    'input[name="sessionId"]'
+                );
+
+                if (!addButton || !tableBody || !sessionInput) {
+                    return;
+                }
+
+                const sessionId = Number(sessionInput.value);
+
+                const availableStudentsUrl =
+                    '@Url.Action("GetAvailableStudentsForSession", "Attendance")';
+
+                const addStudentsUrl =
+                    '@Url.Action("AddStudentsToSession", "Attendance")';
+
+                const defaultPhoto =
+                    "/uploads/students/default.png";
+
+
+                // =====================================================
+                // 2. ANTI-FORGERY TOKEN
+                // =====================================================
+
+                function getAntiForgeryToken() {
+
+                    const token = document.querySelector(
+                        '#attendance-form input[name="__RequestVerificationToken"]'
+                    );
+
+                    return token ? token.value : null;
+                }
+
+
+                // =====================================================
+                // 3. SAFE PHOTO URL
+                // =====================================================
+
+                function getSafePhotoUrl(photoPath) {
+
+                    if (!photoPath || typeof photoPath !== "string") {
+                        return defaultPhoto;
+                    }
+
+                    try {
+
+                        const url = new URL(
+                            photoPath,
+                            window.location.origin
+                        );
+
+                        if (url.origin !== window.location.origin) {
+                            return defaultPhoto;
+                        }
+
+                        if (!url.pathname.startsWith(
+                            "/uploads/students/"
+                        )) {
+                            return defaultPhoto;
+                        }
+
+                        return url.href;
+
+                    } catch {
+
+                        return defaultPhoto;
+                    }
+                }
+
+
+                // =====================================================
+                // 4. CREATE TABLE ROW
+                // =====================================================
+
+                function createStudentRow(student) {
+
+                    const recordId = Number(student.recordId);
+                    const studentId = Number(student.studentId);
+
+                    if (!Number.isSafeInteger(recordId) || recordId <= 0 ||
+                        !Number.isSafeInteger(studentId) || studentId <= 0) {
+                        throw new Error("Invalid attendance record identifiers.");
+                    }
+
+                    const row = document.createElement("tr");
+
+                    row.id = "row-" + recordId;
+
+                    row.className = "hover:bg-slate-50";
+
+                    row.dataset.recordId = String(recordId);
+                    row.dataset.studentId = String(studentId);
+
+
+                    // -------------------------------------------------
+                    // Fixed HTML Structure
+                    // -------------------------------------------------
+
+                    row.innerHTML = `
+                        <td class="px-3 py-2 text-right">
+                            <img
+                                class="student-photo h-10 w-10 object-cover rounded"
+                                alt="photo"
+                            />
+                        </td>
+
+                        <td class="student-fullname px-3 py-2 text-center text-md"></td>
+
+                        <td class="student-grade px-3 py-2 text-center text-md"></td>
+
+                        <td class="student-school px-3 py-2 text-center text-md"></td>
+
+                        <td class="px-3 py-2 text-center text-md">
+
+                            <select
+                                class="status-select px-2 py-1 border rounded text-md">
+
+                                <option value="">— انتخاب نشده —</option>
+
+                                <option value="1">حاضر</option>
+
+                                <option value="2">غیبت غیرموجه</option>
+
+                                <option value="4">غیبت موجه</option>
+
+                                <option value="3">تأخیر</option>
+
+                            </select>
+
+                        </td>
+
+                        <td class="px-3 py-2 text-center text-md">
+
+                            <textarea
+                                class="attendance-note px-2 py-1 border rounded text-md"
+                                rows="1"></textarea>
+
+                        </td>
+
+                        <td class="px-3 py-2 text-center text-md">
+
+                            <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                class="late-minutes px-2 py-1 border rounded text-md"
+                                placeholder="دقیقه"
+                            />
+
+                        </td>
+                    `;
+
+
+                    // -------------------------------------------------
+                    // Student Information
+                    // -------------------------------------------------
+
+                    const fullName = (
+                        (student.firstName || "") + " " +
+                        (student.lastName || "")
+                    ).trim();
+
+                    row.querySelector(".student-fullname")
+                        .textContent = fullName;
+
+                    row.querySelector(".student-grade")
+                        .textContent = student.grade || "-";
+
+                    row.querySelector(".student-school")
+                        .textContent = student.schoolName || "-";
+
+
+                    // -------------------------------------------------
+                    // Student Photo
+                    // -------------------------------------------------
+
+                    const image = row.querySelector(".student-photo");
+
+                    image.src = getSafePhotoUrl(student.photoPath);
+
+                    image.onerror = function () {
+
+                        this.onerror = null;
+                        this.src = defaultPhoto;
+                    };
+
+
+                    // -------------------------------------------------
+                    // Attendance Fields
+                    // -------------------------------------------------
+
+                    const statusSelect =
+                        row.querySelector(".status-select");
+
+                    const noteElement =
+                        row.querySelector(".attendance-note");
+
+                    const lateElement =
+                        row.querySelector(".late-minutes");
+
+                    statusSelect.value = String(student.status ?? 2);
+
+                    noteElement.value = student.note || "";
+
+                    lateElement.value =
+                        student.lateMinutes == null
+                            ? ""
+                            : String(student.lateMinutes);
+
+
+                    // -------------------------------------------------
+                    // Compatibility With Existing SaveAttendance
+                    // -------------------------------------------------
+
+                    [statusSelect, noteElement, lateElement].forEach(
+                        element => {
+
+                            element.dataset.recordId =
+                                String(recordId);
+
+                            element.dataset.studentId =
+                                String(studentId);
+                        }
+                    );
+
+                    return row;
+                }
+
+
+                // =====================================================
+                // 5. APPEND NEW STUDENTS WITHOUT REPLACING OLD ROWS
+                // =====================================================
+
+                function appendNewStudents(students) {
+
+                    if (!Array.isArray(students) || students.length === 0) {
+                        return 0;
+                    }
+
+                    // Remove the empty-table message if present.
+                    const emptyRow = tableBody.querySelector(
+                        "tr:not([data-record-id])"
+                    );
+
+                    if (emptyRow &&
+                        !tableBody.querySelector("tr[data-record-id]")) {
+
+                        emptyRow.remove();
+                    }
+
+                    let addedCount = 0;
+
+                    students.forEach(student => {
+
+                        const studentId = Number(student.studentId);
+
+                        // Avoid duplicate rows in the UI.
+                        const alreadyExists = Array.from(
+                            tableBody.querySelectorAll(
+                                "tr[data-student-id]"
+                            )
+                        ).some(row =>
+                            Number(row.dataset.studentId) === studentId
+                        );
+
+                        if (alreadyExists) {
+                            return;
+                        }
+
+                        const newRow = createStudentRow(student);
+
+                        tableBody.appendChild(newRow);
+
+                        addedCount++;
+                    });
+
+                    return addedCount;
+                }
+
+
+                // =====================================================
+                // 6. OPEN STUDENT SELECTION MODAL
+                // =====================================================
+
+                addButton.addEventListener("click", async function () {
+
+                    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+
+                        return Swal.fire({
+                            icon: "error",
+                            title: "خطا",
+                            text: "شناسه جلسه نامعتبر است."
+                        });
+                    }
+
+                    const token = getAntiForgeryToken();
+
+                    if (!token) {
+
+                        return Swal.fire({
+                            icon: "error",
+                            title: "خطای امنیتی",
+                            text: "توکن امنیتی یافت نشد. صفحه را مجدداً بارگذاری کنید."
+                        });
+                    }
+
+                    // Selected students remain selected across searches.
+                    const selectedStudents = new Map();
+
+                    let searchTimer = null;
+                    let searchRequestId = 0;
+                    let modalError = null;
+
+
+                    // =================================================
+                    // 7. RENDER AVAILABLE STUDENTS
+                    // نسخه اصلاح‌شده و سازگار با UI جدید
+                    // =================================================
+
+                    function renderStudents(students) {
+
+                        const container = document.getElementById(
+                            "availableStudentsList"
+                        );
+
+                        if (!container) return;
+
+                        container.replaceChildren();
+
+                        // ---------------------------------------------
+                        // Empty List
+                        // ---------------------------------------------
+                        if (!Array.isArray(students) ||
+                            students.length === 0) {
+
+                            const empty = document.createElement("div");
+
+                            empty.className =
+                                "p-5 text-center text-slate-500 text-md";
+
+                            empty.textContent =
+                                "دانش‌آموزی برای افزودن یافت نشد.";
+
+                            container.appendChild(empty);
+
+                            return;
+                        }
+
+                        // ---------------------------------------------
+                        // Render Students
+                        // ---------------------------------------------
+                        students.forEach(student => {
+
+                            const studentId = Number(student.id);
+
+                            if (!Number.isSafeInteger(studentId) ||
+                                studentId <= 0) {
+                                return;
+                            }
+
+                            // =========================================
+                            // 1. Row Container
+                            // =========================================
+
+                            const item = document.createElement("label");
+
+                            item.className = "add-students-item";
+
+                            // =========================================
+                            // 2. Checkbox
+                            // =========================================
+
+                            const checkbox = document.createElement("input");
+
+                            checkbox.type = "checkbox";
+
+                            checkbox.className = "add-students-checkbox";
+
+                            checkbox.value = String(studentId);
+
+                            // حفظ انتخاب‌های قبلی هنگام جست‌وجو
+                            checkbox.checked = selectedStudents.has(studentId);
+
+                            // وضعیت رنگی ردیف پس از ایجاد checkbox
+                            item.classList.toggle(
+                                "is-selected",
+                                checkbox.checked
+                            );
+
+                            // =========================================
+                            // 3. Student Photo
+                            // =========================================
+
+                            const image = document.createElement("img");
+
+                            image.src = getSafePhotoUrl(
+                                student.photoPath
+                            );
+
+                            image.className = "add-students-photo";
+
+                            image.alt = "تصویر دانش‌آموز";
+
+                            image.onerror = function () {
+
+                                this.onerror = null;
+
+                                this.src = defaultPhoto;
+                            };
+
+                            // =========================================
+                            // 4. Information Container
+                            // =========================================
+
+                            const info = document.createElement("div");
+
+                            info.className = "add-students-info";
+
+                            // =========================================
+                            // 5. Student Full Name
+                            // =========================================
+
+                            const name = document.createElement("div");
+
+                            name.className = "add-students-name";
+
+                            name.textContent = (
+                                (student.firstName || "") + " " +
+                                (student.lastName || "")
+                            ).trim();
+
+                            // =========================================
+                            // 6. Student Details
+                            // =========================================
+
+                            const details = document.createElement("div");
+
+                            details.className = "add-students-details";
+
+                            details.textContent =
+                                "پایه: " + (student.grade || "-") +
+                                " | مدرسه: " + (student.schoolName || "-") +
+                                " | کد ملی: " + (student.nationalCode || "-");
+
+                            // =========================================
+                            // 7. Append Elements
+                            // =========================================
+
+                            info.appendChild(name);
+                            info.appendChild(details);
+
+                            item.appendChild(checkbox);
+                            item.appendChild(image);
+                            item.appendChild(info);
+
+                            // =========================================
+                            // 8. Checkbox Change Event
+                            // =========================================
+
+                            checkbox.addEventListener("change", function () {
+
+                                if (this.checked) {
+
+                                    selectedStudents.set(
+                                        studentId,
+                                        student
+                                    );
+
+                                } else {
+
+                                    selectedStudents.delete(studentId);
+                                }
+
+                                // تغییر رنگ ردیف انتخاب‌شده
+                                item.classList.toggle(
+                                    "is-selected",
+                                    this.checked
+                                );
+
+                                // بروزرسانی شمارنده انتخاب‌ها
+                                updateSelectedCount();
+
+                            });
+
+                            // =========================================
+                            // 9. Add Row To List
+                            // =========================================
+
+                            container.appendChild(item);
+
+                        });
+
+                        // =============================================
+                        // 10. Update Selected Counter
+                        // =============================================
+
+                        updateSelectedCount();
+                    }
+
+                    // =================================================
+                    // 8. SELECTED COUNT
+                    // =================================================
+
+                    function updateSelectedCount() {
+
+                        const counter = document.getElementById(
+                            "selectedStudentsCount"
+                        );
+
+                        if (counter) {
+
+                            counter.textContent =
+                                String(selectedStudents.size);
+                        }
+                    }
+
+
+                    // =================================================
+                    // 9. FETCH AVAILABLE STUDENTS
+                    // =================================================
+
+                    async function loadAvailableStudents(search = "") {
+
+                        const currentRequestId = ++searchRequestId;
+
+                        const container = document.getElementById(
+                            "availableStudentsList"
+                        );
+
+                        if (!container) return;
+
+                        container.textContent =
+                            "در حال دریافت اطلاعات دانش‌آموزان...";
+
+                        try {
+
+                            const url = new URL(
+                                availableStudentsUrl,
+                                window.location.origin
+                            );
+
+                            url.searchParams.set(
+                                "sessionId",
+                                String(sessionId)
+                            );
+
+                            url.searchParams.set(
+                                "search",
+                                search
+                            );
+
+                            const response = await fetch(url.toString(), {
+
+                                method: "GET",
+
+                                credentials: "same-origin",
+
+                                headers: {
+                                    "X-Requested-With": "XMLHttpRequest",
+                                    "Accept": "application/json"
+                                }
+                            });
+
+                            // دریافت متن خام پاسخ سرور
+                            const responseText = await response.text();
+
+                            console.log("====================================");
+                            console.log("GetAvailableStudentsForSession");
+                            console.log("Request URL:", url.toString());
+                            console.log("HTTP Status:", response.status);
+                            console.log("Content-Type:", response.headers.get("content-type"));
+                            console.log("Response Preview:", responseText.substring(0, 500));
+                            console.log("====================================");
+
+                            // بررسی اینکه پاسخ واقعاً JSON است
+                            let result = null;
+
+                            try {
+
+                                result = JSON.parse(responseText);
+
+                            } catch (parseError) {
+
+                                console.error(
+                                    "Server returned a non-JSON response:",
+                                    parseError
+                                );
+
+                                if (currentRequestId !== searchRequestId) {
+                                    return;
+                                }
+
+                                modalError =
+                                    "پاسخ سرور معتبر نیست. کد وضعیت: " +
+                                    response.status;
+
+                                container.textContent = modalError;
+
+                                return;
+                            }
+
+                            // بررسی خطاهای HTTP
+                            if (!response.ok) {
+
+                                let message =
+                                    result?.message ||
+                                    result?.error ||
+                                    "خطا در دریافت اطلاعات دانش‌آموزان.";
+
+                                if (response.status === 401) {
+                                    message = "نشست کاربری منقضی شده است. دوباره وارد سامانه شوید.";
+                                }
+                                else if (response.status === 403) {
+                                    message = "شما مجوز دریافت فهرست دانش‌آموزان را ندارید.";
+                                }
+                                else if (response.status === 404) {
+                                    message = "اکشن دریافت دانش‌آموزان در سرور یافت نشد.";
+                                }
+                                else if (response.status === 500) {
+                                    message = "خطای داخلی سرور هنگام دریافت دانش‌آموزان.";
+                                }
+
+                                if (currentRequestId !== searchRequestId) {
+                                    return;
+                                }
+
+                                modalError = message;
+                                container.textContent = message;
+
+                                console.error(
+                                    "GetAvailableStudentsForSession HTTP Error:",
+                                    response.status,
+                                    result
+                                );
+
+                                return;
+                            }
+
+                            // Ignore responses from older searches.
+                            if (currentRequestId !== searchRequestId) {
+                                return;
+                            }
+
+                            if (!response.ok || result.success !== true) {
+
+                                modalError =
+                                    result.message ||
+                                    "خطا در دریافت دانش‌آموزان.";
+
+                                container.textContent = modalError;
+
+                                return;
+                            }
+
+                            modalError = null;
+
+                            renderStudents(result.students);
+
+                        } catch (error) {
+
+                            if (currentRequestId !== searchRequestId) {
+                                return;
+                            }
+
+                            console.error(
+                                "GetAvailableStudentsForSession:",
+                                error
+                            );
+
+                            modalError =
+                                "خطا در ارتباط با سرور.";
+
+                            container.textContent = modalError;
+                        }
+                    }
+
+
+                    // =================================================
+                    // 10. SWEETALERT MODAL
+                    // =================================================
+
+                    const modalResult = await Swal.fire({
+
+                        title: "افزودن دانش‌آموز به جلسه",
+
+                        width: "720px",
+
+                        html: `
+                            <div dir="rtl" class="add-students-content">
+
+                                <div class="add-students-description">
+                                    دانش‌آموزان موردنظر را انتخاب کنید.
+                                    دانش‌آموزان ثبت‌شده در این جلسه نمایش داده نمی‌شوند.
+                                </div>
+
+                                <input
+                                    type="text"
+                                    id="searchAvailableStudents"
+                                    autocomplete="off"
+                                    placeholder="جست‌وجو بر اساس نام، نام خانوادگی یا کد ملی"
+                                    class="add-students-search"
+                                />
+
+                                <div class="add-students-counter">
+
+                                    <span>تعداد دانش‌آموزان انتخاب‌شده:</span>
+
+                                    <span id="selectedStudentsCount">۰</span>
+
+                                </div>
+
+                                <div
+                                    id="availableStudentsList"
+                                    class="add-students-list">
+
+                                    در حال دریافت اطلاعات...
+
+                                </div>
+
+                                <div class="add-students-hint">
+                                    در هر مرحله حداکثر ۵۰ دانش‌آموز قابل افزودن هستند.
+                                </div>
+
+                            </div>
+                        `,
+
+                        showCancelButton: true,
+
+                        confirmButtonText: "ثبت دانش‌آموزان انتخاب‌شده",
+
+                        cancelButtonText: "انصراف و بازگشت",
+
+                        allowOutsideClick: false,
+
+                        allowEscapeKey: true,
+
+                        buttonsStyling: false,
+
+                        showLoaderOnConfirm: true,
+
+                        customClass: {
+
+                            popup: "add-students-modal",
+
+                            confirmButton:
+                                "px-4 py-2 bg-teal-600 text-white " +
+                                "font-bold text-md rounded-lg " +
+                                "hover:bg-teal-700 transition",
+
+                            cancelButton:
+                                "px-4 py-2 bg-slate-100 text-slate-800 " +
+                                "font-bold text-md rounded-lg " +
+                                "hover:bg-slate-200 transition"
+                        },
+
+
+                        // =============================================
+                        // Modal Open
+                        // =============================================
+
+                        didOpen: () => {
+
+                            const searchInput = document.getElementById(
+                                "searchAvailableStudents"
+                            );
+
+                            if (searchInput) {
+
+                                searchInput.addEventListener(
+                                    "input",
+                                    function () {
+
+                                        clearTimeout(searchTimer);
+
+                                        const search = this.value.trim();
+
+                                        searchTimer = setTimeout(() => {
+
+                                            loadAvailableStudents(search);
+
+                                        }, 350);
+                                    }
+                                );
+                            }
+
+                            loadAvailableStudents();
+                        },
+
+
+                        // =============================================
+                        // Confirm And Save
+                        // =============================================
+
+                        preConfirm: async () => {
+
+                            if (modalError) {
+
+                                Swal.showValidationMessage(
+                                    modalError
+                                );
+
+                                return false;
+                            }
+
+                            const ids = Array.from(
+                                selectedStudents.keys()
+                            );
+
+                            if (ids.length === 0) {
+
+                                Swal.showValidationMessage(
+                                    "حداقل یک دانش‌آموز انتخاب کنید."
+                                );
+
+                                return false;
+                            }
+
+                            if (ids.length > 50) {
+
+                                Swal.showValidationMessage(
+                                    "حداکثر ۵۰ دانش‌آموز قابل ثبت هستند."
+                                );
+
+                                return false;
+                            }
+
+                            const formData = new FormData();
+
+                            formData.append(
+                                "__RequestVerificationToken",
+                                token
+                            );
+
+                            formData.append(
+                                "sessionId",
+                                String(sessionId)
+                            );
+
+                            ids.forEach(id => {
+
+                                formData.append(
+                                    "studentIds",
+                                    String(id)
+                                );
+                            });
+
+                            try {
+
+                                const response = await fetch(
+                                    addStudentsUrl,
+                                    {
+
+                                        method: "POST",
+
+                                        credentials: "same-origin",
+
+                                        headers: {
+                                            "X-Requested-With": "XMLHttpRequest"
+                                        },
+
+                                        body: formData
+                                    }
+                                );
+
+                                const responseText =
+                                    await response.text();
+
+                                let result = null;
+
+                                try {
+
+                                    result = JSON.parse(responseText);
+
+                                } catch {
+
+                                    result = null;
+                                }
+
+                                if (!response.ok ||
+                                    result?.success !== true) {
+
+                                    let message =
+                                        result?.message ||
+                                        "افزودن دانش‌آموزان انجام نشد.";
+
+                                    if (response.status === 401) {
+
+                                        message =
+                                            "نشست کاربری منقضی شده است.";
+                                    }
+
+                                    if (response.status === 403) {
+
+                                        message =
+                                            "شما مجوز انجام این عملیات را ندارید.";
+                                    }
+
+                                    Swal.showValidationMessage(
+                                        message
+                                    );
+
+                                    return false;
+                                }
+
+                                return result;
+
+                            } catch (error) {
+
+                                console.error(
+                                    "AddStudentsToSession:",
+                                    error
+                                );
+
+                                Swal.showValidationMessage(
+                                    "نتیجه درخواست مشخص نیست. " +
+                                    "پیش از ثبت مجدد، اطلاعات جلسه را بررسی کنید."
+                                );
+
+                                return false;
+                            }
+                        },
+
+
+                        // =============================================
+                        // Cleanup
+                        // =============================================
+
+                        willClose: () => {
+
+                            clearTimeout(searchTimer);
+
+                            ++searchRequestId;
+                        }
+
+                    });
+
+
+                    // =================================================
+                    // 11. AFTER SUCCESSFUL ADD
+                    // =================================================
+
+                    if (!modalResult.isConfirmed) {
+                        return;
+                    }
+
+                    const result = modalResult.value;
+
+                    if (!result ||
+                        result.success !== true) {
+                        return;
+                    }
+
+                    // Append only the newly created records.
+                    // Existing rows and unsaved changes remain intact.
+                    const addedRows = appendNewStudents(
+                        result.students
+                    );
+
+                    await Swal.fire({
+
+                        icon: "success",
+
+                        title: "ثبت موفق",
+
+                        text:
+                            result.message ||
+                            `${addedRows} دانش‌آموز به جلسه اضافه شدند.`,
+
+                        confirmButtonText: "تأیید",
+
+                        allowOutsideClick: false,
+
+                        buttonsStyling: false,
+
+                        customClass: {
+
+                            confirmButton:
+                                "px-4 py-2 bg-teal-100 text-teal-800 " +
+                                "font-bold rounded hover:bg-teal-200 transition"
+                        }
+                    });
+
+                    // No reload.
+                    // No redirect to CreateWizard.
+                    // No changes to existing attendance records.
+
+                });
+
+            });
+
         })();
     </script>
 }
