@@ -1,7 +1,10 @@
 ﻿@using Attendance.Data.VModels.Accounts
 @model LoginViewModel
 @{
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+
     ViewData["Title"] = "ورود به سامانه مدیریت دانش آموزان";
+
     var returnUrl = (string?)ViewBag.ReturnUrl ?? Url.Content("~/");
 }
 
@@ -15,6 +18,49 @@
         </div>
     </div>
     <hr class="border-slate-200">
+    <!-- =====================================================
+         Keyboard Language Notice
+         ===================================================== -->
+    <div class="auth-keyboard-notice"
+         role="note"
+         dir="rtl">
+
+        <div class="auth-keyboard-notice-icon">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="20"
+                 height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <circle cx="12" cy="12" r="10" />
+
+                <path d="M12 16v-4" />
+
+                <path d="M12 8h.01" />
+
+            </svg>
+
+        </div>
+
+        <div class="auth-keyboard-notice-content">
+
+            <strong>
+                توجه به زبان صفحه‌کلید
+            </strong>
+
+            <span>
+                لطفاً نام کاربری و رمز عبور خود را با
+                صفحه‌کلید انگلیسی (EN) وارد نمایید.
+            </span>
+
+        </div>
+
+    </div>
     <div class="flex items-center justify-center gap-4">
         <div>
             @* ✅ نوار تعداد تلاش‌های باقی مانده *@
@@ -47,7 +93,6 @@
                 </div>
             }
         </div>
-        @* ✅ پیام‌ها برای Swal (همیشه باید رندر شود، حتی اگر RemainingAttempts نداشتیم) *@
         @if (TempData["NotifyType"] != null)
         {
             <div id="loginNotify"
@@ -61,23 +106,35 @@
 
     <div asp-validation-summary="ModelOnly" class="text-rose-700 text-md"></div>
 
-    <form asp-action="Login" asp-controller="Account" method="post" class="space-y-4" autocomplete="off">
+    <form id="loginForm" asp-action="Login" asp-controller="Account" method="post" class="space-y-4" autocomplete="off">
         @Html.AntiForgeryToken()
         <input type="hidden" name="returnUrl" value="@returnUrl" />
 
         <div>
             <input asp-for="Username"
+                   type="text"
+                   lang="en"
+                   dir="ltr"
+                   inputmode="text"
+                   autocomplete="username"
+                   autocapitalize="off"
+                   autocorrect="off"
+                   spellcheck="false"
                    class="mt-1 w-full rounded border px-3 py-2 text-md text-left"
                    placeholder="Enter your user name" />
-            <span asp-validation-for="Username" class="text-rose-600 text-md"></span>
         </div>
 
         <div>
             <input asp-for="Password"
                    type="password"
+                   lang="en"
+                   dir="ltr"
+                   autocomplete="current-password"
+                   autocapitalize="off"
+                   autocorrect="off"
+                   spellcheck="false"
                    class="mt-1 w-full rounded border px-3 py-2 text-md text-left"
                    placeholder="Enter your password" />
-            <span asp-validation-for="Password" class="text-rose-600 text-md"></span>
         </div>
 
         <div class="flex items-center justify-between">
@@ -93,7 +150,7 @@
                 ورود به سیستم
             </button>
 
-            <a asp-action="Otp" asp-controller="Account" asp-route-returnUrl="@returnUrl" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition"> ورود با شماره موبایل</a>
+@*             <a asp-action="Otp" asp-controller="Account" asp-route-returnUrl="@returnUrl" class="inline-block px-3 py-2 bg-slate-100 font-bold text-slate-800 rounded hover:bg-slate-200 transition"> ورود با شماره موبایل</a> *@
         </div>
     </form>
 </div>
@@ -104,4 +161,5 @@
     <script src="~/lib/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
     <script src="~/js/auth/login.swal.js" asp-append-version="true"></script>
+    <script src="~/js/auth/login.ajax.js" asp-append-version="true"></script>
 }

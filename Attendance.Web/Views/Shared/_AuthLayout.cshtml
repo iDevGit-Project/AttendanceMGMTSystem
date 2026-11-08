@@ -1,0 +1,138 @@
+﻿@{
+    Layout = null;
+
+    var cspNonce = Context.Items["CspNonce"] as string;
+}
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - سامانه مدیریت دانش آموزان</title>
+
+    <!-- Main Styles -->
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/output.css"
+          asp-append-version="true" />
+
+    <!-- Authentication Styles -->
+
+    <link rel="stylesheet"
+          href="~/css/auth-layout.css"
+          asp-append-version="true" />
+
+</head>
+
+<body class="auth-body">
+
+    <div class="auth-page">
+
+        <!-- =================================================
+             Main Authentication Section
+             ================================================= -->
+
+        <main class="auth-main">
+
+            <div class="auth-container">
+
+                <!-- =========================================
+                     Application Branding
+                     ========================================= -->
+
+                <div class="auth-brand">
+
+                    <div class="auth-brand-icon">
+
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+
+                            <circle cx="9" cy="7" r="4" />
+
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+
+                        </svg>
+
+                    </div>
+
+                    <h1 class="auth-brand-title">
+                        سامانه مدیریت دانش‌آموزان
+                    </h1>
+
+                    <p class="auth-brand-description">
+                        سامانه مدیریت اطلاعات و حضور و غیاب دانش‌آموزان
+                    </p>
+
+                </div>
+
+                <!-- =========================================
+                     Existing Login Form
+                     ========================================= -->
+
+                <div class="auth-card">
+
+                    @RenderBody()
+
+                </div>
+
+                <!-- =========================================
+                     Security Note
+                     ========================================= -->
+
+                <div class="auth-security-note">
+
+                    ورود به سامانه فقط برای کاربران مجاز امکان‌پذیر است.
+
+                </div>
+
+            </div>
+
+        </main>
+
+        <!-- =================================================
+             Footer
+             ================================================= -->
+
+        <footer class="auth-footer">
+
+            کلیه حقوق سامانه محفوظ است.
+
+            <span dir="ltr">
+                &copy; 2026
+            </span>
+
+        </footer>
+
+    </div>
+
+    <!-- =====================================================
+         Existing Login Scripts
+         ===================================================== -->
+    @await RenderSectionAsync(
+    "LoginStudentsScripts",
+        required: false
+        )
+
+</body>
+
+</html>

@@ -108,17 +108,17 @@ var dataProtectionKeysPath = Path.Combine(
 
 // در محیط توسعه، پوشه در صورت نیاز ساخته می‌شود.
 // در Production پوشه باید از قبل توسط مدیر سرور ایجاد شده باشد.
-if (builder.Environment.IsDevelopment())
-{
-    Directory.CreateDirectory(dataProtectionKeysPath);
-}
-else if (!Directory.Exists(dataProtectionKeysPath))
-{
-    throw new DirectoryNotFoundException(
-        $"پوشه Data Protection یافت نشد: {dataProtectionKeysPath}. " +
-        "پیش از اجرای برنامه روی سرور، پوشه را ایجاد کرده و مجوزهای لازم را تنظیم کنید."
-    );
-}
+//if (builder.Environment.IsDevelopment())
+//{
+//    Directory.CreateDirectory(dataProtectionKeysPath);
+//}
+//else if (!Directory.Exists(dataProtectionKeysPath))
+//{
+//    throw new DirectoryNotFoundException(
+//        $"پوشه Data Protection یافت نشد: {dataProtectionKeysPath}. " +
+//        "پیش از اجرای برنامه روی سرور، پوشه را ایجاد کرده و مجوزهای لازم را تنظیم کنید."
+//    );
+//}
 
 // ثبت Data Protection با ذخیره دائمی و رمزنگاری کلیدها
 builder.Services.AddDataProtection()

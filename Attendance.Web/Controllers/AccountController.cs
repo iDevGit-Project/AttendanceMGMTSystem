@@ -524,122 +524,289 @@ namespace Attendance.Web.Controllers
         }
 
 
+        // =========================================================
+        // POST - LOGIN
+        // Standard + AJAX Authentication
+        // =========================================================
+
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
+        public async Task<IActionResult> Login(LoginViewModel model,string? returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
+
+            // -----------------------------------------------------
+            // 1. Detect AJAX Request
+            // -----------------------------------------------------
+
+            var isAjax = string.Equals(
+                Request.Headers["X-Requested-With"],
+                "XMLHttpRequest",
+                StringComparison.OrdinalIgnoreCase
+            );
+
+            // -----------------------------------------------------
+            // 2. Normalize Input
+            // -----------------------------------------------------
 
             model.Username = (model.Username ?? "").Trim();
             model.Password = (model.Password ?? "").Trim();
 
+            // -----------------------------------------------------
+            // 3. Helper: Login Failure
+            // -----------------------------------------------------
+
+            IActionResult LoginFailed(
+                string message,
+                int statusCode = 400,
+                int? remainingAttempts = null)
+            {
+                if (isAjax)
+                {
+                    return StatusCode(statusCode, new
+                    {
+                        success = false,
+                        message,
+                        remainingAttempts
+                    });
+                }
+
+                TempData["NotifyType"] = "error";
+                TempData["NotifyMessage"] = message;
+                TempData["NotifyRedirect"] = "";
+
+                if (remainingAttempts.HasValue)
+                {
+                    TempData["RemainingAttempts"] =
+                        remainingAttempts.Value;
+                }
+                else
+                {
+                    TempData.Remove("RemainingAttempts");
+                }
+
+                return View(model);
+            }
+
+            // -----------------------------------------------------
+            // 4. Model Validation
+            // -----------------------------------------------------
+
             if (!ModelState.IsValid)
             {
-                TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = "فرم معتبر نیست.";
-                TempData["NotifyRedirect"] = "";
-                return View(model);
+                return LoginFailed(
+                    "اطلاعات فرم ورود معتبر نیست. لطفاً نام کاربری و رمز عبور را بررسی کنید."
+                );
             }
 
-            const string invalidMsg = "نام کاربری یا رمز عبور اشتباه است.";
+            const string invalidMsg =
+                "نام کاربری یا رمز عبور اشتباه است.";
 
-            var user = await _userManager.FindByNameAsync(model.Username);
-            if (user == null)
-            {
-                TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = invalidMsg;
-                TempData["NotifyRedirect"] = "";
-                TempData.Remove("RemainingAttempts");
-                return View(model);
-            }
+            // -----------------------------------------------------
+            // 5. Find User
+            // -----------------------------------------------------
 
-            // ✅ نقش درست
-            var isDeveloper = await _userManager.IsInRoleAsync(user, "Developer");
-
-            var check = await _signInManager.CheckPasswordSignInAsync(
-                user,
-                model.Password,
-                lockoutOnFailure: !isDeveloper
+            var user = await _userManager.FindByNameAsync(
+                model.Username
             );
 
-            // ---------------- SUCCESS ----------------
+            if (user == null)
+            {
+                return LoginFailed(
+                    invalidMsg,
+                    StatusCodes.Status401Unauthorized
+                );
+            }
+
+            // -----------------------------------------------------
+            // 6. Check Developer Role
+            // -----------------------------------------------------
+
+            var isDeveloper =
+                await _userManager.IsInRoleAsync(
+                    user,
+                    "Developer"
+                );
+
+            // -----------------------------------------------------
+            // 7. Real Password Validation
+            // -----------------------------------------------------
+
+            var check =
+                await _signInManager.CheckPasswordSignInAsync(
+                    user,
+                    model.Password,
+                    lockoutOnFailure: !isDeveloper
+                );
+
+            // =====================================================
+            // 8. SUCCESS
+            // =====================================================
+
             if (check.Succeeded)
             {
-                await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+                // Identity Authentication Cookie
+                await _signInManager.SignInAsync(
+                    user,
+                    isPersistent: model.RememberMe
+                );
 
-                await _userManager.ResetAccessFailedCountAsync(user);
+                // Reset Failed Attempts
+                await _userManager.ResetAccessFailedCountAsync(
+                    user
+                );
+
                 TempData.Remove("RemainingAttempts");
 
-                // پیام موفقیت (در صفحه مقصد نمایش داده می‌شود)
+                // -------------------------------------------------
+                // Security Logging
+                // -------------------------------------------------
+
+                await LogLoginAttemptAsync(
+                    user,
+                    "Password",
+                    "Success"
+                );
+
+                // -------------------------------------------------
+                // Create User Session
+                // -------------------------------------------------
+
+                var sessionId = await CreateSessionAsync(
+                    user,
+                    isOtp: false
+                );
+
+                HttpContext.Session.SetString(
+                    "CurrentSessionId",
+                    sessionId.ToString()
+                );
+
+                // -------------------------------------------------
+                // Safe Redirect
+                // -------------------------------------------------
+
+                var redirectUrl =
+                    !string.IsNullOrWhiteSpace(returnUrl) &&
+                    Url.IsLocalUrl(returnUrl)
+                        ? returnUrl
+                        : Url.Action("Index", "Home") ?? "/Home/Index";
+
+                // -------------------------------------------------
+                // AJAX Success
+                // -------------------------------------------------
+
+                if (isAjax)
+                {
+                    TempData.Remove("NotifyType");
+                    TempData.Remove("NotifyMessage");
+                    TempData.Remove("NotifyRedirect");
+
+                    return Ok(new
+                    {
+                        success = true,
+                        message = "ورود شما با موفقیت انجام شد.",
+                        redirectUrl
+                    });
+                }
+
+                // -------------------------------------------------
+                // Standard Login Success
+                // -------------------------------------------------
+
                 TempData["NotifyType"] = "success";
-                TempData["NotifyMessage"] = "با موفقیت وارد شدید.";
-                TempData["NotifyRedirect"] = ""; // لازم نیست
+                TempData["NotifyMessage"] =
+                    "با موفقیت وارد شدید.";
+                TempData["NotifyRedirect"] = "";
 
-                await LogLoginAttemptAsync(user, "Password", "Success");
-                var sessionId = await CreateSessionAsync(user, isOtp: false);
-                HttpContext.Session.SetString("CurrentSessionId", sessionId.ToString());
-
-                // ✅ مهم: ریدایرکت واقعی
-                if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
-                    return Redirect(returnUrl);
-
-                return RedirectToAction("Index", "Home");
+                return LocalRedirect(redirectUrl);
             }
 
-            // ---------------- LOCKED ----------------
+            // =====================================================
+            // 9. LOCKED ACCOUNT
+            // =====================================================
+
             if (check.IsLockedOut)
             {
-                TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = "حساب شما به مدت ۱۰ دقیقه قفل شد.";
-                TempData["NotifyRedirect"] = "";
-                TempData["RemainingAttempts"] = 0;
+                await LogLoginAttemptAsync(
+                    user,
+                    "Password",
+                    "Locked",
+                    remainingAttempts: 0
+                );
 
-                await LogLoginAttemptAsync(user, "Password", "Locked", remainingAttempts: 0);
-
-                return View(model);
+                return LoginFailed(
+                    "حساب شما به مدت ۱۰ دقیقه قفل شد.",
+                    StatusCodes.Status423Locked,
+                    remainingAttempts: 0
+                );
             }
 
-            // ---------------- NOT ALLOWED ----------------
+            // =====================================================
+            // 10. NOT ALLOWED
+            // =====================================================
+
             if (check.IsNotAllowed)
             {
-                TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = "اجازه ورود برای این حساب صادر نشده است.";
-                TempData["NotifyRedirect"] = "";
-                TempData.Remove("RemainingAttempts");
+                await LogLoginAttemptAsync(
+                    user,
+                    "Password",
+                    "NotAllowed"
+                );
 
-                await LogLoginAttemptAsync(user, "Password", "NotAllowed");
-
-                return View(model);
+                return LoginFailed(
+                    "اجازه ورود برای این حساب صادر نشده است.",
+                    StatusCodes.Status403Forbidden
+                );
             }
 
-            // ---------------- FAILED PASSWORD ----------------
+            // =====================================================
+            // 11. FAILED PASSWORD
+            // =====================================================
+
             if (!isDeveloper)
             {
-                var failed = await _userManager.GetAccessFailedCountAsync(user);
+                var failed =
+                    await _userManager.GetAccessFailedCountAsync(
+                        user
+                    );
+
                 var max = 5;
-                var remaining = Math.Max(0, max - failed);
 
-                TempData["RemainingAttempts"] = remaining;
-                TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.";
-                TempData["NotifyRedirect"] = "";
+                var remaining = Math.Max(
+                    0,
+                    max - failed
+                );
 
-                // ✅ دقیقاً همینجا
-                await LogLoginAttemptAsync(user, "Password", "Failed", remainingAttempts: remaining);
+                await LogLoginAttemptAsync(
+                    user,
+                    "Password",
+                    "Failed",
+                    remainingAttempts: remaining
+                );
+
+                return LoginFailed(
+                    $"اطلاعات ورود اشتباه است. {remaining} تلاش باقی مانده.",
+                    StatusCodes.Status401Unauthorized,
+                    remaining
+                );
             }
-            else
-            {
-                TempData["NotifyType"] = "error";
-                TempData["NotifyMessage"] = invalidMsg;
-                TempData["NotifyRedirect"] = "";
-                TempData.Remove("RemainingAttempts");
 
-                // (اختیاری) برای Developer هم لاگ failed بزنیم
-                await LogLoginAttemptAsync(user, "Password", "Failed");
-            }
+            // -----------------------------------------------------
+            // Developer Failed Login
+            // -----------------------------------------------------
 
-            return View(model);
+            await LogLoginAttemptAsync(
+                user,
+                "Password",
+                "Failed"
+            );
+
+            return LoginFailed(
+                invalidMsg,
+                StatusCodes.Status401Unauthorized
+            );
         }
 
         [HttpPost]
