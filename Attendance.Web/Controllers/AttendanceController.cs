@@ -4,6 +4,7 @@ using Attendance.Data.VModels.ArchivedSess;
 using Attendance.Data.VModels.Attendances;
 using Attendance.Web.Helpers;
 using Attendance.Web.Hubs;
+using Attendance.Web.Services.Reports;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -552,6 +553,122 @@ namespace Attendance.Web.Controllers
             session.Records = records;
 
             return View(session);
+        }
+
+
+        // =============================================================
+        // Download Session Attendance PDF
+        // Attendance-PDF v1.0
+        // =============================================================
+
+        [Authorize]
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> DownloadSessionPdf(long id, [FromServices] ISessionPdfService pdfService, CancellationToken cancellationToken)
+        {
+            // =========================================================
+            // 1. Validate Session ID
+            // =========================================================
+
+            if (id <= 0)
+            {
+                return BadRequest(
+                    "شناسه جلسه نامعتبر است.");
+            }
+
+            try
+            {
+                // =====================================================
+                // 2. Load Session Information
+                // =====================================================
+
+                var session = await _db.AttendanceSessions
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        x => x.Id == id,
+                        cancellationToken);
+
+                if (session == null)
+                {
+                    return NotFound(
+                        "جلسه موردنظر یافت نشد.");
+                }
+
+
+                // =====================================================
+                // 3. Load Attendance Records and Students
+                // =====================================================
+
+                var records = await _db.AttendanceRecords
+                    .AsNoTracking()
+                    .Where(x => x.SessionId == id)
+                    .Include(x => x.Student)
+                    .OrderBy(x => x.Student.LastName)
+                    .ThenBy(x => x.Student.FirstName)
+                    .ToListAsync(cancellationToken);
+
+                session.Records = records;
+
+
+                // =====================================================
+                // 4. Check Request Cancellation
+                // =====================================================
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+
+                // =====================================================
+                // 5. Generate PDF File
+                // =====================================================
+
+                var pdfBytes = pdfService.GeneratePdf(session);
+
+                if (pdfBytes == null || pdfBytes.Length == 0)
+                {
+                    _logger.LogError(
+                        "Generated PDF is empty for session {SessionId}.",
+                        id);
+
+                    return StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        "امکان تولید فایل گزارش وجود ندارد.");
+                }
+
+
+                // =====================================================
+                // 6. Generate Safe File Name
+                // =====================================================
+
+                var fileName = pdfService.GetFileName(session);
+
+
+                // =====================================================
+                // 7. Return PDF Download
+                // =====================================================
+
+                return File(
+                    pdfBytes,
+                    "application/pdf",
+                    fileName);
+            }
+
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Error generating attendance PDF for session {SessionId}.",
+                    id);
+
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    "خطایی در فرآیند تولید گزارش جلسه رخ داده است.");
+            }
         }
 
         // =========================================================

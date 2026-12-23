@@ -247,53 +247,428 @@
     }
     <script nonce="@cspNonce" src="~/js/auth/logout.swal.js"></script>
     <script nonce="@cspNonce" src="~/js/auth/global.swal.js" asp-append-version="true"></script>
+    <!-- اسکریپت تولید گزارش لیست جلسات-->
     <script>
         (function () {
 
             const loader = document.getElementById('global-loader');
             if (!loader) return;
 
+            let isDownloading = false;
+
+            // =====================================================
+            // Show Global Loader
+            // =====================================================
+
             function showLoader() {
-                loader.classList.remove('opacity-0', 'pointer-events-none');
+
+                loader.classList.remove(
+                    'opacity-0',
+                    'pointer-events-none'
+                );
+
                 loader.classList.add('opacity-100');
+
                 loader.firstElementChild.classList.remove('scale-95');
                 loader.firstElementChild.classList.add('scale-100');
             }
 
+
+            // =====================================================
+            // Hide Global Loader
+            // =====================================================
+
             function hideLoader() {
-                loader.classList.add('opacity-0', 'pointer-events-none');
+
+                loader.classList.remove('opacity-100');
+
+                loader.classList.add(
+                    'opacity-0',
+                    'pointer-events-none'
+                );
+
+                loader.firstElementChild.classList.remove('scale-100');
                 loader.firstElementChild.classList.add('scale-95');
             }
+
+
+            // =====================================================
+            // Extract File Name From Content-Disposition
+            // Supports Persian / UTF-8 File Names
+            // =====================================================
+
+            function getDownloadFileName(response, fallbackName) {
+
+                const disposition = response.headers.get(
+                    'Content-Disposition'
+                );
+
+                if (!disposition) {
+
+                    return fallbackName;
+                }
+
+                // UTF-8 filename
+                const utf8Match = disposition.match(
+                    /filename\*\s*=\s*UTF-8'[^']*'([^;]+)/i
+                );
+
+                if (utf8Match && utf8Match[1]) {
+
+                    try {
+
+                        return decodeURIComponent(
+                            utf8Match[1].trim().replace(/^"|"$/g, '')
+                        );
+
+                    } catch {
+
+                        // Continue with standard filename.
+                    }
+                }
+
+                // Standard filename
+                const standardMatch = disposition.match(
+                    /filename\s*=\s*(?:"([^"]+)"|([^;]+))/i
+                );
+
+                if (standardMatch) {
+
+                    return (
+                        standardMatch[1] ||
+                        standardMatch[2] ||
+                        fallbackName
+                    ).trim();
+                }
+
+                return fallbackName;
+            }
+
+
+            // =====================================================
+            // Download File With Global Loader
+            // =====================================================
+
+            async function downloadFileWithLoader(link) {
+
+                // Prevent duplicate download requests.
+                if (isDownloading) return;
+
+                isDownloading = true;
+
+                let objectUrl = null;
+                let downloadAnchor = null;
+                let downloadStarted = false;
+
+                const previousAriaDisabled =
+                    link.getAttribute('aria-disabled');
+
+                try {
+
+                    // Disable repeated clicks.
+                    link.setAttribute('aria-disabled', 'true');
+
+                    // Show existing Global Loader.
+                    showLoader();
+
+                    // Allow browser to render the Loader.
+                    await new Promise(resolve => {
+
+                        requestAnimationFrame(() => {
+
+                            requestAnimationFrame(resolve);
+
+                        });
+
+                    });
+
+
+                    // =============================================
+                    // Request File From Server
+                    // =============================================
+
+                    const response = await fetch(link.href, {
+
+                        method: 'GET',
+
+                        credentials: 'same-origin',
+
+                        cache: 'no-store'
+
+                    });
+
+
+                    // =============================================
+                    // Validate Server Response
+                    // =============================================
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            `Download failed. HTTP ${response.status}`
+                        );
+                    }
+
+                    const contentType = (
+                        response.headers.get('Content-Type') || ''
+                    ).toLowerCase();
+
+                    const expectedContentType = (
+                        link.dataset.downloadContentType || ''
+                    ).toLowerCase();
+
+                    if (
+                        expectedContentType &&
+                        !contentType.startsWith(expectedContentType)
+                    ) {
+
+                        throw new Error(
+                            'Unexpected download content type.'
+                        );
+                    }
+
+
+                    // =============================================
+                    // Receive Complete File
+                    // =============================================
+
+                    const blob = await response.blob();
+
+                    if (!blob.size) {
+
+                        throw new Error(
+                            'Downloaded file is empty.'
+                        );
+                    }
+
+
+                    // =============================================
+                    // Get File Name
+                    // =============================================
+
+                    const fallbackName =
+                        link.dataset.downloadName || 'report.pdf';
+
+                    const fileName = getDownloadFileName(
+                        response,
+                        fallbackName
+                    );
+
+
+                    // =============================================
+                    // Create Temporary Download URL
+                    // =============================================
+
+                    objectUrl = URL.createObjectURL(blob);
+
+
+                    // =============================================
+                    // Start Browser Download
+                    // =============================================
+
+                    downloadAnchor = document.createElement('a');
+
+                    downloadAnchor.href = objectUrl;
+
+                    downloadAnchor.download = fileName;
+
+                    downloadAnchor.dataset.noLoading = 'true';
+
+                    downloadAnchor.style.display = 'none';
+
+                    document.body.appendChild(downloadAnchor);
+
+                    downloadAnchor.click();
+
+                    downloadStarted = true;
+
+                } catch (error) {
+
+                    console.error(
+                        'Global Download Error:',
+                        error
+                    );
+
+                    // Hide Loader before showing error message.
+                    hideLoader();
+
+                    if (typeof Swal !== 'undefined') {
+
+                        await Swal.fire({
+
+                            icon: 'error',
+
+                            title: 'خطا در دریافت گزارش',
+
+                            text:
+                                'امکان دریافت فایل گزارش وجود ندارد. ' +
+                                'لطفاً مجدداً تلاش کنید.',
+
+                            confirmButtonText: 'تأیید'
+
+                        });
+
+                    } else {
+
+                        alert(
+                            'خطایی در دریافت فایل گزارش رخ داده است.'
+                        );
+                    }
+
+                } finally {
+
+                    // =============================================
+                    // Remove Temporary Download Element
+                    // =============================================
+
+                    if (downloadAnchor) {
+
+                        downloadAnchor.remove();
+                    }
+
+
+                    // =============================================
+                    // Release Blob URL
+                    // =============================================
+
+                    if (objectUrl) {
+
+                        if (downloadStarted) {
+
+                            const urlToRelease = objectUrl;
+
+                            setTimeout(() => {
+
+                                URL.revokeObjectURL(urlToRelease);
+
+                            }, 30000);
+
+                        } else {
+
+                            URL.revokeObjectURL(objectUrl);
+                        }
+                    }
+
+
+                    // =============================================
+                    // Restore Link State
+                    // =============================================
+
+                    if (previousAriaDisabled === null) {
+
+                        link.removeAttribute('aria-disabled');
+
+                    } else {
+
+                        link.setAttribute(
+                            'aria-disabled',
+                            previousAriaDisabled
+                        );
+                    }
+
+
+                    // =============================================
+                    // Always Hide Loader
+                    // =============================================
+
+                    hideLoader();
+
+                    isDownloading = false;
+                }
+            }
+
+
+            // =====================================================
+            // Global Link Click Handler
+            // =====================================================
 
             document.addEventListener('click', function (e) {
 
                 const link = e.target.closest('a');
+
                 if (!link) return;
 
                 const href = link.getAttribute('href');
+
                 if (!href || href === '#') return;
+
                 if (link.target === '_blank') return;
+
                 if (link.classList.contains('cursor-not-allowed')) return;
 
-                // لینک خارجی
-                if (href.startsWith('http') && !href.startsWith(location.origin)) return;
+                if (e.defaultPrevented) return;
 
-                e.preventDefault(); // ✅ اینجا ضروری است
+                if (
+                    e.ctrlKey ||
+                    e.metaKey ||
+                    e.shiftKey ||
+                    e.altKey ||
+                    e.button !== 0
+                ) return;
+
+
+                // ================================================
+                // Links Without Global Loader
+                // ================================================
+
+                if (link.dataset.noLoading === 'true') return;
+
+                if (link.hasAttribute('download')) return;
+
+
+                // ================================================
+                // External Links
+                // ================================================
+
+                if (
+                    href.startsWith('http') &&
+                    !href.startsWith(location.origin)
+                ) return;
+
+
+                // ================================================
+                // Download Links With Global Loader
+                // ================================================
+
+                if (link.dataset.downloadWithLoader === 'true') {
+
+                    e.preventDefault();
+
+                    downloadFileWithLoader(link);
+
+                    return;
+                }
+
+
+                // ================================================
+                // Existing Page Navigation
+                // ================================================
+
+                e.preventDefault();
 
                 showLoader();
 
-                // اجازه بده مرورگر repaint کنه
                 requestAnimationFrame(() => {
+
                     setTimeout(() => {
+
                         window.location.href = href;
-                    }, 120); // طبیعی، نه مصنوعی
+
+                    }, 120);
+
                 });
 
             });
 
+
+            // =====================================================
             // Back / Forward / Refresh
+            // =====================================================
+
             window.addEventListener('pageshow', function () {
+
                 hideLoader();
+
             });
 
         })();

@@ -2,7 +2,10 @@
 using Attendance.Data.Identity;
 using Attendance.Web.Filters;
 using Attendance.Web.Hubs;
+using Attendance.Web.Middleware;
 using Attendance.Web.Services;
+using Attendance.Web.Services.DateTimes;
+using Attendance.Web.Services.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -10,10 +13,17 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Attendance.Web.Middleware;
+using QuestPDF.Infrastructure;
 using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// =============================================================
+// QuestPDF Configuration
+// Attendance-PDF v1.0
+// =============================================================
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 // =====================================================
 // TEMP DEBUG - Development Configuration File
@@ -297,6 +307,17 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()
             .AllowCredentials());
 });
+
+// =============================================================
+// Attendance-PDF v1.0
+// Session PDF Report Service
+// =============================================================
+
+builder.Services.AddScoped<ISessionPdfService, SessionPdfService>();
+
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+
+builder.Services.AddSingleton<IDateTimeService, DateTimeService>();
 
 var app = builder.Build();
 

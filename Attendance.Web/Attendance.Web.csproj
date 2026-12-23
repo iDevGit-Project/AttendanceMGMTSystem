@@ -30,6 +30,8 @@
 
 		<PackageReference Include="PayamakPanel.Core" Version="2.0.0" />
 
+		<PackageReference Include="QuestPDF" Version="2026.9.2" />
+
 		<!-- =====================================================
          پردازش تصاویر دانش‌آموزان با SkiaSharp
          جایگزین SixLabors.ImageSharp
