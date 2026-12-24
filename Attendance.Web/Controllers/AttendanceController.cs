@@ -4,6 +4,7 @@ using Attendance.Data.VModels.ArchivedSess;
 using Attendance.Data.VModels.Attendances;
 using Attendance.Web.Helpers;
 using Attendance.Web.Hubs;
+using Attendance.Web.Services.DateTimes;
 using Attendance.Web.Services.Reports;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
@@ -20,14 +21,23 @@ namespace Attendance.Web.Controllers
     public class AttendanceController : Controller
     {
         private readonly ApplicationDbContext _db;
-        private readonly ILogger<AttendanceController> _logger;
-        private readonly IHubContext<StudentsHub> _hub; // فرض بر این است که hub با این نام وجود دارد
 
-        public AttendanceController(ApplicationDbContext db, ILogger<AttendanceController> logger, IHubContext<StudentsHub> hub)
+        private readonly ILogger<AttendanceController> _logger;
+
+        private readonly IHubContext<StudentsHub> _hub;
+
+        private readonly IDateTimeService _dateTimeService;
+
+
+        public AttendanceController(ApplicationDbContext db, ILogger<AttendanceController> logger, IHubContext<StudentsHub> hub, IDateTimeService dateTimeService)
         {
             _db = db;
+
             _logger = logger;
+
             _hub = hub;
+
+            _dateTimeService = dateTimeService;
         }
 
         // =========================================================
@@ -169,7 +179,8 @@ namespace Attendance.Web.Controllers
                     Id = x.Id,
                     Title = x.Title,
                     Date = x.Date,
-                    DateShamsi = x.Date.HasValue ? PersianDateConverter.ToShamsiString(x.Date.Value) : null,
+                    //DateShamsi = x.Date.HasValue ? PersianDateConverter.ToShamsiString(x.Date.Value) : null,
+                    DateShamsi = x.Date.HasValue ? _dateTimeService.ToPersianDate(x.Date.Value): null,
                     DeletedAt = x.DeletedAt,
                     DeletedAtShamsi = x.DeletedAt.HasValue ? PersianDateConverter.ToShamsiString(x.DeletedAt.Value) : null,
                     Location = x.Location,
@@ -192,103 +203,186 @@ namespace Attendance.Web.Controllers
                                                                 [FromForm] string? startTime,
                                                                 [FromForm] string period,
                                                                 [FromForm] int[]? studentIds)
-                                                                    {
-                                                                        if (string.IsNullOrWhiteSpace(title))
-                                                                            return BadRequest(new { error = "title required" });
+        {
+            if (string.IsNullOrWhiteSpace(title))
+                return BadRequest(new { error = "title required" });
 
-                                                                        if (string.IsNullOrWhiteSpace(period))
-                                                                            return BadRequest(new { error = "period required" });
+            if (string.IsNullOrWhiteSpace(period))
+                return BadRequest(new { error = "period required" });
 
-                                                                        if (!Enum.TryParse<SessionPeriod>(period, true, out var finalPeriod))
-                                                                            return BadRequest(new { error = "بازه زمانی نامعتبر است" });
+            if (!Enum.TryParse<SessionPeriod>(period, true, out var finalPeriod))
+                return BadRequest(new { error = "بازه زمانی نامعتبر است" });
 
-                                                                        DateTime sessionDate;
+            // ✅ تاریخ ایمن
+            DateTime sessionDate;
 
-                                                                        // ✅ تاریخ ایمن
-                                                                        if (!string.IsNullOrWhiteSpace(dateShamsi))
-                                                                        {
-                                                                            try
-                                                                            {
-                                                                                 dateShamsi = dateShamsi
-                                                                                .Replace('۰', '0')
-                                                                                .Replace('۱', '1')
-                                                                                .Replace('۲', '2')
-                                                                                .Replace('۳', '3')
-                                                                                .Replace('۴', '4')
-                                                                                .Replace('۵', '5')
-                                                                                .Replace('۶', '6')
-                                                                                .Replace('۷', '7')
-                                                                                .Replace('۸', '8')
-                                                                                .Replace('۹', '9');
-                                                                                 sessionDate = PersianDateConverter.ParseShamsiToDate(dateShamsi).Date;
-                                                                            }
-                                                                            catch
-                                                                            {
-                                                                                return BadRequest(new { error = "تاریخ نامعتبر است" });
-                                                                            }
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            sessionDate = DateTime.UtcNow.Date;
-                                                                        }
+            // =====================================================
+            // Session Calendar Date
+            // Attendance-DateTime v1.0
+            // =====================================================
 
-                                                                        var session = new AttendanceSession
-                                                                        {
-                                                                            Title = title.Trim(),
-                                                                            Date = sessionDate,
-                                                                            Location = string.IsNullOrWhiteSpace(location) ? null : location.Trim(),
-                                                                            Period = finalPeriod,
-                                                                            CreatedAt = DateTime.UtcNow,
-                                                                            Records = new List<AttendanceRecord>() // ✅ مهم
-                                                                        };
+            if (!string.IsNullOrWhiteSpace(dateShamsi))
+            {
+                if (!_dateTimeService.TryParsePersianDate(
+                        dateShamsi,
+                        out var parsedDate))
+                {
+                    return BadRequest(new
+                    {
+                        error = "تاریخ نامعتبر است"
+                    });
+                }
 
-                                                                        // ✅ ساعت
-                                                                        if (!string.IsNullOrWhiteSpace(startTime))
-                                                                        {
-                                                                            startTime = startTime
-                                                                                .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2')
-                                                                                .Replace('۳', '3').Replace('۴', '4').Replace('۵', '5')
-                                                                                .Replace('۶', '6').Replace('۷', '7').Replace('۸', '8')
-                                                                                .Replace('۹', '9');
+                sessionDate = parsedDate.Date;
+            }
+            else
+            {
+                sessionDate = _dateTimeService.IranToday;
+            }
 
-                                                                            if (!TimeSpan.TryParse(startTime, out var ts))
-                                                                                return BadRequest(new { error = "فرمت ساعت نامعتبر است" });
+            //DateTime sessionDate;
 
-                                                                            session.StartAt = sessionDate.Add(ts);
-                                                                        }
+            //if (!string.IsNullOrWhiteSpace(dateShamsi))
+            //{
+            //    try
+            //    {
+            //         dateShamsi = dateShamsi
+            //        .Replace('۰', '0')
+            //        .Replace('۱', '1')
+            //        .Replace('۲', '2')
+            //        .Replace('۳', '3')
+            //        .Replace('۴', '4')
+            //        .Replace('۵', '5')
+            //        .Replace('۶', '6')
+            //        .Replace('۷', '7')
+            //        .Replace('۸', '8')
+            //        .Replace('۹', '9');
+            //         sessionDate = PersianDateConverter.ParseShamsiToDate(dateShamsi).Date;
+            //    }
+            //    catch
+            //    {
+            //        return BadRequest(new { error = "تاریخ نامعتبر است" });
+            //    }
+            //}
+            //else
+            //{
+            //    sessionDate = DateTime.UtcNow.Date;
+            //}
 
-                                                                        // ✅ grade فقط اگر واقعی است
-                                                                        if (!string.IsNullOrWhiteSpace(grade) && grade != "ALL")
-                                                                        {
-                                                                            var cls = await _db.Classes.AsNoTracking()
-                                                                                .FirstOrDefaultAsync(c => c.Name == grade);
+            var session = new AttendanceSession
+            {
+                Title = title.Trim(),
 
-                                                                            if (cls != null)
-                                                                                session.ClassId = cls.Id;
-                                                                        }
+                Date = sessionDate,
 
-                                                                        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                                                                        if (int.TryParse(userId, out var uid))
-                                                                            session.CreatedById = uid;
+                Location = string.IsNullOrWhiteSpace(location)
+                    ? null
+                    : location.Trim(),
 
-                                                                        if (studentIds?.Length > 0)
-                                                                        {
-                                                                            foreach (var sid in studentIds)
-                                                                            {
-                                                                                session.Records.Add(new AttendanceRecord
-                                                                                {
-                                                                                    StudentId = sid,
-                                                                                    Status = AttendanceStatus.Absent,
-                                                                                    CreatedAt = DateTime.UtcNow
-                                                                                });
-                                                                            }
-                                                                        }
+                Period = finalPeriod,
 
-                                                                        _db.AttendanceSessions.Add(session);
-                                                                        await _db.SaveChangesAsync();
+                CreatedAt = _dateTimeService.UtcNow,
 
-                                                                        return Json(new { id = session.Id });
-                                                                    }
+                Records = new List<AttendanceRecord>() //✅ مهم
+            };
+
+            //var session = new AttendanceSession
+            //        {
+            //            Title = title.Trim(),
+            //            Date = sessionDate,
+            //            Location = string.IsNullOrWhiteSpace(location) ? null : location.Trim(),
+            //            Period = finalPeriod,
+            //            CreatedAt = _dateTimeService.UtcNow,
+            //            Records = new List<AttendanceRecord>() // ✅ مهم
+            //        };
+
+            // ✅ ساعت
+            if (!string.IsNullOrWhiteSpace(startTime))
+            {
+                startTime = startTime
+                    .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2')
+                    .Replace('۳', '3').Replace('۴', '4').Replace('۵', '5')
+                    .Replace('۶', '6').Replace('۷', '7').Replace('۸', '8')
+                    .Replace('۹', '9');
+
+                // =====================================================
+                // Session Start Time
+                // Iran Local DateTime
+                // =====================================================
+
+                if (!string.IsNullOrWhiteSpace(startTime))
+                {
+                    startTime = _dateTimeService
+                        .ToEnglishDigits(startTime)
+                        .Trim();
+
+                    if (!TimeSpan.TryParse(
+                            startTime,
+                            CultureInfo.InvariantCulture,
+                            out var ts) ||
+
+                        ts < TimeSpan.Zero ||
+
+                        ts >= TimeSpan.FromDays(1))
+                    {
+                        return BadRequest(new
+                        {
+                            error = "فرمت ساعت نامعتبر است"
+                        });
+                    }
+
+                    session.StartAt = sessionDate.Add(ts);
+                }
+            }
+
+            // ✅ grade فقط اگر واقعی است
+            if (!string.IsNullOrWhiteSpace(grade) && grade != "ALL")
+            {
+                var cls = await _db.Classes.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Name == grade);
+
+                if (cls != null)
+                    session.ClassId = cls.Id;
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(userId, out var uid))
+                session.CreatedById = uid;
+
+            if (studentIds?.Length > 0)
+            {
+                foreach (var sid in studentIds)
+                {
+                    session.Records.Add(new AttendanceRecord
+                    {
+                        StudentId = sid,
+
+                        Status = AttendanceStatus.Absent,
+
+                        CreatedAt = session.CreatedAt
+                    });
+                }
+            }
+
+
+            //if (studentIds?.Length > 0)
+            //{
+            //    foreach (var sid in studentIds)
+            //    {
+            //        session.Records.Add(new AttendanceRecord
+            //        {
+            //            StudentId = sid,
+            //            Status = AttendanceStatus.Absent,
+            //            CreatedAt = DateTime.UtcNow
+            //        });
+            //    }
+            //}
+
+            _db.AttendanceSessions.Add(session);
+            await _db.SaveChangesAsync();
+
+            return Json(new { id = session.Id });
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -457,7 +551,7 @@ namespace Attendance.Web.Controllers
                                 Status = finalStatus,
                                 Note = dto.note,
                                 LateMinutes = finalLateMinutes,
-                                CreatedAt = DateTime.UtcNow
+                                CreatedAt = _dateTimeService.UtcNow
                             }
                         );
                     }
@@ -691,7 +785,7 @@ namespace Attendance.Web.Controllers
                 }
 
                 // set DeletedAt / DeletedById (از claim تلاش کن id عددی بگیری)
-                session.DeletedAt = DateTime.UtcNow;
+                session.DeletedAt = _dateTimeService.UtcNow;
                 var userIdClaim = User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
                 if (!string.IsNullOrEmpty(userIdClaim) && int.TryParse(userIdClaim, out var parsedId))
                     session.DeletedById = parsedId;
@@ -945,8 +1039,14 @@ namespace Attendance.Web.Controllers
                 return RedirectToAction("AllSessions");
             }
 
-            if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromDate) ||
-                !PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toDate))
+            if (!_dateTimeService.TryParsePersianDate(
+                    fromShamsi, out var fromDate) ||
+
+                !_dateTimeService.TryParsePersianDate(
+                    toShamsi, out var toDate))
+
+            //if (!PersianDateConverter.TryParseShamsiToDate(fromShamsi, out var fromDate) ||
+            //    !PersianDateConverter.TryParseShamsiToDate(toShamsi, out var toDate))
             {
                 if (wantsJson)
                     return BadRequest(new
@@ -964,8 +1064,14 @@ namespace Attendance.Web.Controllers
             // =========================================
             // تنظیم ابتدا و انتهای بازه زمانی
             // =========================================
+            //var fromStart = fromDate.Date;
+            //var toEnd = toDate.Date.AddDays(1).AddTicks(-1);
+
             var fromStart = fromDate.Date;
-            var toEnd = toDate.Date.AddDays(1).AddTicks(-1);
+
+            var toEnd = toDate.Date == DateTime.MaxValue.Date
+                ? DateTime.MaxValue
+                : toDate.Date.AddDays(1).AddTicks(-1);
 
             if (toEnd < fromStart)
             {
@@ -1155,8 +1261,10 @@ namespace Attendance.Web.Controllers
                     // صبح 09:00 - 1405/01/26
                     // عصر 16:00 - 1405/01/26
                     // ---------------------------------
-                    var sessionDateTimeShamsi =
-                        PersianDateConverter.ToShamsiString(r.SessionDate);
+                    //var sessionDateTimeShamsi =
+                    // PersianDateConverter.ToShamsiString(r.SessionDate);
+
+                    var sessionDateTimeShamsi =_dateTimeService.ToPersianDate(r.SessionDate);
 
                     if (r.SessionStartAt.HasValue)
                     {
@@ -1167,8 +1275,15 @@ namespace Attendance.Web.Controllers
                             ? "صبح"
                             : "عصر";
 
+                        //sessionDateTimeShamsi =
+                        //    $"{dayPeriod} {sessionTime:HH:mm} - {sessionDateTimeShamsi}";
+
+                        var sessionTimeText = sessionTime.ToString(
+                            "HH:mm",
+                            CultureInfo.InvariantCulture);
+
                         sessionDateTimeShamsi =
-                            $"{dayPeriod} {sessionTime:HH:mm} - {sessionDateTimeShamsi}";
+                            $"{dayPeriod} {sessionTimeText} - {sessionDateTimeShamsi}";
                     }
 
 
@@ -1212,7 +1327,8 @@ namespace Attendance.Web.Controllers
             // =========================================
             var payload = new
             {
-                generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
+                //generatedAt = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss"),
+                generatedAt = _dateTimeService.IranNow.ToString("yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture),
 
                 fromShamsi,
 
@@ -1273,9 +1389,7 @@ namespace Attendance.Web.Controllers
 
         [HttpGet]
         //[Authorize(Roles = "Admin,Developer")]
-        public async Task<IActionResult> GetAvailableStudentsForSession(
-            long sessionId,
-            string? search = null)
+        public async Task<IActionResult> GetAvailableStudentsForSession(long sessionId, string? search = null)
         {
             try
             {
@@ -1555,7 +1669,7 @@ namespace Attendance.Web.Controllers
                 // -----------------------------------------
                 // 10. Create New Attendance Records
                 // -----------------------------------------
-                var createdAt = DateTime.UtcNow;
+                var createdAt = _dateTimeService.UtcNow;
 
                 var newRecords = selectedStudentIds
                     .Select(studentId => new AttendanceRecord
