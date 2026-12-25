@@ -4,10 +4,19 @@
 		<TargetFramework>net8.0</TargetFramework>
 		<Nullable>disable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
-	</PropertyGroup>
+	  <UserSecretsId>8176ae6e-3219-4ca9-b036-dc16788009bf</UserSecretsId>
+  </PropertyGroup>
+
+	<ItemGroup>
+	  <Compile Remove="Manage User Secrets\**" />
+	  <Content Remove="Manage User Secrets\**" />
+	  <EmbeddedResource Remove="Manage User Secrets\**" />
+	  <None Remove="Manage User Secrets\**" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="KavenegarDotNetCore" Version="1.0.7" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.20" />
 		<PackageReference Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="8.0.20" />
 
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.20" />

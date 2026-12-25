@@ -49,8 +49,12 @@ namespace Attendance.Web.Controllers
             if (!allowedPageSizes.Contains(pageSize)) pageSize = 5;
 
             // ===== Query پایه =====
+            //var query = _db.Students
+            //    .AsNoTracking()
+            //    .AsQueryable();
             var query = _db.Students
                 .AsNoTracking()
+                .Where(s => s.IsActive)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -221,10 +225,26 @@ namespace Attendance.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> ListPaged(int page = 1, int pageSize = 5)
         {
-            var totalCount = await _db.Students.CountAsync();
-            var inactiveCount = await _db.Students.CountAsync(s => !s.IsActive);
+            //var totalCount = await _db.Students.CountAsync();
+            //var inactiveCount = await _db.Students.CountAsync(s => !s.IsActive);
+            var totalCount = await _db.Students
+                .IgnoreQueryFilters()
+                .CountAsync();
 
+            var inactiveCount = await _db.Students
+                .IgnoreQueryFilters()
+                .CountAsync(s => !s.IsActive);
+
+            var activeCount = totalCount - inactiveCount;
+            //var entities = await _db.Students
+            //    .Include(s => s.Class)
+            //    .OrderBy(s => s.LastName)
+            //    .Skip((page - 1) * pageSize)
+            //    .Take(pageSize)
+            //    .AsNoTracking()
+            //    .ToListAsync();
             var entities = await _db.Students
+                .Where(s => s.IsActive)
                 .Include(s => s.Class)
                 .OrderBy(s => s.LastName)
                 .Skip((page - 1) * pageSize)
@@ -2220,8 +2240,17 @@ namespace Attendance.Web.Controllers
             // 6) ارسال اعلان real-time به تمام کاربران
             try
             {
-                var total = await _db.Students.CountAsync();
-                var inactive = await _db.Students.CountAsync(x => !x.IsActive);
+                //var total = await _db.Students.CountAsync();
+                //var inactive = await _db.Students.CountAsync(x => !x.IsActive);
+                //var active = total - inactive;
+                var total = await _db.Students
+                    .IgnoreQueryFilters()
+                    .CountAsync();
+
+                var inactive = await _db.Students
+                    .IgnoreQueryFilters()
+                    .CountAsync(x => !x.IsActive);
+
                 var active = total - inactive;
 
                 await hub.Clients.All.SendAsync("StudentDeactivated", new

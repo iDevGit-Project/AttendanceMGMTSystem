@@ -19,7 +19,9 @@ namespace Attendance.Data.Entities
         public Student? Student { get; set; }
 
         // جدید: چهار حالته با enum واحد
+        //public AttendanceStatus Status { get; set; } = AttendanceStatus.Absent;
         public AttendanceStatus Status { get; set; } = AttendanceStatus.Absent;
+        //public AttendanceStatus Status { get; set; }
 
         // اگر می‌خواهی میزان تاخیر را ضبط کنی
         public int? LateMinutes { get; set; }

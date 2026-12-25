@@ -22,7 +22,14 @@ namespace Attendance.Web.Controllers.Api
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
+            //var items = await _db.Students
+            //    .OrderBy(s => s.LastName)
+            //    .Skip((page - 1) * pageSize)
+            //    .Take(pageSize)
+            //    .ToListAsync();
             var items = await _db.Students
+                .AsNoTracking()
+                .Where(s => s.IsActive)
                 .OrderBy(s => s.LastName)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -34,9 +41,15 @@ namespace Attendance.Web.Controllers.Api
         [HttpGet("{id:int}")]
         public async Task<IActionResult> Get(int id)
         {
+            //var s = await _db.Students
+            //    .Include(x => x.Class)
+            //    .FirstOrDefaultAsync(x => x.Id == id);
             var s = await _db.Students
+                .AsNoTracking()
                 .Include(x => x.Class)
-                .FirstOrDefaultAsync(x => x.Id == id);
+                .FirstOrDefaultAsync(x =>
+                    x.Id == id &&
+                    x.IsActive);
 
             if (s == null) return NotFound();
 
@@ -89,7 +102,10 @@ namespace Attendance.Web.Controllers.Api
         {
             if (id != model.Id) return BadRequest();
 
-            var item = await _db.Students.FindAsync(id);
+            //var item = await _db.Students.FindAsync(id);
+            //if (item == null) return NotFound();
+            var item = await _db.Students.FirstOrDefaultAsync(x => x.Id == id && x.IsActive);
+
             if (item == null) return NotFound();
 
             item.FirstName = model.FirstName;
@@ -125,7 +141,13 @@ namespace Attendance.Web.Controllers.Api
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var item = await _db.Students.FindAsync(id);
+            //var item = await _db.Students.FindAsync(id);
+            //if (item == null) return NotFound();
+            var item = await _db.Students
+                .FirstOrDefaultAsync(x =>
+                    x.Id == id &&
+                    x.IsActive);
+
             if (item == null) return NotFound();
 
             _db.Students.Remove(item);

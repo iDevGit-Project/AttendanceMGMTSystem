@@ -67,10 +67,14 @@ namespace Attendance.Web.Controllers
         public async Task<IActionResult> CreateWizard()
         {
             // اگر نیاز به بارگذاری اطلاعات (مثلاً لیست پایه‌ها) هست
+            //var grades = await _db.Students
+            //    .AsNoTracking()
+            //    .Select(s => s.Grade ?? "")
             var grades = await _db.Students
                 .AsNoTracking()
+                .Where(s => s.IsActive)
                 .Select(s => s.Grade ?? "")
-                .Distinct()
+                            .Distinct()
                 .OrderBy(g => g)
                 .ToListAsync();
 
@@ -107,7 +111,8 @@ namespace Attendance.Web.Controllers
         public async Task<IActionResult> GetGrades()
         {
             var grades = await _db.Students
-                .Where(s => s.Grade != null && s.Grade != "")
+             //.Where(s => s.Grade != null && s.Grade != "")
+                .Where(s =>s.IsActive && s.Grade != null && s.Grade != "")
                 .Select(s => s.Grade)
                 .Distinct()
                 .OrderBy(g => g)
@@ -121,9 +126,12 @@ namespace Attendance.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllStudents()
         {
+            //var students = await _db.Students
+            //    .OrderBy(s => s.Grade)
             var students = await _db.Students
+                .Where(s => s.IsActive)
                 .OrderBy(s => s.Grade)
-                .ThenBy(s => s.LastName)
+                            .ThenBy(s => s.LastName)
                 .Select(s => new
                 {
                     id = s.Id,
@@ -182,7 +190,8 @@ namespace Attendance.Web.Controllers
                     //DateShamsi = x.Date.HasValue ? PersianDateConverter.ToShamsiString(x.Date.Value) : null,
                     DateShamsi = x.Date.HasValue ? _dateTimeService.ToPersianDate(x.Date.Value): null,
                     DeletedAt = x.DeletedAt,
-                    DeletedAtShamsi = x.DeletedAt.HasValue ? PersianDateConverter.ToShamsiString(x.DeletedAt.Value) : null,
+                    //DeletedAtShamsi = x.DeletedAt.HasValue ? PersianDateConverter.ToShamsiString(x.DeletedAt.Value) : null,
+                    DeletedAtShamsi = x.DeletedAt.HasValue? _dateTimeService.ToPersianDate(_dateTimeService.ConvertUtcToIran(DateTime.SpecifyKind(x.DeletedAt.Value,DateTimeKind.Utc))): null,
                     Location = x.Location,
                     RecordsCount = x.Records?.Count ?? 0
                 }).ToList()
@@ -212,6 +221,34 @@ namespace Attendance.Web.Controllers
 
             if (!Enum.TryParse<SessionPeriod>(period, true, out var finalPeriod))
                 return BadRequest(new { error = "بازه زمانی نامعتبر است" });
+
+            // =====================================================
+            // Validate Selected Active Students
+            // Attendance-EFCore-Validation v1.0
+            // =====================================================
+
+            if (studentIds != null && studentIds.Length > 0)
+            {
+                var selectedIds = studentIds
+                    .Distinct()
+                    .ToArray();
+
+                var activeStudentsCount = await _db.Students
+                    .AsNoTracking()
+                    .CountAsync(s =>
+                        s.IsActive &&
+                        selectedIds.Contains(s.Id));
+
+                if (activeStudentsCount != selectedIds.Length)
+                {
+                    return BadRequest(new
+                    {
+                        error = "یک یا چند دانش‌آموز انتخاب‌شده نامعتبر یا غیرفعال هستند."
+                    });
+                }
+
+                studentIds = selectedIds;
+            }
 
             // ✅ تاریخ ایمن
             DateTime sessionDate;
@@ -297,43 +334,70 @@ namespace Attendance.Web.Controllers
             //        };
 
             // ✅ ساعت
+            // =====================================================
+            // Session Start Time
+            // Iran Local DateTime
+            // =====================================================
+
             if (!string.IsNullOrWhiteSpace(startTime))
             {
-                startTime = startTime
-                    .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2')
-                    .Replace('۳', '3').Replace('۴', '4').Replace('۵', '5')
-                    .Replace('۶', '6').Replace('۷', '7').Replace('۸', '8')
-                    .Replace('۹', '9');
+                startTime = _dateTimeService
+                    .ToEnglishDigits(startTime)
+                    .Trim();
 
-                // =====================================================
-                // Session Start Time
-                // Iran Local DateTime
-                // =====================================================
-
-                if (!string.IsNullOrWhiteSpace(startTime))
+                if (!TimeSpan.TryParse(
+                        startTime,
+                        CultureInfo.InvariantCulture,
+                        out var ts) ||
+                    ts < TimeSpan.Zero ||
+                    ts >= TimeSpan.FromDays(1))
                 {
-                    startTime = _dateTimeService
-                        .ToEnglishDigits(startTime)
-                        .Trim();
-
-                    if (!TimeSpan.TryParse(
-                            startTime,
-                            CultureInfo.InvariantCulture,
-                            out var ts) ||
-
-                        ts < TimeSpan.Zero ||
-
-                        ts >= TimeSpan.FromDays(1))
+                    return BadRequest(new
                     {
-                        return BadRequest(new
-                        {
-                            error = "فرمت ساعت نامعتبر است"
-                        });
-                    }
-
-                    session.StartAt = sessionDate.Add(ts);
+                        error = "فرمت ساعت نامعتبر است"
+                    });
                 }
+
+                session.StartAt = sessionDate.Add(ts);
             }
+
+            //if (!string.IsNullOrWhiteSpace(startTime))
+            //{
+            //    startTime = startTime
+            //        .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2')
+            //        .Replace('۳', '3').Replace('۴', '4').Replace('۵', '5')
+            //        .Replace('۶', '6').Replace('۷', '7').Replace('۸', '8')
+            //        .Replace('۹', '9');
+
+            //    // =====================================================
+            //    // Session Start Time
+            //    // Iran Local DateTime
+            //    // =====================================================
+
+            //    if (!string.IsNullOrWhiteSpace(startTime))
+            //    {
+            //        startTime = _dateTimeService
+            //            .ToEnglishDigits(startTime)
+            //            .Trim();
+
+            //        if (!TimeSpan.TryParse(
+            //                startTime,
+            //                CultureInfo.InvariantCulture,
+            //                out var ts) ||
+
+            //            ts < TimeSpan.Zero ||
+
+            //            ts >= TimeSpan.FromDays(1))
+            //        {
+            //            return BadRequest(new
+            //            {
+            //                error = "فرمت ساعت نامعتبر است"
+            //            });
+            //        }
+
+            //        session.StartAt = sessionDate.Add(ts);
+            //    }
+            //}
 
             // ✅ grade فقط اگر واقعی است
             if (!string.IsNullOrWhiteSpace(grade) && grade != "ALL")
@@ -503,6 +567,81 @@ namespace Attendance.Web.Controllers
             // ---------------- ذخیره ----------------
             try
             {
+                // =====================================================
+                // Validate Attendance Records Before Save
+                // Attendance-EFCore-Validation v1.0
+                // =====================================================
+
+                // 1. Validate Empty Payload
+                if (payload.Count == 0 || payload.Any(dto => dto == null))
+                {
+                    _logger?.LogWarning(
+                        "SaveAttendance: empty or invalid payload. SessionId={SessionId}",
+                        sessionId
+                    );
+
+                    return BadRequest(new
+                    {
+                        error = "هیچ رکورد معتبری برای ذخیره ارسال نشده است."
+                    });
+                }
+
+                // 2. Validate Existing Attendance Records
+                var existingRecordIds = session.Records
+                    .Select(r => r.Id)
+                    .ToHashSet();
+
+                var hasInvalidRecord = payload.Any(dto =>
+                    dto.recordId.HasValue &&
+                    !existingRecordIds.Contains(dto.recordId.Value));
+
+                if (hasInvalidRecord)
+                {
+                    _logger?.LogWarning(
+                        "SaveAttendance: invalid attendance record. SessionId={SessionId}",
+                        sessionId
+                    );
+
+                    return BadRequest(new
+                    {
+                        error = "یک یا چند رکورد حضور و غیاب متعلق به این جلسه نیستند."
+                    });
+                }
+
+                // 3. Retrieve Student IDs For New Records Only
+                var newStudentIds = payload
+                    .Where(dto => !dto.recordId.HasValue)
+                    .Select(dto => dto.studentId)
+                    .Distinct()
+                    .ToArray();
+
+                // 4. Validate Selected Active Students
+                if (newStudentIds.Length > 0)
+                {
+                    var activeStudentsCount = await _db.Students
+                        .AsNoTracking()
+                        .CountAsync(s =>
+                            s.IsActive &&
+                            newStudentIds.Contains(s.Id));
+
+                    if (activeStudentsCount != newStudentIds.Length)
+                    {
+                        _logger?.LogWarning(
+                            "SaveAttendance: invalid or inactive student. SessionId={SessionId}",
+                            sessionId
+                        );
+
+                        return BadRequest(new
+                        {
+                            error = "امکان ثبت رکورد جدید برای دانش‌آموز نامعتبر یا غیرفعال وجود ندارد."
+                        });
+                    }
+                }
+
+                // =====================================================
+                // Existing Attendance Save Process
+                // =====================================================
+
                 foreach (var dto in payload)
                 {
                     AttendanceStatus finalStatus;

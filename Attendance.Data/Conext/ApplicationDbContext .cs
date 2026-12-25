@@ -244,10 +244,16 @@ namespace Attendance.Data.Conext
                  .HasForeignKey(r => r.StudentId)
                  .OnDelete(DeleteBehavior.Restrict);
 
+                //b.Property(r => r.Status)
+                // .HasConversion<byte>()
+                // .HasColumnType("tinyint")
+                // .HasDefaultValue(AttendanceStatus.Absent);
+
                 b.Property(r => r.Status)
                  .HasConversion<byte>()
                  .HasColumnType("tinyint")
-                 .HasDefaultValue(AttendanceStatus.Absent);
+                 .HasDefaultValue(AttendanceStatus.Absent)
+                 .HasSentinel(AttendanceStatus.Absent);
 
                 b.Property(r => r.LateMinutes).HasColumnType("int").IsRequired(false);
                 b.Property(r => r.Note).HasMaxLength(1000).IsUnicode().IsRequired(false);
@@ -383,22 +389,56 @@ namespace Attendance.Data.Conext
             });
 
 
-            // =========================================================
+            // =====================================================
             // Global Query Filter for Soft Delete (ISoftDelete)
-            // =========================================================
+            // Attendance-EFCore-Validation v1.0
+            // =====================================================
+
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
                 var clrType = entityType.ClrType;
+
+                // =================================================
+                // Student uses Explicit Filtering.
+                // Preserve historical attendance and financial data.
+                // =================================================
+                if (clrType == typeof(Student))
+                    continue;
+
+                // =================================================
+                // Preserve Global Query Filter for other entities.
+                // =================================================
                 if (typeof(ISoftDelete).IsAssignableFrom(clrType))
                 {
                     var parameter = Expression.Parameter(clrType, "e");
-                    var prop = Expression.Property(parameter, nameof(ISoftDelete.IsActive));
-                    var condition = Expression.Equal(prop, Expression.Constant(true));
-                    var lambda = Expression.Lambda(condition, parameter); // LambdaExpression
+
+                    var prop = Expression.Property(
+                        parameter,
+                        nameof(ISoftDelete.IsActive));
+
+                    var condition = Expression.Equal(
+                        prop,
+                        Expression.Constant(true));
+
+                    var lambda = Expression.Lambda(condition, parameter);
 
                     modelBuilder.Entity(clrType).HasQueryFilter(lambda);
                 }
             }
+
+            //foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            //{
+            //    var clrType = entityType.ClrType;
+            //    if (typeof(ISoftDelete).IsAssignableFrom(clrType))
+            //    {
+            //        var parameter = Expression.Parameter(clrType, "e");
+            //        var prop = Expression.Property(parameter, nameof(ISoftDelete.IsActive));
+            //        var condition = Expression.Equal(prop, Expression.Constant(true));
+            //        var lambda = Expression.Lambda(condition, parameter); // LambdaExpression
+
+            //        modelBuilder.Entity(clrType).HasQueryFilter(lambda);
+            //    }
+            //}
         }
     }
 }
