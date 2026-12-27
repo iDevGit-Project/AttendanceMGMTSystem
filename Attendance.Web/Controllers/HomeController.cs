@@ -1,6 +1,7 @@
 ﻿using Attendance.Data.Conext;
 using Attendance.Data.VModels.Home;
 using Attendance.Web.Models;
+using Attendance.Web.Services.DateTimes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
@@ -12,11 +13,13 @@ namespace Attendance.Web.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly ApplicationDbContext _db;
+        private readonly IDateTimeService _dateTimeService;
 
-        public HomeController(ILogger<HomeController> logger, ApplicationDbContext db)
+        public HomeController(ILogger<HomeController> logger, IDateTimeService dateTimeService, ApplicationDbContext db)
         {
             _logger = logger;
             _db = db;
+            _dateTimeService = dateTimeService;
         }
 
         public async Task<IActionResult> Index()
@@ -44,8 +47,8 @@ namespace Attendance.Web.Controllers
             // =====================================================
             var persianCalendar = new PersianCalendar();
 
-            var today = DateTime.Today;
-
+            //var today = DateTime.Today;
+            var today = _dateTimeService.IranToday;
 
             // =====================================================
             // ساخت اطلاعات تولد دانش‌آموزان

@@ -930,6 +930,7 @@ namespace Attendance.Web.Controllers
             // 4. Create User Session
             // -----------------------------------------
 
+
             var session = new Attendance.Data.Security.UserSession
             {
                 UserId = user.Id,
@@ -973,7 +974,35 @@ namespace Attendance.Web.Controllers
             // 5. Save Session
             // -----------------------------------------
 
-            _db.UserSessions.Add(session);
+            var userId = await _userManager.GetUserIdAsync(user);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                throw new InvalidOperationException(
+                    "Cannot create a user session without a valid UserId.");
+            }
+
+            session.UserId = userId;
+            session.ClientType = "Web";
+
+            var entry = _db.UserSessions.Add(session);
+
+            // Ensure the tracked entity contains the correct UserId.
+            entry.Property(x => x.UserId).CurrentValue = userId;
+
+            // Validate the tracked value before database persistence.
+            if (!string.Equals(
+                    entry.Property(x => x.UserId).CurrentValue,
+                    userId,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "UserSession UserId tracking validation failed.");
+            }
+
+            await _db.SaveChangesAsync();
+
+            //_db.UserSessions.Add(session);
 
             await _db.SaveChangesAsync();
 

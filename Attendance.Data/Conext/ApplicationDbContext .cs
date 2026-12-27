@@ -27,10 +27,22 @@ namespace Attendance.Data.Conext
         public DbSet<AttendanceSession> AttendanceSessions { get; set; } = null!;
         public DbSet<AttendanceRecord> AttendanceRecords { get; set; } = null!;
 
-        // Security
+        // =============================================================
+        // Security Entities
+        // =============================================================
+
         public DbSet<UserSession> UserSessions { get; set; } = null!;
+
         public DbSet<LoginAttempt> LoginAttempts { get; set; } = null!;
+
         public DbSet<AuditEvent> AuditEvents { get; set; } = null!;
+
+        // =============================================================
+        // Attendance-Mobile v1.0
+        // API-03.3 - Refresh Token Entity
+        // =============================================================
+
+        public DbSet<UserRefreshToken> UserRefreshTokens { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -388,6 +400,256 @@ namespace Attendance.Data.Conext
                 b.HasIndex(x => new { x.Category, x.AtUtc });
             });
 
+
+            // =============================================================
+            // Attendance-Mobile v1.0
+            // API-03.3 - UserSession Mobile Configuration
+            // =============================================================
+
+            modelBuilder.Entity<UserSession>(entity =>
+            {
+                // =========================================================
+                // Client Type
+                // =========================================================
+
+                entity.Property(x => x.ClientType)
+                    .HasColumnType("nvarchar(16)")
+                    .HasMaxLength(16)
+                    .IsRequired()
+                    .HasDefaultValue("Web");
+
+                // =========================================================
+                // Device Information
+                // =========================================================
+
+                entity.Property(x => x.DeviceId)
+                    .HasColumnType("nvarchar(128)")
+                    .HasMaxLength(128)
+                    .IsRequired(false);
+
+                entity.Property(x => x.DeviceName)
+                    .HasColumnType("nvarchar(128)")
+                    .HasMaxLength(128)
+                    .IsRequired(false);
+
+                entity.Property(x => x.AppVersion)
+                    .HasColumnType("nvarchar(32)")
+                    .HasMaxLength(32)
+                    .IsRequired(false);
+
+                // =========================================================
+                // Mobile Session Indexes
+                // =========================================================
+
+                entity.HasIndex(x => new
+                {
+                    x.UserId,
+                    x.ClientType,
+                    x.LogoutAtUtc
+                })
+                .HasDatabaseName(
+                    "IX_UserSessions_UserId_ClientType_LogoutAtUtc");
+
+                entity.HasIndex(x => new
+                {
+                    x.UserId,
+                    x.DeviceId
+                })
+                .HasDatabaseName(
+                    "IX_UserSessions_UserId_DeviceId")
+                .HasFilter("[DeviceId] IS NOT NULL");
+
+                // =========================================================
+                // Database Check Constraints
+                // =========================================================
+
+                entity.ToTable("UserSessions", tableBuilder =>
+                {
+                    tableBuilder.HasCheckConstraint(
+                        "CK_UserSessions_ClientType",
+                        "[ClientType] IN (N'Web', N'Mobile')");
+                });
+            });
+
+            // =============================================================
+            // Attendance-Mobile v1.0
+            // API-03.3 - UserRefreshToken Configuration
+            // =============================================================
+
+            modelBuilder.Entity<UserRefreshToken>(entity =>
+            {
+                // =========================================================
+                // Table and Primary Key
+                // =========================================================
+
+                entity.ToTable("UserRefreshTokens");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .ValueGeneratedOnAdd();
+
+                // =========================================================
+                // User Session Identifier
+                // =========================================================
+
+                entity.Property(x => x.UserSessionId)
+                    .IsRequired();
+
+                // =========================================================
+                // Token Hash
+                // SHA-256 / Hexadecimal / 64 Characters
+                // =========================================================
+
+                entity.Property(x => x.TokenHash)
+                    .HasColumnType("varchar(64)")
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                // =========================================================
+                // Token Lifetime - UTC
+                // =========================================================
+
+                entity.Property(x => x.CreatedAtUtc)
+                    .HasColumnType("datetime2")
+                    .IsRequired();
+
+                entity.Property(x => x.ExpiresAtUtc)
+                    .HasColumnType("datetime2")
+                    .IsRequired();
+
+                entity.Property(x => x.RevokedAtUtc)
+                    .HasColumnType("datetime2")
+                    .IsRequired(false);
+
+                // =========================================================
+                // Revocation Information
+                // =========================================================
+
+                entity.Property(x => x.RevocationReason)
+                    .HasColumnType("nvarchar(64)")
+                    .HasMaxLength(64)
+                    .IsRequired(false);
+
+                // =========================================================
+                // Token Rotation
+                // =========================================================
+
+                entity.Property(x => x.ReplacedByTokenId)
+                    .IsRequired(false);
+
+                // =========================================================
+                // Optimistic Concurrency
+                // =========================================================
+
+                entity.Property(x => x.RowVersion)
+                    .IsRowVersion()
+                    .IsConcurrencyToken()
+                    .IsRequired();
+
+                // =========================================================
+                // Relationship: UserSession -> UserRefreshTokens
+                // One-to-Many
+                // =========================================================
+
+                entity.HasOne(x => x.UserSession)
+                    .WithMany(x => x.RefreshTokens)
+                    .HasForeignKey(x => x.UserSessionId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                // =========================================================
+                // Relationship: Refresh Token Rotation
+                // Self-Referencing Foreign Key
+                // =========================================================
+
+                entity.HasOne(x => x.ReplacedByToken)
+                    .WithMany()
+                    .HasForeignKey(x => x.ReplacedByTokenId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                // =========================================================
+                // Unique Token Hash Index
+                // =========================================================
+
+                entity.HasIndex(x => x.TokenHash)
+                    .IsUnique()
+                    .HasDatabaseName(
+                        "UX_UserRefreshTokens_TokenHash");
+
+                // =========================================================
+                // Session Token Lookup Index
+                // =========================================================
+
+                entity.HasIndex(x => new
+                {
+                    x.UserSessionId,
+                    x.RevokedAtUtc,
+                    x.ExpiresAtUtc
+                })
+                .HasDatabaseName(
+                    "IX_UserRefreshTokens_Session_Revoked_Expires");
+
+                // =========================================================
+                // Token Expiration Index
+                // =========================================================
+
+                entity.HasIndex(x => x.ExpiresAtUtc)
+                    .HasDatabaseName(
+                        "IX_UserRefreshTokens_ExpiresAtUtc");
+
+                // =========================================================
+                // Token Rotation Chain Index
+                // =========================================================
+
+                entity.HasIndex(x => x.ReplacedByTokenId)
+                    .IsUnique()
+                    .HasFilter("[ReplacedByTokenId] IS NOT NULL")
+                    .HasDatabaseName(
+                        "UX_UserRefreshTokens_ReplacedByTokenId");
+
+                // =========================================================
+                // Database Check Constraints
+                // =========================================================
+
+                entity.ToTable("UserRefreshTokens", tableBuilder =>
+                {
+                    // Token hash must contain exactly 64 hexadecimal chars.
+
+                    tableBuilder.HasCheckConstraint(
+                        "CK_UserRefreshTokens_TokenHash",
+                        "DATALENGTH([TokenHash]) = 64 AND " +
+                        "[TokenHash] COLLATE Latin1_General_100_BIN2 " +
+                        "NOT LIKE '%[^0-9A-F]%'");
+
+                    // Expiration must occur after token creation.
+
+                    tableBuilder.HasCheckConstraint(
+                        "CK_UserRefreshTokens_Expiration",
+                        "[ExpiresAtUtc] > [CreatedAtUtc]");
+
+                    // Revocation cannot occur before token creation.
+
+                    tableBuilder.HasCheckConstraint(
+                        "CK_UserRefreshTokens_RevocationDate",
+                        "[RevokedAtUtc] IS NULL OR " +
+                        "[RevokedAtUtc] >= [CreatedAtUtc]");
+
+                    // A token cannot replace itself.
+
+                    tableBuilder.HasCheckConstraint(
+                        "CK_UserRefreshTokens_SelfReplacement",
+                        "[ReplacedByTokenId] IS NULL OR " +
+                        "[ReplacedByTokenId] <> [Id]");
+
+                    // A replaced token must already be revoked.
+
+                    tableBuilder.HasCheckConstraint(
+                        "CK_UserRefreshTokens_RotationState",
+                        "[ReplacedByTokenId] IS NULL OR " +
+                        "[RevokedAtUtc] IS NOT NULL");
+                });
+            });
 
             // =====================================================
             // Global Query Filter for Soft Delete (ISoftDelete)
