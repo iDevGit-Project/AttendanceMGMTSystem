@@ -44,6 +44,13 @@ namespace Attendance.Data.Conext
 
         public DbSet<UserRefreshToken> UserRefreshTokens { get; set; } = null!;
 
+        // =============================================================
+        // Attendance-Mobile v1.0
+        // API-04.3.4 - OTP Challenge Entity
+        // =============================================================
+
+        public DbSet<MobileOtpChallenge> MobileOtpChallenges { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -52,9 +59,9 @@ namespace Attendance.Data.Conext
             // Student - Indexes
             // =========================================================
             modelBuilder.Entity<Student>()
-                .HasIndex(x => x.NationalCode)
-                .IsUnique()
-                .HasFilter("[NationalCode] IS NOT NULL AND [IsActive] = 1");
+                        .HasIndex(x => x.NationalCode)
+                        .IsUnique()
+                        .HasFilter("[NationalCode] IS NOT NULL AND [IsActive] = 1");
 
             modelBuilder.Entity<Student>().HasIndex(x => x.LastName);
 
@@ -217,10 +224,6 @@ namespace Attendance.Data.Conext
                         );
                     });
             });
-
-            // =========================================================
-            // END NEW: StudentTuitionPeriod
-            // =========================================================
 
             // =========================================================
             // AttendanceSession
@@ -651,6 +654,16 @@ namespace Attendance.Data.Conext
                 });
             });
 
+            // =============================================================
+            // Attendance-Mobile v1.0
+            // API-04.3.4 - OTP Challenge Configuration
+            // =============================================================
+
+            modelBuilder.ApplyConfiguration(
+                new Attendance.Data.Conext.Configurations
+                    .MobileOtpChallengeConfiguration()
+            );
+
             // =====================================================
             // Global Query Filter for Soft Delete (ISoftDelete)
             // Attendance-EFCore-Validation v1.0
@@ -687,20 +700,6 @@ namespace Attendance.Data.Conext
                     modelBuilder.Entity(clrType).HasQueryFilter(lambda);
                 }
             }
-
-            //foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-            //{
-            //    var clrType = entityType.ClrType;
-            //    if (typeof(ISoftDelete).IsAssignableFrom(clrType))
-            //    {
-            //        var parameter = Expression.Parameter(clrType, "e");
-            //        var prop = Expression.Property(parameter, nameof(ISoftDelete.IsActive));
-            //        var condition = Expression.Equal(prop, Expression.Constant(true));
-            //        var lambda = Expression.Lambda(condition, parameter); // LambdaExpression
-
-            //        modelBuilder.Entity(clrType).HasQueryFilter(lambda);
-            //    }
-            //}
         }
     }
 }

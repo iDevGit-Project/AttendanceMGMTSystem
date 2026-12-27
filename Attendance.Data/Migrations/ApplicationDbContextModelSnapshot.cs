@@ -540,116 +540,6 @@ namespace Attendance.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            modelBuilder.Entity("Attendance.Data.Security.Attendance.Data.Security.UserSession", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("AppVersion")
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.Property<string>("Browser")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("ClientType")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)")
-                        .HasDefaultValue("Web");
-
-                    b.Property<string>("DeviceId")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.Property<string>("DeviceName")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.Property<string>("Ip")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<bool>("IsNetworkSuspected")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsOtpLogin")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsSuccessLogin")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("LastActivityAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("LoginAtShamsi")
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.Property<DateTime>("LoginAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("LogoutAtShamsi")
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.Property<DateTime?>("LogoutAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("LogoutReason")
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)");
-
-                    b.Property<string>("NetworkSuspectReason")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("Os")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("RoleAtLogin")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("UserAgent")
-                        .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("UserName")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LoginAtUtc");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("UserId", "DeviceId")
-                        .HasDatabaseName("IX_UserSessions_UserId_DeviceId")
-                        .HasFilter("[DeviceId] IS NOT NULL");
-
-                    b.HasIndex("UserId", "LoginAtUtc");
-
-                    b.HasIndex("UserId", "ClientType", "LogoutAtUtc")
-                        .HasDatabaseName("IX_UserSessions_UserId_ClientType_LogoutAtUtc");
-
-                    b.ToTable("UserSessions", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_UserSessions_ClientType", "[ClientType] IN (N'Web', N'Mobile')");
-                        });
-                });
-
             modelBuilder.Entity("Attendance.Data.Security.AuditEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -815,6 +705,122 @@ namespace Attendance.Data.Migrations
                     b.ToTable("LoginAttempts", (string)null);
                 });
 
+            modelBuilder.Entity("Attendance.Data.Security.MobileOtpChallenge", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ChallengeId")
+                        .IsRequired()
+                        .HasMaxLength(43)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(43)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PhoneNumberHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("RequestIp")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallengeId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MobileOtpChallenges_ChallengeId");
+
+                    b.HasIndex("ExpiresAtUtc")
+                        .HasDatabaseName("IX_MobileOtpChallenges_ExpiresAtUtc");
+
+                    b.HasIndex("PhoneNumberHash", "CreatedAtUtc")
+                        .HasDatabaseName("IX_MobileOtpChallenges_PhoneNumberHash_CreatedAtUtc");
+
+                    b.HasIndex("RequestIp", "CreatedAtUtc")
+                        .HasDatabaseName("IX_MobileOtpChallenges_RequestIp_CreatedAtUtc");
+
+                    b.HasIndex("UserId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_MobileOtpChallenges_UserId_CreatedAtUtc")
+                        .HasFilter("[UserId] IS NOT NULL");
+
+                    b.HasIndex("PhoneNumberHash", "DeviceId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_MobileOtpChallenges_Phone_Device_CreatedAtUtc");
+
+                    b.ToTable("MobileOtpChallenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_Attempts", "[MaxAttempts] > 0 AND [FailedAttempts] >= 0 AND [FailedAttempts] <= [MaxAttempts]");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_ChallengeId", "DATALENGTH([ChallengeId]) = 43 AND LEN([ChallengeId]) = 43 AND [ChallengeId] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^A-Za-z0-9_-]%'");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_CodeHash", "DATALENGTH([CodeHash]) = 64 AND LEN([CodeHash]) = 64 AND [CodeHash] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9A-F]%'");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_ConsumedAt", "[ConsumedAtUtc] IS NULL OR ([ConsumedAtUtc] >= [CreatedAtUtc] AND [ConsumedAtUtc] < [ExpiresAtUtc] AND [FailedAttempts] < [MaxAttempts])");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_DeviceId", "LEN(LTRIM(RTRIM([DeviceId]))) > 0");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_Expiration", "[ExpiresAtUtc] > [CreatedAtUtc]");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_PhoneNumberHash", "DATALENGTH([PhoneNumberHash]) = 64 AND LEN([PhoneNumberHash]) = 64 AND [PhoneNumberHash] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9A-F]%'");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_RequestIp", "LEN(LTRIM(RTRIM([RequestIp]))) > 0");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_RevokedAt", "[RevokedAtUtc] IS NULL OR [RevokedAtUtc] >= [CreatedAtUtc]");
+
+                            t.HasCheckConstraint("CK_MobileOtpChallenges_TerminalState", "[ConsumedAtUtc] IS NULL OR [RevokedAtUtc] IS NULL");
+                        });
+                });
+
             modelBuilder.Entity("Attendance.Data.Security.UserRefreshToken", b =>
                 {
                     b.Property<long>("Id")
@@ -882,6 +888,116 @@ namespace Attendance.Data.Migrations
                             t.HasCheckConstraint("CK_UserRefreshTokens_SelfReplacement", "[ReplacedByTokenId] IS NULL OR [ReplacedByTokenId] <> [Id]");
 
                             t.HasCheckConstraint("CK_UserRefreshTokens_TokenHash", "DATALENGTH([TokenHash]) = 64 AND [TokenHash] COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9A-F]%'");
+                        });
+                });
+
+            modelBuilder.Entity("Attendance.Data.Security.UserSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Browser")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ClientType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("Web");
+
+                    b.Property<string>("DeviceId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Ip")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsNetworkSuspected")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsOtpLogin")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSuccessLogin")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastActivityAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LoginAtShamsi")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("LoginAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LogoutAtShamsi")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("LogoutAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LogoutReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("NetworkSuspectReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Os")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RoleAtLogin")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoginAtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "DeviceId")
+                        .HasDatabaseName("IX_UserSessions_UserId_DeviceId")
+                        .HasFilter("[DeviceId] IS NOT NULL");
+
+                    b.HasIndex("UserId", "LoginAtUtc");
+
+                    b.HasIndex("UserId", "ClientType", "LogoutAtUtc")
+                        .HasDatabaseName("IX_UserSessions_UserId_ClientType_LogoutAtUtc");
+
+                    b.ToTable("UserSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_UserSessions_ClientType", "[ClientType] IN (N'Web', N'Mobile')");
                         });
                 });
 
@@ -1111,6 +1227,15 @@ namespace Attendance.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Attendance.Data.Security.MobileOtpChallenge", b =>
+                {
+                    b.HasOne("Attendance.Data.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_MobileOtpChallenges_AspNetUsers_UserId");
+                });
+
             modelBuilder.Entity("Attendance.Data.Security.UserRefreshToken", b =>
                 {
                     b.HasOne("Attendance.Data.Security.UserRefreshToken", "ReplacedByToken")
@@ -1118,7 +1243,7 @@ namespace Attendance.Data.Migrations
                         .HasForeignKey("ReplacedByTokenId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("Attendance.Data.Security.Attendance.Data.Security.UserSession", "UserSession")
+                    b.HasOne("Attendance.Data.Security.UserSession", "UserSession")
                         .WithMany("RefreshTokens")
                         .HasForeignKey("UserSessionId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -1209,7 +1334,7 @@ namespace Attendance.Data.Migrations
                     b.Navigation("Classes");
                 });
 
-            modelBuilder.Entity("Attendance.Data.Security.Attendance.Data.Security.UserSession", b =>
+            modelBuilder.Entity("Attendance.Data.Security.UserSession", b =>
                 {
                     b.Navigation("RefreshTokens");
                 });
