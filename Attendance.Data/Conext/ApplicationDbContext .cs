@@ -1,4 +1,5 @@
-﻿using Attendance.Data.Entities;
+﻿using Attendance.Data.Conext.Configurations;
+using Attendance.Data.Entities;
 using Attendance.Data.Identity;
 using Attendance.Data.Security;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -50,6 +51,13 @@ namespace Attendance.Data.Conext
         // =============================================================
 
         public DbSet<MobileOtpChallenge> MobileOtpChallenges { get; set; } = null!;
+
+        // =============================================================
+        // Attendance-Mobile v1.0
+        // API-04.3.9 - OTP Rate Limiting
+        // =============================================================
+
+        public DbSet<MobileOtpRateLimitEntry> MobileOtpRateLimitEntries {get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -663,6 +671,14 @@ namespace Attendance.Data.Conext
                 new Attendance.Data.Conext.Configurations
                     .MobileOtpChallengeConfiguration()
             );
+
+            // =============================================================
+            // Attendance-Mobile v1.0
+            // API-04.3.9 - OTP Rate Limiting Configuration
+            // =============================================================
+
+            modelBuilder.ApplyConfiguration(
+                new MobileOtpRateLimitEntryConfiguration());
 
             // =====================================================
             // Global Query Filter for Soft Delete (ISoftDelete)

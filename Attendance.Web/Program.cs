@@ -370,10 +370,146 @@ builder.Services.AddOptions<MobileOtpSettings>().Bind(
             .ValidateOnStart();
 
 // =============================================================
+// Attendance-Mobile v1.0
+// API-04.3.6 - OTP Cryptographic Service
+// =============================================================
+
+builder.Services.AddScoped<
+    Attendance.Web.Services.Authentication.IMobileOtpCryptographicService,
+    Attendance.Web.Services.Authentication.MobileOtpCryptographicService>();
+
+// =============================================================
+// Attendance-Mobile v1.0
+// API-04.3.7.1 - Mobile Phone Normalization Service
+// =============================================================
+
+builder.Services.AddSingleton<
+    Attendance.Web.Services.Authentication.IMobilePhoneNormalizer,
+    Attendance.Web.Services.Authentication.MobilePhoneNormalizer>();
+
+// =============================================================
+// Attendance-Mobile v1.0
+// API-04.3.7.6 - Mobile OTP Dependency Injection
+// =============================================================
+
+// -------------------------------------------------------------
+// Mobile OTP Request Security Policy
+// -------------------------------------------------------------
+
+builder.Services.AddScoped<IMobileOtpRequestSecurityPolicy, MobileOtpRequestSecurityPolicy>();
+
+
+// -------------------------------------------------------------
+// Mobile OTP SMS Delivery Service
+// -------------------------------------------------------------
+
+builder.Services.AddScoped<IMobileOtpSmsDeliveryService,MobileOtpSmsDeliveryService>();
+
+
+// -------------------------------------------------------------
+// Mobile OTP Challenge Lifecycle Service
+// -------------------------------------------------------------
+
+builder.Services.AddScoped<IMobileOtpChallengeService, MobileOtpChallengeService>();
+
+// =============================================================
+// End Mobile OTP Dependency Injection
+// =============================================================
+
+// =============================================================
+// Attendance-Mobile v1.0
+// API-04.3.9 - OTP Rate Limiting and Verification Orchestration
+// =============================================================
+
+builder.Services.AddScoped<
+    IMobileOtpRateLimitService,
+    MobileOtpRateLimitService>();
+
+builder.Services.AddScoped<
+    MobileOtpVerificationService>();
+
+builder.Services.AddScoped<
+    IMobileOtpVerificationService,
+    RateLimitedMobileOtpVerificationService>();
+
+// =============================================================
+// END: OTP Rate Limiting and Verification Orchestration
+// =============================================================
+
+// =============================================================
 // Build Application
 // =============================================================
 
 var app = builder.Build();
+
+// =============================================================
+// Attendance-Mobile v1.0
+// API-04.3.7.7 - Temporary OTP Integration Validation
+// Development Environment Only
+// =============================================================
+
+//if (app.Environment.IsDevelopment())
+//{
+//    using var otpValidationScope =
+//        app.Services.CreateScope();
+
+//    var otpServices =
+//        otpValidationScope.ServiceProvider;
+
+
+//    // ---------------------------------------------------------
+//    // Resolve Mobile Phone Normalizer
+//    // ---------------------------------------------------------
+
+//    _ = otpServices.GetRequiredService<
+//        IMobilePhoneNormalizer>();
+
+
+//    // ---------------------------------------------------------
+//    // Resolve OTP Cryptographic Service
+//    // ---------------------------------------------------------
+
+//    _ = otpServices.GetRequiredService<
+//        IMobileOtpCryptographicService>();
+
+
+//    // ---------------------------------------------------------
+//    // Resolve OTP Request Security Policy
+//    // ---------------------------------------------------------
+
+//    _ = otpServices.GetRequiredService<
+//        IMobileOtpRequestSecurityPolicy>();
+
+
+//    // ---------------------------------------------------------
+//    // Resolve OTP SMS Delivery Service
+//    // ---------------------------------------------------------
+
+//    _ = otpServices.GetRequiredService<
+//        IMobileOtpSmsDeliveryService>();
+
+
+//    // ---------------------------------------------------------
+//    // Resolve OTP Challenge Lifecycle Service
+//    // ---------------------------------------------------------
+
+//    _ = otpServices.GetRequiredService<
+//        IMobileOtpChallengeService>();
+
+
+//    // ---------------------------------------------------------
+//    // Integration Validation Result
+//    // ---------------------------------------------------------
+
+//    app.Logger.LogInformation(
+//        "[Attendance-Mobile] API-04.3.7.7: " +
+//        "All mobile OTP services resolved successfully."
+//    );
+//}
+
+// =============================================================
+// End Temporary OTP Integration Validation
+// =============================================================
 
 // ==============================
 // Pipeline

@@ -52,6 +52,12 @@ namespace Attendance.Data.Conext.Configurations
                 );
 
 
+                tableBuilder.HasCheckConstraint(
+                    "CK_MobileOtpChallenges_Activation",
+                    "[ActivatedAtUtc] IS NULL OR " +
+                    "([ActivatedAtUtc] >= [CreatedAtUtc] AND " +
+                    "[ActivatedAtUtc] < [ExpiresAtUtc])");
+
                 // =================================================
                 // PhoneNumberHash
                 // HMAC-SHA256 / Uppercase Hexadecimal
@@ -257,6 +263,14 @@ namespace Attendance.Data.Conext.Configurations
                 .IsRequired(false);
 
             entity.Property(x => x.RevokedAtUtc)
+                .HasColumnType("datetime2")
+                .IsRequired(false);
+
+            // =====================================================
+            // API-04.3.9 - Challenge Activation
+            // =====================================================
+
+            entity.Property(x => x.ActivatedAtUtc)
                 .HasColumnType("datetime2")
                 .IsRequired(false);
 
